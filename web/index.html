@@ -130,7 +130,25 @@
         </aside>
 
         <aside class="right-dock" aria-label="Paneles laterales">
-          <button type="button" class="right-dock-tab" title="Comandos y estructuras"><span>☷</span><b>Comandos y Estructuras</b></button>
+          <button type="button" class="right-dock-tab" id="commands-toggle" title="Comandos y estructuras" aria-expanded="false" aria-controls="commands-panel"><span>☷</span><b>Comandos y Estructuras</b></button>
+        </aside>
+
+        <aside class="commands-panel" id="commands-panel" aria-label="Comandos y estructuras" hidden>
+          <div class="commands-panel-heading">
+            <strong>Comandos y Estructuras</strong>
+            <button type="button" id="commands-close" aria-label="Cerrar comandos y estructuras">×</button>
+          </div>
+          <div class="commands-list">
+            <button type="button" class="command-item" data-command="escribir"><span class="command-icon" aria-hidden="true">✎</span><span>Escribir</span></button>
+            <button type="button" class="command-item" data-command="leer"><span class="command-icon" aria-hidden="true">⌨</span><span>Leer</span></button>
+            <button type="button" class="command-item" data-command="asignar"><span class="command-icon" aria-hidden="true">←</span><span>Asignar</span></button>
+            <button type="button" class="command-item" data-command="si"><span class="command-icon" aria-hidden="true">◇</span><span>Si - Entonces</span></button>
+            <button type="button" class="command-item" data-command="segun"><span class="command-icon" aria-hidden="true">⑂</span><span>Según</span></button>
+            <button type="button" class="command-item" data-command="mientras"><span class="command-icon" aria-hidden="true">↻</span><span>Mientras</span></button>
+            <button type="button" class="command-item" data-command="repetir"><span class="command-icon" aria-hidden="true">⟲</span><span>Repetir</span></button>
+            <button type="button" class="command-item" data-command="para"><span class="command-icon" aria-hidden="true">⟳</span><span>Para</span></button>
+            <button type="button" class="command-item" data-command="funcion"><span class="command-icon" aria-hidden="true">ƒ</span><span>Función</span></button>
+          </div>
         </aside>
       </main>
 

@@ -37,6 +37,17 @@ FinAlgoritmo`
 
 const code = document.querySelector("#code");
 const codeHighlight = document.querySelector("#code-highlight");
+const commandSnippets = {
+  escribir: { text: 'Escribir ""', cursorOffset: 10 },
+  leer: { text: "Leer variable", placeholder: "variable" },
+  asignar: { text: "variable <- valor", placeholder: "variable" },
+  si: { text: "Si condicion Entonces\n    \nFinSi\n", placeholder: "condicion" },
+  segun: { text: "Segun variable Hacer\n    valor:\n        \n    De Otro Modo:\n        \nFinSegun\n", placeholder: "variable" },
+  mientras: { text: "Mientras condicion Hacer\n    \nFinMientras\n", placeholder: "condicion" },
+  repetir: { text: "Repetir\n    \nHasta Que condicion\n", placeholder: "condicion" },
+  para: { text: "Para i <- 1 Hasta 10 Hacer\n    \nFinPara\n", placeholder: "i" },
+  funcion: { text: "Funcion resultado <- nombre(parametros)\n    \nFinFuncion\n", placeholder: "nombre" }
+};
 const runButton = document.querySelector("#run");
 const status = document.querySelector("#status");
 const statusIndicator = document.querySelector("#status-indicator");
@@ -108,6 +119,23 @@ function updateLineNumbers() {
   lineNumbers.innerHTML = Array.from({ length: count }, (_, index) => `<span data-line="${index + 1}">${index + 1}</span>`).join("");
   lineNumbers.scrollTop = code.scrollTop;
   renderCodeHighlight();
+}
+
+function insertCommandSnippet(command) {
+  const snippet = commandSnippets[command];
+  if (!snippet) return;
+  const start = code.selectionStart;
+  const end = code.selectionEnd;
+  code.setRangeText(snippet.text, start, end, "end");
+  if (snippet.placeholder) {
+    const placeholderStart = start + snippet.text.indexOf(snippet.placeholder);
+    code.setSelectionRange(placeholderStart, placeholderStart + snippet.placeholder.length);
+  } else {
+    const cursor = start + snippet.cursorOffset;
+    code.setSelectionRange(cursor, cursor);
+  }
+  code.focus();
+  code.dispatchEvent(new Event("input", { bubbles: true }));
 }
 
 function markCurrentLine(line) {
@@ -537,6 +565,29 @@ document.querySelector("#select-all").addEventListener("click", () => {
 document.querySelector("#font-size").addEventListener("input", (event) => {
   code.style.fontSize = `${event.target.value}px`;
   codeHighlight.style.fontSize = `${event.target.value}px`;
+});
+const commandsToggle = document.querySelector("#commands-toggle");
+const commandsPanel = document.querySelector("#commands-panel");
+const closeCommandsPanel = () => {
+  commandsPanel.hidden = true;
+  commandsToggle.setAttribute("aria-expanded", "false");
+};
+commandsToggle.addEventListener("click", () => {
+  commandsPanel.hidden = !commandsPanel.hidden;
+  commandsToggle.setAttribute("aria-expanded", String(!commandsPanel.hidden));
+});
+document.querySelector("#commands-close").addEventListener("click", () => {
+  closeCommandsPanel();
+  commandsToggle.focus();
+});
+document.querySelectorAll(".command-item").forEach((button) => {
+  button.addEventListener("click", () => insertCommandSnippet(button.dataset.command));
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && !commandsPanel.hidden) {
+    closeCommandsPanel();
+    commandsToggle.focus();
+  }
 });
 function showHelp(event) {
   event.preventDefault();
