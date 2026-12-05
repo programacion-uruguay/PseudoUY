@@ -82,9 +82,9 @@
             <label class="option mode-toggle"><input id="step-mode" type="checkbox"> Activar modo paso a paso</label>
             <button class="step-button step-start" id="run" type="button"><span aria-hidden="true">▶</span><span class="button-label">Comenzar</span></button>
             <button class="step-button" id="first-step" type="button" disabled><span aria-hidden="true">▶▏</span><span class="button-label">Primer Paso</span></button>
-            <button class="step-button" id="evaluate" type="button" disabled><span class="button-label">Evaluar...</span></button>
+            <button class="step-button" id="evaluate" type="button" disabled><span class="button-label">Continuar</span></button>
 
-            <label class="speed-control" for="speed">Velocidad: <span id="speed-value">Media</span><input id="speed" type="range" min="1" max="5" value="3" disabled></label>
+            <label class="speed-control" for="speed">Velocidad: <span id="speed-value">Media</span><input id="speed" type="range" min="1" max="3" value="2" step="1" disabled></label>
 
             <label class="option"><input type="checkbox" checked disabled> Entrar en subprocesos</label>
             <label class="option"><input id="show-trace" type="checkbox" checked disabled> Mostrar trazado</label>
@@ -92,7 +92,7 @@
             <label class="option"><input type="checkbox" disabled> Explicar en detalle c/paso</label>
 
             <button class="step-button help-button" type="button" id="help-button"><span class="button-label">Ayuda...</span></button>
-            <p class="step-note">Activa el modo paso a paso para avanzar instrucción por instrucción o ejecutar con la velocidad elegida.</p>
+            <p class="step-note">Activa el modo paso a paso y pulsa Comenzar para recorrer el algoritmo automáticamente. Usa Primer Paso para avanzar manualmente.</p>
             <section class="step-output" id="step-output" aria-label="Estado de ejecución" hidden>
               <div class="execution-info">
                 <strong id="current-line">Línea —</strong>

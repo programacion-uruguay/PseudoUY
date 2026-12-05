@@ -18,7 +18,7 @@ node --test web/interpreter.test.mjs
 
 ## Modo paso a paso
 
-Activa **Activar modo paso a paso** y pulsa **Comenzar** para preparar la ejecución. **Primer Paso** avanza una instrucción y **Evaluar** continúa automáticamente; el control de velocidad ajusta el intervalo. El editor resalta la línea actual y el panel dividido muestra la salida y las variables. Al llegar a `Leer`, aparece un diálogo para ingresar el valor requerido.
+Activa **Activar modo paso a paso** y pulsa **Comenzar** para recorrer el algoritmo automáticamente. Elige entre velocidad **Lenta**, **Media** o **Rápida**. **Pausar/Continuar** detiene o reanuda el recorrido y **Primer Paso** avanza manualmente una instrucción. El editor resalta la línea actual y el panel muestra la salida y las variables. Al llegar a `Leer`, aparece un diálogo para ingresar el valor requerido.
 
 Con el modo desactivado, **Comenzar** ejecuta el algoritmo completo y muestra la salida en un diálogo.
 

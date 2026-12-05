@@ -64,6 +64,7 @@ let saveTimer;
 let programStepper;
 let pendingStep;
 let autoEvaluating = false;
+let autoEvaluationId = 0;
 let pendingInputResolve;
 
 function updateLineNumbers() {
@@ -175,7 +176,7 @@ function finishStepSession() {
   programStepper = undefined;
   pendingStep = undefined;
   autoEvaluating = false;
-  setEvaluateLabel("Evaluar...");
+  setEvaluateLabel("Continuar");
   setStatus("Ejecución paso a paso finalizada");
 }
 
@@ -191,7 +192,7 @@ function failStepSession(error) {
   programStepper = undefined;
   pendingStep = undefined;
   autoEvaluating = false;
-  setEvaluateLabel("Evaluar...");
+  setEvaluateLabel("Continuar");
   setStatus(message, true);
 }
 
@@ -235,7 +236,8 @@ async function showStepResult(result) {
 
 function discardStepSession() {
   autoEvaluating = false;
-  setEvaluateLabel("Evaluar...");
+  autoEvaluationId += 1;
+  setEvaluateLabel("Continuar");
   programStepper = undefined;
   pendingStep = undefined;
   stepOutput.hidden = true;
@@ -252,7 +254,7 @@ async function startStepSession() {
   try {
     programStepper = createProgramStepper(code.value);
     await showStepResult(programStepper.iterator.next());
-    if (programStepper) setStatus(`Pausado en la línea ${pendingStep?.line ?? 1}. Pulsa Primer Paso o Evaluar.`);
+    if (programStepper) setStatus(`Pausado en la línea ${pendingStep?.line ?? 1}. Pulsa Primer Paso o Continuar.`);
   } catch (error) {
     failStepSession(error);
   }
@@ -274,28 +276,33 @@ async function advanceOneStep() {
 async function evaluateSteps() {
   if (autoEvaluating) {
     autoEvaluating = false;
-    setEvaluateLabel("Evaluar...");
+    autoEvaluationId += 1;
+    setEvaluateLabel("Continuar");
     return;
   }
   if (!programStepper) await startStepSession();
   if (!programStepper) return;
+  const evaluationId = ++autoEvaluationId;
   autoEvaluating = true;
   setEvaluateLabel("Pausar");
-  const delays = [1100, 800, 550, 300, 120];
+  const delays = [1000, 500, 150];
   try {
-    while (autoEvaluating && programStepper) {
+    while (autoEvaluating && evaluationId === autoEvaluationId && programStepper) {
       await new Promise((resolve) => setTimeout(resolve, delays[Number(speedInput.value) - 1]));
-      if (autoEvaluating && programStepper) await advanceOneStep();
+      if (autoEvaluating && evaluationId === autoEvaluationId && programStepper) await advanceOneStep();
     }
   } finally {
-    autoEvaluating = false;
-    setEvaluateLabel("Evaluar...");
+    if (evaluationId === autoEvaluationId) {
+      autoEvaluating = false;
+      setEvaluateLabel("Continuar");
+    }
   }
 }
 
-function runFromControls() {
+async function runFromControls() {
   if (stepMode.checked) {
-    startStepSession();
+    await startStepSession();
+    if (programStepper) await evaluateSteps();
   } else {
     runNormally();
   }
@@ -367,7 +374,7 @@ stepMode.addEventListener("change", () => {
   workArea.classList.toggle("is-stepping", enabled);
   if (enabled) {
     stepOutput.hidden = false;
-    setStatus("Modo paso a paso activado. Pulsa Comenzar.");
+    setStatus("Modo paso a paso activado. Pulsa Comenzar para recorrer el algoritmo automáticamente.");
   } else {
     setStatus("Modo de ejecución normal");
   }
@@ -377,7 +384,7 @@ showTrace.addEventListener("change", () => {
   else clearLineMarker();
 });
 speedInput.addEventListener("input", () => {
-  speedValue.textContent = ["Lenta", "Baja", "Media", "Rápida", "Máxima"][Number(speedInput.value) - 1];
+  speedValue.textContent = ["Lenta", "Media", "Rápida"][Number(speedInput.value) - 1];
 });
 document.querySelector("#new-file").addEventListener("click", newFile);
 document.querySelector("#toolbar-new").addEventListener("click", newFile);
