@@ -59,6 +59,7 @@
         </select>
         <span class="toolbar-spacer"></span>
         <button class="tool-button run-tool" id="toolbar-run" type="button" title="Ejecutar (Ctrl + Enter)" aria-label="Ejecutar">▶</button>
+        <button class="tool-button step-mode-tool" id="step-mode-toggle" type="button" title="Desactivar modo paso a paso" aria-label="Desactivar modo paso a paso" aria-pressed="true">👣</button>
       </div>
 
       <main class="work-area">
@@ -67,8 +68,12 @@
           <button type="button" class="dock-tab" title="Operadores y funciones"><span>+-×÷</span><b>Operadores y Funciones</b></button>
         </aside>
 
-        <section class="editor-column" aria-label="Editor de pseudocódigo">
-          <div class="document-tab"><span class="document-dot"></span><span id="file-name">sin_titulo.psc</span><button type="button" id="close-tab" aria-label="Cerrar archivo" title="Cerrar archivo">×</button></div>
+        <section class="editor-column is-floating" aria-label="Editor de pseudocódigo">
+          <div class="document-tab" id="editor-titlebar">
+            <span class="document-dot"></span><span id="file-name">sin_titulo.psc</span>
+            <button type="button" id="editor-float-toggle" aria-label="Acoplar editor" title="Acoplar editor">▱</button>
+            <button type="button" id="close-tab" aria-label="Cerrar archivo" title="Cerrar archivo">×</button>
+          </div>
           <div class="editor-wrap">
             <div class="line-numbers" id="line-numbers" aria-hidden="true"></div>
             <textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Código PSeInt" aria-describedby="editor-hint"></textarea>
@@ -79,7 +84,6 @@
         <aside class="step-panel" aria-label="Panel de ejecución">
           <div class="panel-title"><span>Paso a paso</span><button type="button" aria-label="Ocultar panel" title="Ocultar panel">×</button></div>
           <div class="step-content">
-            <label class="option mode-toggle"><input id="step-mode" type="checkbox"> Activar modo paso a paso</label>
             <button class="step-button step-start" id="run" type="button"><span aria-hidden="true">▶</span><span class="button-label">Comenzar</span></button>
             <button class="step-button" id="first-step" type="button" disabled><span aria-hidden="true">▶▏</span><span class="button-label">Primer Paso</span></button>
             <button class="step-button" id="evaluate" type="button" disabled><span class="button-label">Continuar</span></button>
@@ -105,7 +109,7 @@
             <label class="option"><input type="checkbox" disabled> Explicar en detalle c/paso</label>
 
             <button class="step-button help-button" type="button" id="help-button"><span class="button-label">Ayuda...</span></button>
-            <p class="step-note">Activa el modo paso a paso y pulsa Comenzar para recorrer el algoritmo automáticamente. Usa Primer Paso para avanzar manualmente.</p>
+            <p class="step-note">El botón 👣 activa el modo paso a paso. Pulsa Comenzar para recorrer automáticamente o Primer Paso para avanzar manualmente.</p>
             <section class="step-output" id="step-output" aria-label="Estado de ejecución" hidden>
               <div class="execution-info">
                 <strong id="current-line">Línea —</strong>

@@ -20,7 +20,7 @@ node --test web/interpreter.test.mjs
 
 La consola integrada muestra la salida a medida que se ejecuta el algoritmo y solicita cada dato en el mismo panel al llegar a `Leer`. Esto funciona tanto en la ejecución normal como en el modo paso a paso.
 
-Activa **Activar modo paso a paso** y pulsa **Comenzar** para recorrer el algoritmo automáticamente. Elige entre velocidad **Lenta**, **Media** o **Rápida**. **Pausar/Continuar** detiene o reanuda el recorrido y **Primer Paso** avanza manualmente una instrucción. El editor resalta la línea actual y el panel muestra las variables.
+El modo paso a paso está activado de forma predeterminada. Usa el botón 👣 de la barra superior para activarlo o desactivarlo. Con el modo activado, pulsa **Comenzar** para recorrer el algoritmo automáticamente. Elige entre velocidad **Lenta**, **Media** o **Rápida**. **Pausar/Continuar** detiene o reanuda el recorrido y **Primer Paso** avanza manualmente una instrucción. El editor resalta la línea actual y el panel muestra las variables. El editor puede desacoplarse, moverse arrastrando la franja del título y redimensionarse desde la esquina inferior derecha; usa el botón de acoplar para devolverlo a su lugar.
 
 Con el modo paso a paso desactivado, **Comenzar** ejecuta automáticamente y también actualiza la consola en cada salida e instrucción `Leer`.
 

@@ -43,7 +43,10 @@ const fileName = document.querySelector("#file-name");
 const lineNumbers = document.querySelector("#line-numbers");
 const saveStatus = document.querySelector("#save-status");
 const workArea = document.querySelector(".work-area");
-const stepMode = document.querySelector("#step-mode");
+const editorColumn = document.querySelector(".editor-column");
+const editorTitlebar = document.querySelector("#editor-titlebar");
+const editorFloatToggle = document.querySelector("#editor-float-toggle");
+const stepModeToggle = document.querySelector("#step-mode-toggle");
 const firstStepButton = document.querySelector("#first-step");
 const evaluateButton = document.querySelector("#evaluate");
 const speedInput = document.querySelector("#speed");
@@ -65,8 +68,10 @@ let autoEvaluationId = 0;
 let pendingInputResolve;
 let traceCurrentRun = true;
 let startingRun = false;
+let stepModeEnabled = true;
 let consoleTranscript = "";
 let renderedOutputLength = 0;
+let editorDrag;
 
 function updateLineNumbers() {
   const count = code.value.split("\n").length;
@@ -98,6 +103,33 @@ function clearLineMarker() {
   lineNumbers.querySelectorAll(".is-active").forEach((number) => number.classList.remove("is-active"));
   code.classList.remove("has-active-line");
   code.style.removeProperty("--active-line-top");
+}
+
+function updateStepMode(enabled) {
+  stepModeEnabled = enabled;
+  stepModeToggle.setAttribute("aria-pressed", String(enabled));
+  stepModeToggle.setAttribute("aria-label", `${enabled ? "Desactivar" : "Activar"} modo paso a paso`);
+  stepModeToggle.title = `${enabled ? "Desactivar" : "Activar"} modo paso a paso`;
+  stepModeToggle.classList.toggle("is-active", enabled);
+  firstStepButton.disabled = !enabled;
+  evaluateButton.disabled = !enabled;
+  speedInput.disabled = !enabled;
+  showTrace.disabled = !enabled;
+  discardStepSession();
+  workArea.classList.toggle("is-stepping", enabled);
+  if (enabled) {
+    stepOutput.hidden = false;
+    setStatus("Modo paso a paso activado. Pulsa Comenzar para recorrer el algoritmo automáticamente.");
+  } else {
+    setStatus("Modo de ejecución normal");
+  }
+}
+
+function constrainFloatingEditor() {
+  if (!editorColumn.classList.contains("is-floating")) return;
+  const rect = editorColumn.getBoundingClientRect();
+  editorColumn.style.left = `${Math.max(0, Math.min(rect.left, window.innerWidth - rect.width))}px`;
+  editorColumn.style.top = `${Math.max(30, Math.min(rect.top, window.innerHeight - rect.height))}px`;
 }
 
 function setStatus(message, failed = false) {
@@ -274,7 +306,7 @@ function discardStepSession() {
 
 async function startStepSession() {
   discardStepSession();
-  traceCurrentRun = stepMode.checked;
+  traceCurrentRun = stepModeEnabled;
   workArea.classList.add("is-stepping");
   stepOutput.hidden = false;
   consoleTranscript = "";
@@ -337,7 +369,7 @@ async function runFromControls() {
   if (startingRun || autoEvaluating) return;
   startingRun = true;
   try {
-    if (stepMode.checked) {
+    if (stepModeEnabled) {
       await startStepSession();
       if (programStepper) await evaluateSteps();
     } else {
@@ -378,7 +410,7 @@ code.addEventListener("input", () => {
   updateLineNumbers();
   if (programStepper) {
     discardStepSession();
-    if (stepMode.checked) setStatus("Código modificado; inicia una nueva ejecución.");
+    if (stepModeEnabled) setStatus("Código modificado; inicia una nueva ejecución.");
   }
   saveStatus.textContent = "Guardando…";
   clearTimeout(saveTimer);
@@ -403,21 +435,35 @@ document.querySelector("#toolbar-run").addEventListener("click", runFromControls
 document.querySelector("#menu-run").addEventListener("click", runFromControls);
 firstStepButton.addEventListener("click", advanceOneStep);
 evaluateButton.addEventListener("click", evaluateSteps);
-stepMode.addEventListener("change", () => {
-  const enabled = stepMode.checked;
-  firstStepButton.disabled = !enabled;
-  evaluateButton.disabled = !enabled;
-  speedInput.disabled = !enabled;
-  showTrace.disabled = !enabled;
-  discardStepSession();
-  workArea.classList.toggle("is-stepping", enabled);
-  if (enabled) {
-    stepOutput.hidden = false;
-    setStatus("Modo paso a paso activado. Pulsa Comenzar para recorrer el algoritmo automáticamente.");
-  } else {
-    setStatus("Modo de ejecución normal");
-  }
+stepModeToggle.addEventListener("click", () => updateStepMode(!stepModeEnabled));
+editorFloatToggle.addEventListener("click", () => {
+  const floating = editorColumn.classList.toggle("is-floating");
+  editorColumn.style.left = "";
+  editorColumn.style.top = "";
+  editorColumn.style.width = "";
+  editorColumn.style.height = "";
+  editorFloatToggle.textContent = floating ? "▱" : "□";
+  editorFloatToggle.setAttribute("aria-label", floating ? "Acoplar editor" : "Hacer flotante el editor");
+  editorFloatToggle.title = floating ? "Acoplar editor" : "Hacer flotante el editor";
+  if (floating) constrainFloatingEditor();
 });
+editorTitlebar.addEventListener("pointerdown", (event) => {
+  if (!editorColumn.classList.contains("is-floating") || event.button !== 0 || event.target.closest("button")) return;
+  const rect = editorColumn.getBoundingClientRect();
+  editorDrag = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, left: rect.left, top: rect.top };
+  editorTitlebar.setPointerCapture(event.pointerId);
+});
+editorTitlebar.addEventListener("pointermove", (event) => {
+  if (!editorDrag || editorDrag.pointerId !== event.pointerId) return;
+  const rect = editorColumn.getBoundingClientRect();
+  editorColumn.style.left = `${Math.max(0, Math.min(window.innerWidth - rect.width, editorDrag.left + event.clientX - editorDrag.x))}px`;
+  editorColumn.style.top = `${Math.max(30, Math.min(window.innerHeight - rect.height, editorDrag.top + event.clientY - editorDrag.y))}px`;
+});
+editorTitlebar.addEventListener("pointerup", (event) => {
+  if (editorDrag?.pointerId === event.pointerId) editorDrag = undefined;
+});
+editorTitlebar.addEventListener("pointercancel", () => { editorDrag = undefined; });
+window.addEventListener("resize", constrainFloatingEditor);
 showTrace.addEventListener("change", () => {
   if (showTrace.checked && pendingStep) markCurrentLine(pendingStep.line);
   else clearLineMarker();
@@ -488,3 +534,4 @@ fileInput.addEventListener("change", async () => {
     fileInput.value = "";
   }
 });
+updateStepMode(true);
