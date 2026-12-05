@@ -59,7 +59,7 @@ function setStatus(message, failed = false) {
 
 function run() {
   runButton.disabled = true;
-  runButton.textContent = "Ejecutando…";
+  runButton.textContent = "Ejecutando...";
   output.classList.remove("console-error");
   try {
     const result = runProgram(code.value, input.value);
@@ -71,8 +71,17 @@ function run() {
     setStatus("Revisa el código o los datos de entrada", true);
   } finally {
     runButton.disabled = false;
-    runButton.innerHTML = '<span aria-hidden="true">▶</span> Ejecutar';
+    runButton.innerHTML = '<span aria-hidden="true">▶</span> Comenzar';
   }
+}
+
+function newFile() {
+  code.value = "Algoritmo sin_titulo\n\nFinAlgoritmo";
+  fileName.textContent = "sin_titulo.psc";
+  updateLineNumbers();
+  save();
+  setStatus("Nuevo algoritmo");
+  code.focus();
 }
 
 function save() {
@@ -85,12 +94,11 @@ function save() {
 }
 
 try {
-  code.value = localStorage.getItem("pseint-web-code") || examples.arreglos;
+  code.value = localStorage.getItem("pseint-web-code") || "Algoritmo sin_titulo\n\nFinAlgoritmo";
 } catch {
-  code.value = examples.arreglos;
+  code.value = "Algoritmo sin_titulo\n\nFinAlgoritmo";
   saveStatus.textContent = "El almacenamiento local no está disponible";
 }
-input.value = "8\n6\n9\n7\n10";
 updateLineNumbers();
 
 code.addEventListener("input", () => {
@@ -114,6 +122,31 @@ code.addEventListener("keydown", (event) => {
   }
 });
 runButton.addEventListener("click", run);
+document.querySelector("#toolbar-run").addEventListener("click", run);
+document.querySelector("#menu-run").addEventListener("click", run);
+document.querySelector("#new-file").addEventListener("click", newFile);
+document.querySelector("#toolbar-new").addEventListener("click", newFile);
+document.querySelector("#close-tab").addEventListener("click", newFile);
+document.querySelector("#menu-open").addEventListener("click", () => document.querySelector("#open-file").click());
+document.querySelector("#menu-save").addEventListener("click", () => document.querySelector("#download").click());
+document.querySelector("#select-all").addEventListener("click", () => {
+  code.focus();
+  code.select();
+});
+document.querySelector("#font-size").addEventListener("input", (event) => {
+  code.style.fontSize = `${event.target.value}px`;
+});
+function showHelp(event) {
+  event.preventDefault();
+  const help = document.querySelector("#ayuda");
+  help.hidden = false;
+  help.scrollIntoView({ behavior: "smooth" });
+}
+document.querySelector("#help-button").addEventListener("click", showHelp);
+document.querySelectorAll('a[href="#ayuda"]').forEach((link) => link.addEventListener("click", showHelp));
+document.querySelector("#close-help").addEventListener("click", () => {
+  document.querySelector("#ayuda").hidden = true;
+});
 document.querySelector("#clear-output").addEventListener("click", () => {
   output.textContent = "";
   output.classList.remove("console-error");

@@ -3,99 +3,122 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#101b2c">
-    <meta name="description" content="Editor web para aprender pseudocódigo estilo PSeInt. Escribe y ejecuta algoritmos desde tu navegador.">
-    <title>PSeInt Web — aprende algoritmos</title>
+    <meta name="theme-color" content="#e9eef6">
+    <meta name="description" content="Editor web para aprender pseudocódigo estilo PSeInt.">
+    <title>PSeInt Web</title>
     <link rel="stylesheet" href="./styles.css">
     <script type="module" src="./app.mjs"></script>
   </head>
   <body>
-    <header class="topbar">
-      <a class="brand" href="./" aria-label="PSeInt Web, inicio">
-        <span class="brand-mark" aria-hidden="true">&lt;/&gt;</span>
-        <span>PSeInt <b>Web</b><small>Laboratorio de algoritmos</small></span>
-      </a>
-      <div class="top-actions">
-        <span class="local-badge"><span></span> Se guarda en este dispositivo</span>
-        <a class="help-link" href="#ayuda">Guía rápida</a>
-      </div>
-    </header>
+    <div class="application">
+      <header class="titlebar">
+        <div class="window-title"><span class="app-icon" aria-hidden="true">P</span><span>PSeInt Web</span></div>
+        <div class="window-controls" aria-hidden="true"><span>—</span><span>□</span><span>×</span></div>
+      </header>
 
-    <main>
-      <section class="intro">
-        <div>
-          <p class="eyebrow">APRENDE · ESCRIBE · EJECUTA</p>
-          <h1>Tu próximo algoritmo<br><span>empieza aquí.</span></h1>
-          <p class="intro-copy">Practica programación con pseudocódigo en español. Sin instalaciones y directamente en tu navegador.</p>
-        </div>
-        <div class="intro-note">
-          <span class="note-icon" aria-hidden="true">✦</span>
-          <p>Un espacio sencillo para aprender haciendo.<br><b>Tu código no sale de tu navegador.</b></p>
-        </div>
-      </section>
-
-      <section class="workspace" aria-label="Editor de pseudocódigo">
-        <div class="toolbar">
-          <div class="file-tab"><span class="file-dot"></span><span id="file-name">mi_algoritmo.psc</span></div>
-          <div class="toolbar-actions">
-            <label class="sample-picker" for="examples">Ejemplos
-              <select id="examples" aria-label="Cargar un ejemplo">
-                <option value="">Abrir ejemplo...</option>
-                <option value="variables">Variables y operaciones</option>
-                <option value="condicional">Condicionales</option>
-                <option value="bucles">Bucles</option>
-                <option value="arreglos">Arreglos</option>
-              </select>
-            </label>
-            <button class="button button-quiet" id="open-file" type="button">Abrir .psc</button>
-            <input id="file-input" type="file" accept=".psc,.txt,text/plain" hidden>
-            <button class="button button-quiet" id="download" type="button">Descargar</button>
-            <button class="button button-run" id="run" type="button"><span aria-hidden="true">▶</span> Ejecutar</button>
+      <nav class="menubar" aria-label="Menú principal">
+        <details class="menu">
+          <summary>Archivo</summary>
+          <div class="menu-items">
+            <button type="button" id="new-file">Nuevo algoritmo</button>
+            <button type="button" id="menu-open">Abrir archivo .psc...</button>
+            <button type="button" id="menu-save">Guardar / Descargar...</button>
           </div>
-        </div>
+        </details>
+        <details class="menu">
+          <summary>Editar</summary>
+          <div class="menu-items"><button type="button" id="select-all">Seleccionar todo</button></div>
+        </details>
+        <details class="menu">
+          <summary>Configurar</summary>
+          <div class="menu-items"><label class="font-size-setting">Tamaño de letra <input id="font-size" type="range" min="12" max="22" value="15"></label></div>
+        </details>
+        <details class="menu">
+          <summary>Ejecutar</summary>
+          <div class="menu-items"><button type="button" id="menu-run">Ejecutar algoritmo</button></div>
+        </details>
+        <details class="menu">
+          <summary>Ayuda</summary>
+          <div class="menu-items"><a href="#ayuda">Guía rápida</a></div>
+        </details>
+      </nav>
 
-        <div class="panels">
-          <section class="editor-panel" aria-label="Código fuente">
-            <div class="panel-heading">
-              <div><span class="heading-kicker">EDITOR</span><h2>Escribe tu algoritmo</h2></div>
-              <span class="shortcut">Ctrl + Enter <span>para ejecutar</span></span>
-            </div>
-            <div class="editor-wrap">
-              <div class="line-numbers" id="line-numbers" aria-hidden="true"></div>
-              <textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Código PSeInt" aria-describedby="editor-hint"></textarea>
-            </div>
-            <p class="editor-hint" id="editor-hint">Pseudocódigo en español · se guarda automáticamente</p>
-          </section>
+      <div class="toolbar" aria-label="Barra de herramientas">
+        <button class="tool-button" id="toolbar-new" type="button" title="Nuevo algoritmo" aria-label="Nuevo algoritmo">📄</button>
+        <button class="tool-button" id="open-file" type="button" title="Abrir archivo .psc" aria-label="Abrir archivo">📂</button>
+        <input id="file-input" type="file" accept=".psc,.txt,text/plain" hidden>
+        <button class="tool-button" id="download" type="button" title="Guardar o descargar" aria-label="Descargar archivo">💾</button>
+        <span class="toolbar-divider"></span>
+        <label class="examples-label" for="examples">Ejemplos</label>
+        <select id="examples" aria-label="Cargar un ejemplo">
+          <option value="">Seleccionar...</option>
+          <option value="variables">Variables</option>
+          <option value="condicional">Condicionales</option>
+          <option value="bucles">Bucles</option>
+          <option value="arreglos">Arreglos</option>
+        </select>
+        <span class="toolbar-spacer"></span>
+        <button class="tool-button run-tool" id="toolbar-run" type="button" title="Ejecutar (Ctrl + Enter)" aria-label="Ejecutar">▶</button>
+      </div>
 
-          <section class="result-panel" aria-label="Consola y datos de entrada">
-            <div class="panel-heading result-heading">
-              <div><span class="heading-kicker">EJECUCIÓN</span><h2>Consola</h2></div>
-              <button class="clear-button" id="clear-output" type="button">Limpiar</button>
-            </div>
-            <div class="console" id="output" role="log" aria-live="polite">
-              <div class="console-placeholder"><span aria-hidden="true">⌁</span><p>El resultado aparecerá aquí.<br>Presiona <b>Ejecutar</b> cuando estés listo.</p></div>
-            </div>
-            <div class="input-area">
-              <label for="program-input"><span class="input-icon" aria-hidden="true">↳</span> Datos de entrada <span class="optional">(un valor por línea para Leer)</span></label>
-              <textarea id="program-input" rows="3" placeholder="Por ejemplo:&#10;5&#10;10" aria-label="Valores para las instrucciones Leer"></textarea>
-            </div>
-            <div class="status-bar"><span class="status-indicator" id="status-indicator"></span><span id="status">Listo para ejecutar</span><span class="runtime-label">PSeInt Web · experimental</span></div>
-          </section>
-        </div>
-        <div class="workspace-footer"><span>Intérprete local · ningún código se envía a un servidor</span><span id="save-status">Cambios guardados</span></div>
-      </section>
+      <main class="work-area">
+        <aside class="left-dock" aria-label="Herramientas">
+          <button type="button" class="dock-tab" title="Lista de variables"><span>ƒx</span><b>Lista de Variables</b></button>
+          <button type="button" class="dock-tab" title="Operadores y funciones"><span>+-×÷</span><b>Operadores y Funciones</b></button>
+        </aside>
 
-      <section class="help-section" id="ayuda">
-        <div class="help-title"><p class="eyebrow">PARA EMPEZAR</p><h2>Lo esencial, paso a paso.</h2></div>
-        <div class="help-grid">
-          <article><span class="help-number">01</span><h3>Define variables</h3><code>Definir edad Como Entero</code><p>Guarda números, texto o valores lógicos para usarlos en tu algoritmo.</p></article>
-          <article><span class="help-number">02</span><h3>Toma decisiones</h3><code>Si nota &gt;= 6 Entonces</code><p>Usa <b>Si</b>, <b>Sino</b> y <b>FinSi</b> para elegir qué instrucciones ejecutar.</p></article>
-          <article><span class="help-number">03</span><h3>Repite instrucciones</h3><code>Para i &lt;- 1 Hasta 5 Hacer</code><p>Practica con <b>Para</b>, <b>Mientras</b> y <b>Repetir ... Hasta Que</b>.</p></article>
-          <article><span class="help-number">04</span><h3>Usa arreglos</h3><code>Dimension notas[5]</code><p>Los arreglos empiezan en el índice 1, como en la configuración habitual de PSeInt.</p></article>
-        </div>
-        <p class="help-footnote">Esta versión educativa implementa un subconjunto de PSeInt. Las funciones avanzadas y los perfiles personalizados todavía no están disponibles.</p>
-      </section>
-    </main>
-    <footer><span>PSeInt Web <span class="footer-divider">·</span> Proyecto educativo experimental</span><span>Hecho para practicar, equivocarse y volver a intentar.</span></footer>
+        <section class="editor-column" aria-label="Editor de pseudocódigo">
+          <div class="document-tab"><span class="document-dot"></span><span id="file-name">sin_titulo.psc</span><button type="button" id="close-tab" aria-label="Cerrar archivo" title="Cerrar archivo">×</button></div>
+          <div class="editor-wrap">
+            <div class="line-numbers" id="line-numbers" aria-hidden="true"></div>
+            <textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Código PSeInt" aria-describedby="editor-hint"></textarea>
+          </div>
+          <div class="editor-hint" id="editor-hint">Pseudocódigo en español · se guarda automáticamente en este dispositivo</div>
+        </section>
+
+        <aside class="step-panel" aria-label="Panel de ejecución">
+          <div class="panel-title"><span>Paso a paso</span><button type="button" aria-label="Ocultar panel" title="Ocultar panel">×</button></div>
+          <div class="step-content">
+            <button class="step-button step-start" id="run" type="button"><span aria-hidden="true">▶</span> Comenzar</button>
+            <button class="step-button" id="first-step" type="button" disabled title="La ejecución paso a paso aún no está disponible">▶▏ Primer Paso</button>
+            <button class="step-button" id="evaluate" type="button" disabled title="La evaluación interactiva aún no está disponible">Evaluar...</button>
+
+            <label class="speed-control" for="speed">Velocidad: <span id="speed-value">Media</span><input id="speed" type="range" min="1" max="5" value="3" disabled></label>
+
+            <label class="option"><input type="checkbox" checked disabled> Entrar en subprocesos</label>
+            <label class="option"><input type="checkbox" checked disabled> Mostrar trazado</label>
+            <label class="option"><input type="checkbox" disabled> Prueba de escritorio</label>
+            <label class="option"><input type="checkbox" disabled> Explicar en detalle c/paso</label>
+
+            <button class="step-button help-button" type="button" id="help-button">Ayuda...</button>
+            <p class="step-note">La ejecución completa está disponible. El modo paso a paso todavía no forma parte de esta versión web.</p>
+            <div class="console-section">
+              <div class="console-heading"><span>Salida</span><button class="clear-button" id="clear-output" type="button">Limpiar</button></div>
+              <div class="console" id="output" role="log" aria-live="polite">La salida del algoritmo aparecerá aquí.</div>
+              <label class="input-label" for="program-input">Datos para Leer (uno por línea)</label>
+              <textarea id="program-input" rows="3" placeholder="5&#10;10" aria-label="Valores para las instrucciones Leer"></textarea>
+            </div>
+          </div>
+        </aside>
+
+        <aside class="right-dock" aria-label="Paneles laterales">
+          <button type="button" class="right-dock-tab" title="Comandos y estructuras"><span>☷</span><b>Comandos y Estructuras</b></button>
+        </aside>
+      </main>
+
+      <footer class="statusbar">
+        <span class="status-indicator" id="status-indicator"></span>
+        <span id="status">Bienvenido a PSeInt Web (perfil Flexible)</span>
+        <span class="status-spacer"></span>
+        <span id="save-status">Cambios guardados</span>
+        <span class="status-version">Intérprete educativo</span>
+      </footer>
+    </div>
+
+    <section class="help-section" id="ayuda" aria-label="Guía rápida" hidden>
+      <div class="help-heading"><h2>Guía rápida</h2><button type="button" id="close-help">Cerrar</button></div>
+      <p>Escribe un algoritmo en el editor, introduce datos si usas <code>Leer</code> y pulsa <b>Comenzar</b>.</p>
+      <p>Esta versión implementa un subconjunto educativo de PSeInt. El código se ejecuta localmente en tu navegador.</p>
+    </section>
   </body>
 </html>
