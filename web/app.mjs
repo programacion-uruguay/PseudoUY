@@ -250,6 +250,7 @@ function finishStepSession() {
   programStepper = undefined;
   pendingStep = undefined;
   autoEvaluating = false;
+  firstStepButton.disabled = false;
   evaluateButton.disabled = true;
   setEvaluateLabel("Continuar");
   consoleInputForm.hidden = true;
@@ -270,6 +271,7 @@ function failStepSession(error) {
   programStepper = undefined;
   pendingStep = undefined;
   autoEvaluating = false;
+  firstStepButton.disabled = false;
   evaluateButton.disabled = true;
   setEvaluateLabel("Continuar");
   setStatus(message, true);
@@ -277,9 +279,6 @@ function failStepSession(error) {
 
 function requestReadValue(event) {
   inputPrompt.textContent = `Línea ${event.line}: ingresa un valor para "${event.target}".`;
-  consoleTranscript += `Leer ${event.target}: `;
-  stepResult.textContent = consoleTranscript;
-  stepResult.scrollTop = stepResult.scrollHeight;
   readValue.value = "";
   consoleInputForm.hidden = false;
   readValue.focus();
@@ -324,6 +323,7 @@ async function showStepResult(result) {
 function discardStepSession() {
   autoEvaluating = false;
   autoEvaluationId += 1;
+  firstStepButton.disabled = false;
   evaluateButton.disabled = true;
   setEvaluateLabel("Continuar");
   programStepper = undefined;
@@ -336,6 +336,7 @@ function discardStepSession() {
 async function startStepSession(trace = true) {
   discardStepSession();
   traceCurrentRun = trace;
+  firstStepButton.disabled = !trace;
   evaluateButton.disabled = !trace;
   workArea.classList.add("is-stepping");
   stepOutput.hidden = false;
@@ -349,7 +350,7 @@ async function startStepSession(trace = true) {
     programStepper = createProgramStepper(code.value);
     await showStepResult(programStepper.iterator.next());
     if (programStepper && traceCurrentRun) {
-      setStatus(`Listo en la línea ${pendingStep?.line ?? 1}. Usa Paso a paso o Continuar.`);
+      setStatus(`Listo en la línea ${pendingStep?.line ?? 1}. Usa Siguiente paso o Continuar.`);
     }
   } catch (error) {
     failStepSession(error);
@@ -373,13 +374,16 @@ async function evaluateSteps() {
   if (autoEvaluating) {
     autoEvaluating = false;
     autoEvaluationId += 1;
+    firstStepButton.disabled = false;
     setEvaluateLabel("Continuar");
+    setStatus("Pausado. Puedes avanzar con Siguiente paso o continuar.");
     return;
   }
   if (!programStepper) await startStepSession();
   if (!programStepper) return;
   const evaluationId = ++autoEvaluationId;
   autoEvaluating = true;
+  firstStepButton.disabled = true;
   setEvaluateLabel("Pausar");
   const delays = [1500, 700, 160];
   try {
@@ -390,6 +394,7 @@ async function evaluateSteps() {
   } finally {
     if (evaluationId === autoEvaluationId) {
       autoEvaluating = false;
+      firstStepButton.disabled = false;
       setEvaluateLabel("Continuar");
     }
   }

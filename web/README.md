@@ -18,9 +18,9 @@ node --test web/interpreter.test.mjs
 
 ## Modo paso a paso
 
-La consola integrada muestra la salida a medida que se ejecuta el algoritmo y solicita cada dato en el mismo panel al llegar a `Leer`. Esto funciona tanto en la ejecución normal como en el modo paso a paso.
+La consola flotante muestra la salida a medida que se ejecuta el algoritmo. Al llegar a `Leer`, la solicitud aparece en el formulario de entrada, no como una línea de salida de la consola. Esto funciona tanto en la ejecución normal como en el modo paso a paso.
 
-Pulsa **Comenzar** para ejecutar el algoritmo normalmente. El botón 👣 inicia el recorrido automático paso a paso, con velocidades **Lenta**, **Media** o **Rápida**; **Pausar/Continuar** detiene o reanuda el recorrido. **Paso a paso** avanza una instrucción manualmente. El editor resalta la línea actual y el panel muestra las variables.
+Pulsa **Comenzar** para ejecutar el algoritmo normalmente. El botón 👣 inicia el recorrido automático paso a paso, con velocidades **Lenta**, **Media** o **Rápida**. Al pulsar **Pausar**, se habilita **Siguiente paso**; el botón cambia a **Continuar** y reanuda desde la instrucción actual, deshabilitando el avance manual mientras ejecuta. El editor resalta la línea actual y el panel muestra las variables.
 
 El editor y la consola son ventanas flotantes independientes: puedes moverlas desde sus franjas de título, redimensionarlas desde la esquina inferior derecha y acoplarlas con el botón de su cabecera. La consola muestra la salida y solicita cada dato en el mismo panel al llegar a `Leer`, tanto en ejecución normal como paso a paso.
 
