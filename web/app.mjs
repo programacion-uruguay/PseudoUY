@@ -101,6 +101,7 @@ try {
   code.value = "Algoritmo sin_titulo\n\nFinAlgoritmo";
   saveStatus.textContent = "El almacenamiento local no está disponible";
 }
+input.value = "8\n6\n9\n7\n10";
 updateLineNumbers();
 
 code.addEventListener("input", () => {
