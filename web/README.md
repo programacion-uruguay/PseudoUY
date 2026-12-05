@@ -26,7 +26,7 @@ El editor y la consola son ventanas flotantes independientes: puedes moverlas de
 
 El editor aplica resaltado de sintaxis en colores para comandos, tipos, funciones, texto, números, operadores, valores lógicos y comentarios; los comandos y tipos se muestran en negrita.
 
-La pestaña lateral **Comandos y Estructuras** abre una paleta de plantillas. Al elegir una, se inserta en el cursor actual; si hay texto seleccionado, se reemplaza y queda seleccionado el primer campo para editarlo. Algunas plantillas, como `Segun` y `Funcion`, se insertan aunque su ejecución todavía no esté implementada en este intérprete educativo.
+Las pestañas laterales alternan entre **Comandos y Estructuras** y **Ejecución Paso a Paso**. La paleta de comandos inserta la plantilla elegida en el cursor actual; si hay texto seleccionado, se reemplaza y queda seleccionado el primer campo para editarlo. Algunas plantillas, como `Segun` y `Funcion`, se insertan aunque su ejecución todavía no esté implementada en este intérprete educativo.
 
 ## Publicar en GitHub Pages
 

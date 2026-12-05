@@ -55,6 +55,10 @@ const fileName = document.querySelector("#file-name");
 const lineNumbers = document.querySelector("#line-numbers");
 const saveStatus = document.querySelector("#save-status");
 const workArea = document.querySelector(".work-area");
+const stepPanel = document.querySelector("#step-panel");
+const stepToggle = document.querySelector("#step-toggle");
+const commandsToggle = document.querySelector("#commands-toggle");
+const commandsPanel = document.querySelector("#commands-panel");
 const editorColumn = document.querySelector(".editor-column");
 const editorTitlebar = document.querySelector("#editor-titlebar");
 const editorFloatToggle = document.querySelector("#editor-float-toggle");
@@ -137,6 +141,20 @@ function insertCommandSnippet(command) {
   code.focus();
   code.dispatchEvent(new Event("input", { bubbles: true }));
 }
+
+function setSidePanel(panel) {
+  const showSteps = panel === "steps";
+  const showCommands = panel === "commands";
+  stepPanel.hidden = !showSteps;
+  commandsPanel.hidden = !showCommands;
+  stepToggle.hidden = showSteps;
+  commandsToggle.hidden = showCommands;
+  stepToggle.setAttribute("aria-expanded", String(showSteps));
+  commandsToggle.setAttribute("aria-expanded", String(showCommands));
+  workArea.classList.toggle("has-commands-panel", showCommands);
+}
+
+setSidePanel("steps");
 
 function markCurrentLine(line) {
   lineNumbers.querySelectorAll(".is-active").forEach((number) => number.classList.remove("is-active"));
@@ -392,6 +410,7 @@ function discardStepSession() {
 }
 
 async function startStepSession(trace = true) {
+  setSidePanel("steps");
   discardStepSession();
   traceCurrentRun = trace;
   firstStepButton.disabled = !trace;
@@ -566,27 +585,29 @@ document.querySelector("#font-size").addEventListener("input", (event) => {
   code.style.fontSize = `${event.target.value}px`;
   codeHighlight.style.fontSize = `${event.target.value}px`;
 });
-const commandsToggle = document.querySelector("#commands-toggle");
-const commandsPanel = document.querySelector("#commands-panel");
-const closeCommandsPanel = () => {
-  commandsPanel.hidden = true;
-  commandsToggle.setAttribute("aria-expanded", "false");
-};
 commandsToggle.addEventListener("click", () => {
-  commandsPanel.hidden = !commandsPanel.hidden;
-  commandsToggle.setAttribute("aria-expanded", String(!commandsPanel.hidden));
+  setSidePanel("commands");
+  commandsPanel.querySelector(".command-item").focus();
+});
+stepToggle.addEventListener("click", () => {
+  setSidePanel("steps");
+  runButton.focus();
+});
+document.querySelector("#step-panel-close").addEventListener("click", () => {
+  setSidePanel(null);
+  stepToggle.focus();
 });
 document.querySelector("#commands-close").addEventListener("click", () => {
-  closeCommandsPanel();
-  commandsToggle.focus();
+  setSidePanel("steps");
+  runButton.focus();
 });
 document.querySelectorAll(".command-item").forEach((button) => {
   button.addEventListener("click", () => insertCommandSnippet(button.dataset.command));
 });
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape" && !commandsPanel.hidden) {
-    closeCommandsPanel();
-    commandsToggle.focus();
+    setSidePanel("steps");
+    runButton.focus();
   }
 });
 function showHelp(event) {

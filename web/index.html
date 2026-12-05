@@ -84,8 +84,8 @@
           <div class="editor-hint" id="editor-hint">Pseudocódigo en español · se guarda automáticamente en este dispositivo</div>
         </section>
 
-        <aside class="step-panel" aria-label="Panel de ejecución">
-          <div class="panel-title"><span>Paso a paso</span><button type="button" aria-label="Ocultar panel" title="Ocultar panel">×</button></div>
+        <aside class="step-panel" id="step-panel" aria-label="Ejecución paso a paso">
+          <div class="panel-title"><span>Paso a paso</span><button type="button" id="step-panel-close" aria-label="Ocultar panel" title="Ocultar panel">×</button></div>
           <div class="step-content">
             <button class="step-button step-start" id="run" type="button"><span aria-hidden="true">▶</span><span class="button-label">Comenzar</span></button>
             <button class="step-button" id="first-step" type="button"><span aria-hidden="true">▶▏</span><span class="button-label">Siguiente paso</span></button>
@@ -131,6 +131,7 @@
 
         <aside class="right-dock" aria-label="Paneles laterales">
           <button type="button" class="right-dock-tab" id="commands-toggle" title="Comandos y estructuras" aria-expanded="false" aria-controls="commands-panel"><span>☷</span><b>Comandos y Estructuras</b></button>
+          <button type="button" class="right-dock-tab" id="step-toggle" title="Ejecución paso a paso" aria-expanded="true" aria-controls="step-panel" hidden><span>👣</span><b>Ejecución Paso a Paso</b></button>
         </aside>
 
         <aside class="commands-panel" id="commands-panel" aria-label="Comandos y estructuras" hidden>
