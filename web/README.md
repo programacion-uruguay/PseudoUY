@@ -24,6 +24,8 @@ Pulsa **Comenzar** para ejecutar el algoritmo normalmente. El botón 👣 inicia
 
 El editor y la consola son ventanas flotantes independientes: puedes moverlas desde sus franjas de título, redimensionarlas desde la esquina inferior derecha y acoplarlas con el botón de su cabecera. La consola muestra la salida y solicita cada dato en el mismo panel al llegar a `Leer`, tanto en ejecución normal como paso a paso.
 
+El editor aplica resaltado de sintaxis en colores para comandos, tipos, funciones, texto, números, operadores, valores lógicos y comentarios; los comandos y tipos se muestran en negrita.
+
 ## Publicar en GitHub Pages
 
 El flujo `.github/workflows/pages.yml` publica automáticamente el contenido de `web` cuando se actualiza `main` o `master`. En GitHub, habilita Pages y selecciona **GitHub Actions** como origen de publicación.

@@ -36,6 +36,7 @@ FinAlgoritmo`
 };
 
 const code = document.querySelector("#code");
+const codeHighlight = document.querySelector("#code-highlight");
 const runButton = document.querySelector("#run");
 const status = document.querySelector("#status");
 const statusIndicator = document.querySelector("#status-indicator");
@@ -73,11 +74,40 @@ let traceCurrentRun = true;
 let startingRun = false;
 let consoleTranscript = "";
 let renderedOutputLength = 0;
+const syntaxTokenPattern = /"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\/\/[^\n]*|\b(?:Verdadero|Falso)\b|\b(?:Entero|Real|Logico|Caracter|Cadena)\b|\b(?:Escribir\s+Sin\s+Saltar|Limpiar\s+Pantalla|Borrar\s+Pantalla|De\s+Otro\s+Modo|Hasta\s+Que|Con\s+Paso|Algoritmo|FinAlgoritmo|Proceso|FinProceso|SubProceso|FinSubProceso|Funcion|FinFuncion|Definir|Dimension|Como|Escribir|Leer|Si|Entonces|Sino|FinSi|Segun|Caso|FinSegun|Para|Hasta|Hacer|FinPara|Mientras|FinMientras|Repetir|Esperar|MOD|Y|O|NO)\b|\b(?:Abs|Redon|Trunc|RC|Sen|Cos|Tan|Asen|Acos|Atan|Ln|Log|Exp|Azar|Longitud|Subcadena|Mayusculas|Minusculas|ConvertirANumero|ConvertirATexto|Concatenar)(?=\s*\()|\b\d+(?:[.,]\d+)?\b|<-|<=|>=|<>|!=|==|[=+\-*\/%^<>]/gi;
+
+function escapeHtml(text) {
+  const entities = { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" };
+  return text.replace(/[&<>"']/g, (character) => entities[character]);
+}
+
+function renderCodeHighlight() {
+  let html = "";
+  let lastIndex = 0;
+  for (const match of code.value.matchAll(syntaxTokenPattern)) {
+    const token = match[0];
+    const escapedToken = escapeHtml(token);
+    let tokenClass = "keyword";
+    if (token.startsWith("//")) tokenClass = "comment";
+    else if (token.startsWith("\"") || token.startsWith("'")) tokenClass = "string";
+    else if (/^(Verdadero|Falso)$/i.test(token)) tokenClass = "boolean";
+    else if (/^(Entero|Real|Logico|Caracter|Cadena)$/i.test(token)) tokenClass = "type";
+    else if (/^\d/.test(token)) tokenClass = "number";
+    else if (/^(Abs|Redon|Trunc|RC|Sen|Cos|Tan|Asen|Acos|Atan|Ln|Log|Exp|Azar|Longitud|Subcadena|Mayusculas|Minusculas|ConvertirANumero|ConvertirATexto|Concatenar)$/i.test(token)) tokenClass = "function";
+    else if (/^(<-|<=|>=|<>|!=|==|[=+\-*\/%^<>])$/.test(token)) tokenClass = "operator";
+    html += escapeHtml(code.value.slice(lastIndex, match.index));
+    html += `<span class="syntax-${tokenClass}">${escapedToken}</span>`;
+    lastIndex = match.index + token.length;
+  }
+  html += escapeHtml(code.value.slice(lastIndex));
+  codeHighlight.innerHTML = html;
+}
 
 function updateLineNumbers() {
   const count = code.value.split("\n").length;
   lineNumbers.innerHTML = Array.from({ length: count }, (_, index) => `<span data-line="${index + 1}">${index + 1}</span>`).join("");
   lineNumbers.scrollTop = code.scrollTop;
+  renderCodeHighlight();
 }
 
 function markCurrentLine(line) {
@@ -87,8 +117,8 @@ function markCurrentLine(line) {
   activeNumber.classList.add("is-active");
   const lineHeight = Number.parseFloat(getComputedStyle(code).lineHeight);
   const lineTop = (line - 1) * lineHeight;
-  code.classList.add("has-active-line");
-  code.style.setProperty("--active-line-top", `${7 + lineTop}px`);
+  codeHighlight.classList.add("has-active-line");
+  codeHighlight.style.setProperty("--active-line-top", `${7 + lineTop}px`);
   if (lineTop < code.scrollTop || lineTop + lineHeight > code.scrollTop + code.clientHeight) {
     code.scrollTop = Math.max(0, lineTop - lineHeight * 2);
   }
@@ -102,8 +132,8 @@ function clearCurrentLine() {
 
 function clearLineMarker() {
   lineNumbers.querySelectorAll(".is-active").forEach((number) => number.classList.remove("is-active"));
-  code.classList.remove("has-active-line");
-  code.style.removeProperty("--active-line-top");
+  codeHighlight.classList.remove("has-active-line");
+  codeHighlight.style.removeProperty("--active-line-top");
 }
 
 function constrainFloatingWindow(element) {
@@ -460,7 +490,11 @@ code.addEventListener("input", () => {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(save, 250);
 });
-code.addEventListener("scroll", () => { lineNumbers.scrollTop = code.scrollTop; });
+code.addEventListener("scroll", () => {
+  lineNumbers.scrollTop = code.scrollTop;
+  codeHighlight.scrollTop = code.scrollTop;
+  codeHighlight.scrollLeft = code.scrollLeft;
+});
 code.addEventListener("keydown", (event) => {
   if (event.key === "Tab") {
     event.preventDefault();
@@ -502,6 +536,7 @@ document.querySelector("#select-all").addEventListener("click", () => {
 });
 document.querySelector("#font-size").addEventListener("input", (event) => {
   code.style.fontSize = `${event.target.value}px`;
+  codeHighlight.style.fontSize = `${event.target.value}px`;
 });
 function showHelp(event) {
   event.preventDefault();

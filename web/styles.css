@@ -68,9 +68,21 @@ button:disabled, input:disabled { cursor: not-allowed; }
 .line-numbers span { height: 22px; display: block; }
 .line-numbers span.is-active { color: #15349f; background: #e2edff; font-weight: 700; }
 .line-numbers span.is-active::before { content: "▶"; float: left; margin-left: 4px; color: #2f65c5; font-size: 9px; }
-#code { width: 100%; height: 100%; padding: 7px 10px; resize: none; border: 0; outline: 0; color: #062b9f; background-color: white; tab-size: 2; white-space: pre; overflow: auto; font: 15px/22px var(--mono); }
-#code.has-active-line { background-image: linear-gradient(to bottom, transparent var(--active-line-top), #eaf2ff var(--active-line-top), #eaf2ff calc(var(--active-line-top) + 22px), transparent calc(var(--active-line-top) + 22px)); background-attachment: local; }
-#code::selection, #read-value::selection { color: #122443; background: #c5d9fa; }
+.code-editor { position: relative; flex: 1; min-width: 0; min-height: 0; overflow: hidden; background: #fff; }
+#code-highlight, #code { position: absolute; inset: 0; box-sizing: border-box; margin: 0; padding: 7px 10px; border: 0; font: 600 15px/22px var(--mono); tab-size: 2; white-space: pre; }
+#code-highlight { overflow: hidden; color: #26364d; pointer-events: none; }
+#code-highlight.has-active-line { background-image: linear-gradient(to bottom, transparent var(--active-line-top), #eaf2ff var(--active-line-top), #eaf2ff calc(var(--active-line-top) + 22px), transparent calc(var(--active-line-top) + 22px)); background-attachment: local; }
+#code { z-index: 1; resize: none; outline: 0; overflow: auto; color: transparent; caret-color: #062b9f; background: transparent; -webkit-text-fill-color: transparent; }
+#code::selection { color: transparent; background: #c5d9fa88; }
+#read-value::selection { color: #122443; background: #c5d9fa; }
+.syntax-keyword { color: #743bb5; font-weight: 700; }
+.syntax-type { color: #087c86; font-weight: 700; }
+.syntax-function { color: #2364a0; font-weight: 700; }
+.syntax-string { color: #26753d; }
+.syntax-number { color: #bd5a19; }
+.syntax-boolean { color: #b03978; font-weight: 700; }
+.syntax-operator { color: #a44a20; font-weight: 700; }
+.syntax-comment { color: #7d8794; font-style: italic; font-weight: 400; }
 .editor-hint { min-height: 22px; flex: 0 0 22px; padding: 4px 7px; color: #647184; background: #edf0f4; border-top: 1px solid #c8ced7; font-size: 10px; }
 .step-panel { grid-column: 3; grid-row: 1; min-width: 0; display: flex; flex-direction: column; background: #f1f1f1; border: 1px solid #aab2bd; }
 .panel-title { height: 23px; flex: 0 0 23px; padding: 3px 4px; display: flex; align-items: center; justify-content: space-between; color: #263345; background: #d9dee6; border-bottom: 1px solid #aab2bd; font-size: 11px; }
