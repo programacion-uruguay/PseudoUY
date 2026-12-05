@@ -92,12 +92,8 @@
 
             <button class="step-button help-button" type="button" id="help-button">Ayuda...</button>
             <p class="step-note">La ejecución completa está disponible. El modo paso a paso todavía no forma parte de esta versión web.</p>
-            <div class="console-section">
-              <div class="console-heading"><span>Salida</span><button class="clear-button" id="clear-output" type="button">Limpiar</button></div>
-              <div class="console" id="output" role="log" aria-live="polite">La salida del algoritmo aparecerá aquí.</div>
-              <label class="input-label" for="program-input">Datos para Leer (uno por línea)</label>
-              <textarea id="program-input" rows="3" placeholder="5&#10;10" aria-label="Valores para las instrucciones Leer"></textarea>
-            </div>
+            <label class="input-label" for="program-input">Datos para Leer (uno por línea)</label>
+            <textarea id="program-input" rows="3" placeholder="5&#10;10" aria-label="Valores para las instrucciones Leer"></textarea>
           </div>
         </aside>
 
@@ -114,6 +110,18 @@
         <span class="status-version">Intérprete educativo</span>
       </footer>
     </div>
+
+    <dialog class="output-modal" id="output-modal" aria-labelledby="output-title">
+        <div class="output-modal-header">
+          <div><span class="output-kicker">RESULTADO</span><h2 id="output-title">Salida del algoritmo</h2></div>
+          <button class="modal-close" id="close-output" type="button" aria-label="Cerrar resultados">×</button>
+        </div>
+        <div class="modal-output" id="output" role="log" aria-live="polite"></div>
+        <div class="output-modal-actions">
+          <button class="clear-button" id="clear-output" type="button">Limpiar salida</button>
+          <button class="step-button" id="dismiss-output" type="button">Cerrar</button>
+        </div>
+    </dialog>
 
     <section class="help-section" id="ayuda" aria-label="Guía rápida" hidden>
       <div class="help-heading"><h2>Guía rápida</h2><button type="button" id="close-help">Cerrar</button></div>

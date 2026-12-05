@@ -38,6 +38,7 @@ FinAlgoritmo`
 const code = document.querySelector("#code");
 const input = document.querySelector("#program-input");
 const output = document.querySelector("#output");
+const outputModal = document.querySelector("#output-modal");
 const runButton = document.querySelector("#run");
 const status = document.querySelector("#status");
 const statusIndicator = document.querySelector("#status-indicator");
@@ -73,6 +74,7 @@ function run() {
     runButton.disabled = false;
     runButton.innerHTML = '<span aria-hidden="true">▶</span> Comenzar';
   }
+  if (!outputModal.open) outputModal.showModal();
 }
 
 function newFile() {
@@ -150,7 +152,12 @@ document.querySelector("#close-help").addEventListener("click", () => {
 document.querySelector("#clear-output").addEventListener("click", () => {
   output.textContent = "";
   output.classList.remove("console-error");
-  setStatus("Consola limpia");
+  setStatus("Salida limpiada");
+});
+document.querySelector("#close-output").addEventListener("click", () => outputModal.close());
+document.querySelector("#dismiss-output").addEventListener("click", () => outputModal.close());
+outputModal.addEventListener("click", (event) => {
+  if (event.target === outputModal) outputModal.close();
 });
 document.querySelector("#examples").addEventListener("change", (event) => {
   if (!event.target.value) return;
