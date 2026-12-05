@@ -18,9 +18,11 @@ node --test web/interpreter.test.mjs
 
 ## Modo paso a paso
 
-Activa **Activar modo paso a paso** y pulsa **Comenzar** para recorrer el algoritmo automáticamente. Elige entre velocidad **Lenta**, **Media** o **Rápida**. **Pausar/Continuar** detiene o reanuda el recorrido y **Primer Paso** avanza manualmente una instrucción. El editor resalta la línea actual y el panel muestra la salida y las variables. Al llegar a `Leer`, aparece un diálogo para ingresar el valor requerido.
+La consola integrada muestra la salida a medida que se ejecuta el algoritmo y solicita cada dato en el mismo panel al llegar a `Leer`. Esto funciona tanto en la ejecución normal como en el modo paso a paso.
 
-Con el modo desactivado, **Comenzar** ejecuta el algoritmo completo y muestra la salida en un diálogo.
+Activa **Activar modo paso a paso** y pulsa **Comenzar** para recorrer el algoritmo automáticamente. Elige entre velocidad **Lenta**, **Media** o **Rápida**. **Pausar/Continuar** detiene o reanuda el recorrido y **Primer Paso** avanza manualmente una instrucción. El editor resalta la línea actual y el panel muestra las variables.
+
+Con el modo paso a paso desactivado, **Comenzar** ejecuta automáticamente y también actualiza la consola en cada salida e instrucción `Leer`.
 
 ## Publicar en GitHub Pages
 
@@ -30,4 +32,4 @@ El flujo `.github/workflows/pages.yml` publica automáticamente el contenido de 
 
 Soporta variables, asignación `<-`, `Escribir`, `Leer`, arreglos de varias dimensiones con índices desde 1, `Si/Sino`, `Para`, `Mientras` y `Repetir/Hasta Que`, operadores aritméticos y lógicos, y algunas funciones numéricas y de texto. La ejecución tiene un límite de instrucciones y valida las dimensiones e índices de arreglos.
 
-No implementa todos los perfiles ni todas las instrucciones, funciones, subprocesos o características del PSeInt de escritorio. Los arreglos se declaran con `Dimension`; las entradas de `Leer` se proporcionan en el panel de datos, una por línea.
+No implementa todos los perfiles ni todas las instrucciones, funciones, subprocesos o características del PSeInt de escritorio. Los arreglos se declaran con `Dimension`; al llegar a `Leer`, la consola solicita cada valor de entrada.

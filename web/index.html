@@ -86,6 +86,19 @@
 
             <label class="speed-control" for="speed">Velocidad: <span id="speed-value">Media</span><input id="speed" type="range" min="1" max="3" value="2" step="1" disabled></label>
 
+            <section class="execution-console" aria-label="Consola del algoritmo">
+              <div class="console-title"><strong>Consola</strong></div>
+              <pre id="step-result" role="log" aria-live="polite">La consola está lista.</pre>
+              <form class="console-input-form" id="console-input-form" hidden>
+                <label id="input-prompt" for="read-value"></label>
+                <div class="console-input-row">
+                  <input id="read-value" type="text" autocomplete="off" required>
+                  <button class="step-button" type="submit">Ingresar</button>
+                  <button class="clear-button" id="cancel-console-input" type="button">Cancelar</button>
+                </div>
+              </form>
+            </section>
+
             <label class="option"><input type="checkbox" checked disabled> Entrar en subprocesos</label>
             <label class="option"><input id="show-trace" type="checkbox" checked disabled> Mostrar trazado</label>
             <label class="option"><input type="checkbox" disabled> Prueba de escritorio</label>
@@ -99,16 +112,10 @@
                 <span id="step-description">Preparado</span>
               </div>
               <div class="step-output-section">
-                <h3>Resultado</h3>
-                <pre id="step-result" aria-live="polite"></pre>
-              </div>
-              <div class="step-output-section">
                 <h3>Variables</h3>
                 <pre id="step-variables">Sin variables todavía.</pre>
               </div>
             </section>
-            <label class="input-label" for="program-input">Datos para Leer (uno por línea)</label>
-            <textarea id="program-input" rows="3" placeholder="8&#10;6&#10;9&#10;7&#10;10" aria-label="Valores para las instrucciones Leer"></textarea>
           </div>
         </aside>
 
@@ -126,36 +133,9 @@
       </footer>
     </div>
 
-    <dialog class="output-modal" id="output-modal" aria-labelledby="output-title">
-        <div class="output-modal-header">
-          <div><span class="output-kicker">RESULTADO</span><h2 id="output-title">Salida del algoritmo</h2></div>
-          <button class="modal-close" id="close-output" type="button" aria-label="Cerrar resultados">×</button>
-        </div>
-        <div class="modal-output" id="output" role="log" aria-live="polite"></div>
-        <div class="output-modal-actions">
-          <button class="clear-button" id="clear-output" type="button">Limpiar salida</button>
-          <button class="step-button" id="dismiss-output" type="button">Cerrar</button>
-        </div>
-    </dialog>
-
-    <dialog class="output-modal input-modal" id="input-modal" aria-labelledby="input-title">
-      <div class="output-modal-header">
-        <div><span class="output-kicker">ENTRADA DE DATOS</span><h2 id="input-title">El algoritmo necesita un valor</h2></div>
-      </div>
-      <p class="input-prompt" id="input-prompt"></p>
-      <form class="input-modal-form" id="input-form">
-        <label for="read-value">Valor de entrada</label>
-        <input id="read-value" type="text" autocomplete="off" required>
-        <div class="output-modal-actions">
-          <button class="clear-button" id="cancel-input" type="button">Cancelar ejecución</button>
-          <button class="step-button" type="submit">Ingresar y continuar</button>
-        </div>
-      </form>
-    </dialog>
-
     <section class="help-section" id="ayuda" aria-label="Guía rápida" hidden>
       <div class="help-heading"><h2>Guía rápida</h2><button type="button" id="close-help">Cerrar</button></div>
-      <p>Escribe un algoritmo en el editor, introduce datos si usas <code>Leer</code> y pulsa <b>Comenzar</b>.</p>
+      <p>Escribe un algoritmo y pulsa <b>Comenzar</b>. La consola muestra la salida y te pide cada dato al llegar a <code>Leer</code>.</p>
       <p>Esta versión implementa un subconjunto educativo de PSeInt. El código se ejecuta localmente en tu navegador.</p>
     </section>
   </body>

@@ -1,4 +1,4 @@
-import { createProgramStepper, runProgram } from "./interpreter.mjs";
+import { createProgramStepper } from "./interpreter.mjs";
 
 const examples = {
   variables: `Algoritmo Variables
@@ -36,10 +36,6 @@ FinAlgoritmo`
 };
 
 const code = document.querySelector("#code");
-const input = document.querySelector("#program-input");
-const output = document.querySelector("#output");
-const outputModal = document.querySelector("#output-modal");
-const inputModal = document.querySelector("#input-modal");
 const runButton = document.querySelector("#run");
 const status = document.querySelector("#status");
 const statusIndicator = document.querySelector("#status-indicator");
@@ -58,6 +54,7 @@ const stepResult = document.querySelector("#step-result");
 const stepVariables = document.querySelector("#step-variables");
 const currentLine = document.querySelector("#current-line");
 const stepDescription = document.querySelector("#step-description");
+const consoleInputForm = document.querySelector("#console-input-form");
 const inputPrompt = document.querySelector("#input-prompt");
 const readValue = document.querySelector("#read-value");
 let saveTimer;
@@ -66,6 +63,10 @@ let pendingStep;
 let autoEvaluating = false;
 let autoEvaluationId = 0;
 let pendingInputResolve;
+let traceCurrentRun = true;
+let startingRun = false;
+let consoleTranscript = "";
+let renderedOutputLength = 0;
 
 function updateLineNumbers() {
   const count = code.value.split("\n").length;
@@ -108,30 +109,43 @@ function setEvaluateLabel(label) {
   evaluateButton.querySelector(".button-label").textContent = label;
 }
 
-function runNormally() {
+function updateConsoleOutput(emptyMessage = "La consola está lista.") {
+  const output = programStepper?.state.output || "";
+  if (output.length > renderedOutputLength) {
+    consoleTranscript += output.slice(renderedOutputLength);
+    renderedOutputLength = output.length;
+  }
+  stepResult.textContent = consoleTranscript || emptyMessage;
+  stepResult.scrollTop = stepResult.scrollHeight;
+}
+
+async function runNormally() {
+  traceCurrentRun = false;
   runButton.disabled = true;
-  runButton.textContent = "Ejecutando...";
-  output.classList.remove("console-error");
+  runButton.innerHTML = '<span aria-hidden="true">▶</span><span class="button-label">Ejecutando...</span>';
   try {
-    const result = runProgram(code.value, input.value);
-    output.textContent = result.output || "El algoritmo terminó sin generar salida.";
-    setStatus("Ejecución finalizada correctamente");
-  } catch (error) {
-    output.textContent = error instanceof Error ? error.message : String(error);
-    output.classList.add("console-error");
-    setStatus("Revisa el código o los datos de entrada", true);
+    await startStepSession();
+    let executedSteps = 0;
+    while (programStepper) {
+      const state = programStepper.state;
+      const previousOutput = state.output;
+      await advanceOneStep();
+      executedSteps += 1;
+      if (!programStepper || state.output !== previousOutput || executedSteps % 200 === 0) {
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      }
+    }
   } finally {
     runButton.disabled = false;
     runButton.innerHTML = '<span aria-hidden="true">▶</span><span class="button-label">Comenzar</span>';
   }
-  if (!outputModal.open) outputModal.showModal();
 }
 
 function renderStepState(event) {
   const state = programStepper.state;
   stepOutput.hidden = false;
   stepResult.classList.remove("console-error");
-  stepResult.textContent = state.output || "Todavía no hay salida.";
+  updateConsoleOutput();
   const variables = Array.from(state.variables.entries()).map(([name, value]) => {
     const formattedValue = value === null ? "Sin asignar" : typeof value === "boolean" ? (value ? "Verdadero" : "Falso") : Array.isArray(value) ? JSON.stringify(value) : String(value);
     return `${name} = ${formattedValue}`;
@@ -151,16 +165,18 @@ function renderStepState(event) {
     "repeat-condition": "Evaluar Hasta Que",
     for: "Avanzar ciclo Para"
   })[event.action] || "Ejecutar instrucción";
-  if (showTrace.checked) markCurrentLine(event.line);
+  if (traceCurrentRun && showTrace.checked) markCurrentLine(event.line);
   else clearCurrentLine();
   currentLine.textContent = `Línea ${event.line}`;
-  setStatus(event.type === "read" ? `Esperando dato en la línea ${event.line}` : `Paso a paso · línea ${event.line}`);
+  setStatus(event.type === "read"
+    ? `Esperando dato para ${event.target}`
+    : `${traceCurrentRun ? "Paso a paso" : "Ejecutando"} · línea ${event.line}`);
 }
 
 function renderStepSnapshot() {
   if (!programStepper) return;
+  updateConsoleOutput("El algoritmo terminó sin generar salida.");
   const state = programStepper.state;
-  stepResult.textContent = state.output || "Todavía no hay salida.";
   const variables = Array.from(state.variables.entries()).map(([name, value]) => {
     const formattedValue = value === null ? "Sin asignar" : typeof value === "boolean" ? (value ? "Verdadero" : "Falso") : Array.isArray(value) ? JSON.stringify(value) : String(value);
     return `${name} = ${formattedValue}`;
@@ -177,18 +193,21 @@ function finishStepSession() {
   pendingStep = undefined;
   autoEvaluating = false;
   setEvaluateLabel("Continuar");
-  setStatus("Ejecución paso a paso finalizada");
+  consoleInputForm.hidden = true;
+  setStatus(traceCurrentRun ? "Ejecución paso a paso finalizada" : "Ejecución finalizada correctamente");
 }
 
 function failStepSession(error) {
   const message = error instanceof Error ? error.message : String(error);
   const line = message.match(/Línea\s+(\d+)/i)?.[1];
   stepOutput.hidden = false;
-  stepResult.textContent = message;
+  stepResult.textContent = consoleTranscript ? `${consoleTranscript}\n${message}` : message;
+  stepResult.scrollTop = stepResult.scrollHeight;
   stepResult.classList.add("console-error");
+  consoleInputForm.hidden = true;
   stepDescription.textContent = "Error de ejecución";
   currentLine.textContent = line ? `Error · línea ${line}` : "Error";
-  if (line && showTrace.checked) markCurrentLine(Number(line));
+  if (line && traceCurrentRun && showTrace.checked) markCurrentLine(Number(line));
   programStepper = undefined;
   pendingStep = undefined;
   autoEvaluating = false;
@@ -198,8 +217,11 @@ function failStepSession(error) {
 
 function requestReadValue(event) {
   inputPrompt.textContent = `Línea ${event.line}: ingresa un valor para "${event.target}".`;
+  consoleTranscript += `Leer ${event.target}: `;
+  stepResult.textContent = consoleTranscript;
+  stepResult.scrollTop = stepResult.scrollHeight;
   readValue.value = "";
-  inputModal.showModal();
+  consoleInputForm.hidden = false;
   readValue.focus();
   return new Promise((resolve) => {
     pendingInputResolve = resolve;
@@ -210,7 +232,12 @@ function resolveReadValue(value) {
   if (!pendingInputResolve) return;
   const resolve = pendingInputResolve;
   pendingInputResolve = undefined;
-  inputModal.close();
+  consoleInputForm.hidden = true;
+  if (value !== null) {
+    consoleTranscript += `> ${value}\n`;
+    stepResult.textContent = consoleTranscript;
+    stepResult.scrollTop = stepResult.scrollHeight;
+  }
   resolve(value);
 }
 
@@ -227,7 +254,7 @@ async function showStepResult(result) {
     if (!programStepper) return;
     if (value === null) {
       discardStepSession();
-      setStatus("Ejecución paso a paso cancelada");
+      setStatus(traceCurrentRun ? "Ejecución paso a paso cancelada" : "Ejecución cancelada");
       return;
     }
     await showStepResult(programStepper.iterator.next(value));
@@ -247,14 +274,21 @@ function discardStepSession() {
 
 async function startStepSession() {
   discardStepSession();
+  traceCurrentRun = stepMode.checked;
   workArea.classList.add("is-stepping");
   stepOutput.hidden = false;
-  stepResult.textContent = "";
+  consoleTranscript = "";
+  renderedOutputLength = 0;
+  stepResult.textContent = "Ejecutando...";
+  stepResult.classList.remove("console-error");
   stepVariables.textContent = "Todavía no hay variables.";
+  consoleInputForm.hidden = true;
   try {
     programStepper = createProgramStepper(code.value);
     await showStepResult(programStepper.iterator.next());
-    if (programStepper) setStatus(`Pausado en la línea ${pendingStep?.line ?? 1}. Pulsa Primer Paso o Continuar.`);
+    if (programStepper && traceCurrentRun) {
+      setStatus(`Pausado en la línea ${pendingStep?.line ?? 1}. Pulsa Primer Paso o Continuar.`);
+    }
   } catch (error) {
     failStepSession(error);
   }
@@ -300,11 +334,17 @@ async function evaluateSteps() {
 }
 
 async function runFromControls() {
-  if (stepMode.checked) {
-    await startStepSession();
-    if (programStepper) await evaluateSteps();
-  } else {
-    runNormally();
+  if (startingRun || autoEvaluating) return;
+  startingRun = true;
+  try {
+    if (stepMode.checked) {
+      await startStepSession();
+      if (programStepper) await evaluateSteps();
+    } else {
+      await runNormally();
+    }
+  } finally {
+    startingRun = false;
   }
 }
 
@@ -332,7 +372,6 @@ try {
   code.value = "Algoritmo sin_titulo\n\nFinAlgoritmo";
   saveStatus.textContent = "El almacenamiento local no está disponible";
 }
-input.value = "8\n6\n9\n7\n10";
 updateLineNumbers();
 
 code.addEventListener("input", () => {
@@ -409,28 +448,11 @@ document.querySelectorAll('a[href="#ayuda"]').forEach((link) => link.addEventLis
 document.querySelector("#close-help").addEventListener("click", () => {
   document.querySelector("#ayuda").hidden = true;
 });
-document.querySelector("#clear-output").addEventListener("click", () => {
-  output.textContent = "";
-  output.classList.remove("console-error");
-  setStatus("Salida limpiada");
-});
-document.querySelector("#close-output").addEventListener("click", () => outputModal.close());
-document.querySelector("#dismiss-output").addEventListener("click", () => outputModal.close());
-outputModal.addEventListener("click", (event) => {
-  if (event.target === outputModal) outputModal.close();
-});
-document.querySelector("#input-form").addEventListener("submit", (event) => {
+document.querySelector("#console-input-form").addEventListener("submit", (event) => {
   event.preventDefault();
   resolveReadValue(readValue.value);
 });
-document.querySelector("#cancel-input").addEventListener("click", () => resolveReadValue(null));
-inputModal.addEventListener("cancel", (event) => {
-  event.preventDefault();
-  resolveReadValue(null);
-});
-inputModal.addEventListener("click", (event) => {
-  if (event.target === inputModal) resolveReadValue(null);
-});
+document.querySelector("#cancel-console-input").addEventListener("click", () => resolveReadValue(null));
 document.querySelector("#examples").addEventListener("change", (event) => {
   if (!event.target.value) return;
   code.value = examples[event.target.value];
