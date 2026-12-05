@@ -46,11 +46,14 @@ const workArea = document.querySelector(".work-area");
 const editorColumn = document.querySelector(".editor-column");
 const editorTitlebar = document.querySelector("#editor-titlebar");
 const editorFloatToggle = document.querySelector("#editor-float-toggle");
-const stepModeToggle = document.querySelector("#step-mode-toggle");
+const toolbarStepRun = document.querySelector("#toolbar-step-run");
 const firstStepButton = document.querySelector("#first-step");
 const evaluateButton = document.querySelector("#evaluate");
 const speedInput = document.querySelector("#speed");
 const speedValue = document.querySelector("#speed-value");
+const executionConsole = document.querySelector("#execution-console");
+const consoleTitlebar = document.querySelector("#console-titlebar");
+const consoleFloatToggle = document.querySelector("#console-float-toggle");
 const showTrace = document.querySelector("#show-trace");
 const stepOutput = document.querySelector("#step-output");
 const stepResult = document.querySelector("#step-result");
@@ -68,10 +71,8 @@ let autoEvaluationId = 0;
 let pendingInputResolve;
 let traceCurrentRun = true;
 let startingRun = false;
-let stepModeEnabled = true;
 let consoleTranscript = "";
 let renderedOutputLength = 0;
-let editorDrag;
 
 function updateLineNumbers() {
   const count = code.value.split("\n").length;
@@ -105,31 +106,56 @@ function clearLineMarker() {
   code.style.removeProperty("--active-line-top");
 }
 
-function updateStepMode(enabled) {
-  stepModeEnabled = enabled;
-  stepModeToggle.setAttribute("aria-pressed", String(enabled));
-  stepModeToggle.setAttribute("aria-label", `${enabled ? "Desactivar" : "Activar"} modo paso a paso`);
-  stepModeToggle.title = `${enabled ? "Desactivar" : "Activar"} modo paso a paso`;
-  stepModeToggle.classList.toggle("is-active", enabled);
-  firstStepButton.disabled = !enabled;
-  evaluateButton.disabled = !enabled;
-  speedInput.disabled = !enabled;
-  showTrace.disabled = !enabled;
-  discardStepSession();
-  workArea.classList.toggle("is-stepping", enabled);
-  if (enabled) {
-    stepOutput.hidden = false;
-    setStatus("Modo paso a paso activado. Pulsa Comenzar para recorrer el algoritmo automáticamente.");
-  } else {
-    setStatus("Modo de ejecución normal");
-  }
+function constrainFloatingWindow(element) {
+  if (!element.classList.contains("is-floating")) return;
+  const rect = element.getBoundingClientRect();
+  element.style.right = "auto";
+  element.style.bottom = "auto";
+  element.style.width = `${rect.width}px`;
+  element.style.height = `${rect.height}px`;
+  element.style.left = `${Math.max(0, Math.min(rect.left, window.innerWidth - rect.width))}px`;
+  element.style.top = `${Math.max(30, Math.min(rect.top, window.innerHeight - rect.height))}px`;
 }
 
-function constrainFloatingEditor() {
-  if (!editorColumn.classList.contains("is-floating")) return;
-  const rect = editorColumn.getBoundingClientRect();
-  editorColumn.style.left = `${Math.max(0, Math.min(rect.left, window.innerWidth - rect.width))}px`;
-  editorColumn.style.top = `${Math.max(30, Math.min(rect.top, window.innerHeight - rect.height))}px`;
+function makeWindowDraggable(element, titlebar) {
+  let drag;
+  titlebar.addEventListener("pointerdown", (event) => {
+    if (!element.classList.contains("is-floating") || event.button !== 0 || event.target.closest("button")) return;
+    const rect = element.getBoundingClientRect();
+    element.style.right = "auto";
+    element.style.bottom = "auto";
+    element.style.width = `${rect.width}px`;
+    element.style.height = `${rect.height}px`;
+    element.style.left = `${rect.left}px`;
+    element.style.top = `${rect.top}px`;
+    drag = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, left: rect.left, top: rect.top };
+    titlebar.setPointerCapture(event.pointerId);
+  });
+  titlebar.addEventListener("pointermove", (event) => {
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    const rect = element.getBoundingClientRect();
+    element.style.left = `${Math.max(0, Math.min(window.innerWidth - rect.width, drag.left + event.clientX - drag.x))}px`;
+    element.style.top = `${Math.max(30, Math.min(window.innerHeight - rect.height, drag.top + event.clientY - drag.y))}px`;
+  });
+  titlebar.addEventListener("pointerup", (event) => {
+    if (drag?.pointerId === event.pointerId) drag = undefined;
+  });
+  titlebar.addEventListener("pointercancel", () => { drag = undefined; });
+  window.addEventListener("resize", () => constrainFloatingWindow(element));
+}
+
+function toggleFloatingWindow(element, button, dockLabel, floatLabel) {
+  const floating = element.classList.toggle("is-floating");
+  element.style.left = "";
+  element.style.top = "";
+  element.style.right = "";
+  element.style.bottom = "";
+  element.style.width = "";
+  element.style.height = "";
+  button.textContent = floating ? "▱" : "□";
+  button.setAttribute("aria-label", floating ? dockLabel : floatLabel);
+  button.title = floating ? dockLabel : floatLabel;
+  if (floating) constrainFloatingWindow(element);
 }
 
 function setStatus(message, failed = false) {
@@ -156,7 +182,7 @@ async function runNormally() {
   runButton.disabled = true;
   runButton.innerHTML = '<span aria-hidden="true">▶</span><span class="button-label">Ejecutando...</span>';
   try {
-    await startStepSession();
+    await startStepSession(false);
     let executedSteps = 0;
     while (programStepper) {
       const state = programStepper.state;
@@ -224,6 +250,7 @@ function finishStepSession() {
   programStepper = undefined;
   pendingStep = undefined;
   autoEvaluating = false;
+  evaluateButton.disabled = true;
   setEvaluateLabel("Continuar");
   consoleInputForm.hidden = true;
   setStatus(traceCurrentRun ? "Ejecución paso a paso finalizada" : "Ejecución finalizada correctamente");
@@ -243,6 +270,7 @@ function failStepSession(error) {
   programStepper = undefined;
   pendingStep = undefined;
   autoEvaluating = false;
+  evaluateButton.disabled = true;
   setEvaluateLabel("Continuar");
   setStatus(message, true);
 }
@@ -296,6 +324,7 @@ async function showStepResult(result) {
 function discardStepSession() {
   autoEvaluating = false;
   autoEvaluationId += 1;
+  evaluateButton.disabled = true;
   setEvaluateLabel("Continuar");
   programStepper = undefined;
   pendingStep = undefined;
@@ -304,9 +333,10 @@ function discardStepSession() {
   if (pendingInputResolve) resolveReadValue(null);
 }
 
-async function startStepSession() {
+async function startStepSession(trace = true) {
   discardStepSession();
-  traceCurrentRun = stepModeEnabled;
+  traceCurrentRun = trace;
+  evaluateButton.disabled = !trace;
   workArea.classList.add("is-stepping");
   stepOutput.hidden = false;
   consoleTranscript = "";
@@ -319,7 +349,7 @@ async function startStepSession() {
     programStepper = createProgramStepper(code.value);
     await showStepResult(programStepper.iterator.next());
     if (programStepper && traceCurrentRun) {
-      setStatus(`Pausado en la línea ${pendingStep?.line ?? 1}. Pulsa Primer Paso o Continuar.`);
+      setStatus(`Listo en la línea ${pendingStep?.line ?? 1}. Usa Paso a paso o Continuar.`);
     }
   } catch (error) {
     failStepSession(error);
@@ -351,7 +381,7 @@ async function evaluateSteps() {
   const evaluationId = ++autoEvaluationId;
   autoEvaluating = true;
   setEvaluateLabel("Pausar");
-  const delays = [1000, 500, 150];
+  const delays = [1500, 700, 160];
   try {
     while (autoEvaluating && evaluationId === autoEvaluationId && programStepper) {
       await new Promise((resolve) => setTimeout(resolve, delays[Number(speedInput.value) - 1]));
@@ -365,16 +395,25 @@ async function evaluateSteps() {
   }
 }
 
+async function startAutomaticStepping() {
+  if (startingRun || autoEvaluating) return;
+  startingRun = true;
+  try {
+    await startStepSession(true);
+    if (programStepper) {
+      setStatus("Recorriendo automáticamente; usa Continuar para pausar o reanudar.");
+      await evaluateSteps();
+    }
+  } finally {
+    startingRun = false;
+  }
+}
+
 async function runFromControls() {
   if (startingRun || autoEvaluating) return;
   startingRun = true;
   try {
-    if (stepModeEnabled) {
-      await startStepSession();
-      if (programStepper) await evaluateSteps();
-    } else {
-      await runNormally();
-    }
+    await runNormally();
   } finally {
     startingRun = false;
   }
@@ -410,7 +449,7 @@ code.addEventListener("input", () => {
   updateLineNumbers();
   if (programStepper) {
     discardStepSession();
-    if (stepModeEnabled) setStatus("Código modificado; inicia una nueva ejecución.");
+    if (traceCurrentRun) setStatus("Código modificado; inicia una nueva ejecución.");
   }
   saveStatus.textContent = "Guardando…";
   clearTimeout(saveTimer);
@@ -435,35 +474,11 @@ document.querySelector("#toolbar-run").addEventListener("click", runFromControls
 document.querySelector("#menu-run").addEventListener("click", runFromControls);
 firstStepButton.addEventListener("click", advanceOneStep);
 evaluateButton.addEventListener("click", evaluateSteps);
-stepModeToggle.addEventListener("click", () => updateStepMode(!stepModeEnabled));
-editorFloatToggle.addEventListener("click", () => {
-  const floating = editorColumn.classList.toggle("is-floating");
-  editorColumn.style.left = "";
-  editorColumn.style.top = "";
-  editorColumn.style.width = "";
-  editorColumn.style.height = "";
-  editorFloatToggle.textContent = floating ? "▱" : "□";
-  editorFloatToggle.setAttribute("aria-label", floating ? "Acoplar editor" : "Hacer flotante el editor");
-  editorFloatToggle.title = floating ? "Acoplar editor" : "Hacer flotante el editor";
-  if (floating) constrainFloatingEditor();
-});
-editorTitlebar.addEventListener("pointerdown", (event) => {
-  if (!editorColumn.classList.contains("is-floating") || event.button !== 0 || event.target.closest("button")) return;
-  const rect = editorColumn.getBoundingClientRect();
-  editorDrag = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, left: rect.left, top: rect.top };
-  editorTitlebar.setPointerCapture(event.pointerId);
-});
-editorTitlebar.addEventListener("pointermove", (event) => {
-  if (!editorDrag || editorDrag.pointerId !== event.pointerId) return;
-  const rect = editorColumn.getBoundingClientRect();
-  editorColumn.style.left = `${Math.max(0, Math.min(window.innerWidth - rect.width, editorDrag.left + event.clientX - editorDrag.x))}px`;
-  editorColumn.style.top = `${Math.max(30, Math.min(window.innerHeight - rect.height, editorDrag.top + event.clientY - editorDrag.y))}px`;
-});
-editorTitlebar.addEventListener("pointerup", (event) => {
-  if (editorDrag?.pointerId === event.pointerId) editorDrag = undefined;
-});
-editorTitlebar.addEventListener("pointercancel", () => { editorDrag = undefined; });
-window.addEventListener("resize", constrainFloatingEditor);
+toolbarStepRun.addEventListener("click", startAutomaticStepping);
+editorFloatToggle.addEventListener("click", () => toggleFloatingWindow(editorColumn, editorFloatToggle, "Acoplar editor", "Hacer flotante el editor"));
+consoleFloatToggle.addEventListener("click", () => toggleFloatingWindow(executionConsole, consoleFloatToggle, "Acoplar consola", "Hacer flotante la consola"));
+makeWindowDraggable(editorColumn, editorTitlebar);
+makeWindowDraggable(executionConsole, consoleTitlebar);
 showTrace.addEventListener("change", () => {
   if (showTrace.checked && pendingStep) markCurrentLine(pendingStep.line);
   else clearLineMarker();
@@ -534,4 +549,4 @@ fileInput.addEventListener("change", async () => {
     fileInput.value = "";
   }
 });
-updateStepMode(true);
+workArea.classList.add("is-stepping");

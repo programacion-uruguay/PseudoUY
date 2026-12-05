@@ -59,7 +59,7 @@
         </select>
         <span class="toolbar-spacer"></span>
         <button class="tool-button run-tool" id="toolbar-run" type="button" title="Ejecutar (Ctrl + Enter)" aria-label="Ejecutar">▶</button>
-        <button class="tool-button step-mode-tool" id="step-mode-toggle" type="button" title="Desactivar modo paso a paso" aria-label="Desactivar modo paso a paso" aria-pressed="true">👣</button>
+        <button class="tool-button step-mode-tool" id="toolbar-step-run" type="button" title="Iniciar recorrido automático paso a paso" aria-label="Iniciar recorrido automático paso a paso">👣</button>
       </div>
 
       <main class="work-area">
@@ -85,13 +85,16 @@
           <div class="panel-title"><span>Paso a paso</span><button type="button" aria-label="Ocultar panel" title="Ocultar panel">×</button></div>
           <div class="step-content">
             <button class="step-button step-start" id="run" type="button"><span aria-hidden="true">▶</span><span class="button-label">Comenzar</span></button>
-            <button class="step-button" id="first-step" type="button" disabled><span aria-hidden="true">▶▏</span><span class="button-label">Primer Paso</span></button>
+            <button class="step-button" id="first-step" type="button"><span aria-hidden="true">▶▏</span><span class="button-label">Paso a paso</span></button>
             <button class="step-button" id="evaluate" type="button" disabled><span class="button-label">Continuar</span></button>
 
-            <label class="speed-control" for="speed">Velocidad: <span id="speed-value">Media</span><input id="speed" type="range" min="1" max="3" value="2" step="1" disabled></label>
+            <label class="speed-control" for="speed">Velocidad: <span id="speed-value">Media</span><input id="speed" type="range" min="1" max="3" value="2" step="1"></label>
 
-            <section class="execution-console" aria-label="Consola del algoritmo">
-              <div class="console-title"><strong>Consola</strong></div>
+            <section class="execution-console is-floating" id="execution-console" aria-label="Consola del algoritmo">
+              <div class="console-title" id="console-titlebar">
+                <strong>Consola</strong>
+                <button type="button" id="console-float-toggle" aria-label="Acoplar la consola" title="Acoplar la consola">▱</button>
+              </div>
               <pre id="step-result" role="log" aria-live="polite">La consola está lista.</pre>
               <form class="console-input-form" id="console-input-form" hidden>
                 <label id="input-prompt" for="read-value"></label>
@@ -104,12 +107,12 @@
             </section>
 
             <label class="option"><input type="checkbox" checked disabled> Entrar en subprocesos</label>
-            <label class="option"><input id="show-trace" type="checkbox" checked disabled> Mostrar trazado</label>
+            <label class="option"><input id="show-trace" type="checkbox" checked> Mostrar trazado</label>
             <label class="option"><input type="checkbox" disabled> Prueba de escritorio</label>
             <label class="option"><input type="checkbox" disabled> Explicar en detalle c/paso</label>
 
             <button class="step-button help-button" type="button" id="help-button"><span class="button-label">Ayuda...</span></button>
-            <p class="step-note">El botón 👣 activa el modo paso a paso. Pulsa Comenzar para recorrer automáticamente o Primer Paso para avanzar manualmente.</p>
+            <p class="step-note">▶ Comenzar ejecuta todo el algoritmo. 👣 inicia el recorrido automático; Paso a paso avanza una instrucción.</p>
             <section class="step-output" id="step-output" aria-label="Estado de ejecución" hidden>
               <div class="execution-info">
                 <strong id="current-line">Línea —</strong>
