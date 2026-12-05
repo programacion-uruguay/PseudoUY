@@ -268,15 +268,16 @@ class Parser {
     this.finishHeader();
     const body = this.parseBlock(new Set(["HASTA", "FINREPETIR"]));
     let condition = null;
+    let conditionLine = token.line;
     if (this.is("HASTA")) {
-      this.take();
+      conditionLine = this.take().line;
       this.expect("QUE");
       condition = this.parseExpression();
     } else if (this.is("FINREPETIR")) {
       this.take();
     }
     if (!condition) this.error('se esperaba "Hasta Que condición".', token);
-    return { type: "repeat", body, condition, line: token.line };
+    return { type: "repeat", body, condition, conditionLine, line: token.line };
   }
 
   finishHeader() {
@@ -576,6 +577,110 @@ function tick(context) {
   if (context.steps > MAX_STEPS) {
     throw new Error(`Ejecución detenida: se superó el límite de ${MAX_STEPS} instrucciones.`);
   }
+}
+
+function* executeStepBlock(statements, context) {
+  for (const statement of statements) {
+    tick(context);
+    context.line = statement.line;
+    if (statement.type === "read") {
+      for (const target of statement.targets) {
+        const input = yield { type: "read", line: statement.line, target: target.name };
+        const normalizedInput = input.trim();
+        const booleanInput = normalizedInput.toLocaleUpperCase("es");
+        const value = booleanInput === "VERDADERO" ? true : booleanInput === "FALSO" ? false : normalizedInput !== "" && Number.isFinite(Number(normalizedInput)) ? Number(normalizedInput) : input;
+        assignTarget(target, value, context);
+      }
+      continue;
+    }
+
+    yield { type: "step", line: statement.line, action: statement.type };
+    switch (statement.type) {
+      case "noop":
+        break;
+      case "end":
+        return true;
+      case "define":
+        statement.names.forEach((name) => {
+          if (!context.variables.has(key(name))) context.variables.set(key(name), null);
+        });
+        break;
+      case "dimension":
+        for (const array of statement.arrays) {
+          const dimensions = array.sizes.map((size) => number(evalExpression(size, context), context.line));
+          context.variables.set(key(array.name), makeArray(dimensions, context.line));
+        }
+        break;
+      case "assign":
+        assignTarget(statement.target, evalExpression(statement.value, context), context);
+        break;
+      case "write":
+        context.output += statement.expressions.map((expression) => display(evalExpression(expression, context))).join(" ");
+        if (!statement.noNewline) context.output += "\n";
+        break;
+      case "if":
+        yield* executeStepBlock(
+          evalExpression(statement.condition, context) ? statement.yes : statement.no,
+          context
+        );
+        break;
+      case "while":
+        while (evalExpression(statement.condition, context)) {
+          tick(context);
+          yield* executeStepBlock(statement.body, context);
+          context.line = statement.line;
+          yield { type: "step", line: statement.line, action: "while" };
+        }
+        break;
+      case "repeat": {
+        let firstIteration = true;
+        do {
+          if (!firstIteration) {
+            context.line = statement.line;
+            yield { type: "step", line: statement.line, action: "repeat" };
+          }
+          firstIteration = false;
+          tick(context);
+          yield* executeStepBlock(statement.body, context);
+          context.line = statement.conditionLine;
+          yield { type: "step", line: statement.conditionLine, action: "repeat-condition" };
+        } while (!evalExpression(statement.condition, context));
+        break;
+      }
+      case "for": {
+        const start = number(evalExpression(statement.start, context), context.line);
+        const end = number(evalExpression(statement.end, context), context.line);
+        const step = number(evalExpression(statement.step, context), context.line);
+        if (step === 0) throw new Error(`Línea ${context.line}: el paso de Para no puede ser cero.`);
+        let firstIteration = true;
+        for (let value = start; step > 0 ? value <= end : value >= end; value += step) {
+          if (!firstIteration) {
+            context.line = statement.line;
+            yield { type: "step", line: statement.line, action: "for" };
+          }
+          firstIteration = false;
+          tick(context);
+          context.variables.set(key(statement.variable), value);
+          yield* executeStepBlock(statement.body, context);
+        }
+        break;
+      }
+      default:
+        throw new Error(`Línea ${context.line}: instrucción no implementada.`);
+    }
+  }
+  return false;
+}
+
+export function createProgramStepper(source) {
+  const program = new Parser(source).parse();
+  const state = {
+    variables: new Map(),
+    output: "",
+    line: 1,
+    steps: 0
+  };
+  return { iterator: executeStepBlock(program, state), state };
 }
 
 export function runProgram(source, inputText = "") {

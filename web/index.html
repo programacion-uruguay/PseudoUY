@@ -79,19 +79,34 @@
         <aside class="step-panel" aria-label="Panel de ejecución">
           <div class="panel-title"><span>Paso a paso</span><button type="button" aria-label="Ocultar panel" title="Ocultar panel">×</button></div>
           <div class="step-content">
-            <button class="step-button step-start" id="run" type="button"><span aria-hidden="true">▶</span> Comenzar</button>
-            <button class="step-button" id="first-step" type="button" disabled title="La ejecución paso a paso aún no está disponible">▶▏ Primer Paso</button>
-            <button class="step-button" id="evaluate" type="button" disabled title="La evaluación interactiva aún no está disponible">Evaluar...</button>
+            <label class="option mode-toggle"><input id="step-mode" type="checkbox"> Activar modo paso a paso</label>
+            <button class="step-button step-start" id="run" type="button"><span aria-hidden="true">▶</span><span class="button-label">Comenzar</span></button>
+            <button class="step-button" id="first-step" type="button" disabled><span aria-hidden="true">▶▏</span><span class="button-label">Primer Paso</span></button>
+            <button class="step-button" id="evaluate" type="button" disabled><span class="button-label">Evaluar...</span></button>
 
             <label class="speed-control" for="speed">Velocidad: <span id="speed-value">Media</span><input id="speed" type="range" min="1" max="5" value="3" disabled></label>
 
             <label class="option"><input type="checkbox" checked disabled> Entrar en subprocesos</label>
-            <label class="option"><input type="checkbox" checked disabled> Mostrar trazado</label>
+            <label class="option"><input id="show-trace" type="checkbox" checked disabled> Mostrar trazado</label>
             <label class="option"><input type="checkbox" disabled> Prueba de escritorio</label>
             <label class="option"><input type="checkbox" disabled> Explicar en detalle c/paso</label>
 
-            <button class="step-button help-button" type="button" id="help-button">Ayuda...</button>
-            <p class="step-note">La ejecución completa está disponible. El modo paso a paso todavía no forma parte de esta versión web.</p>
+            <button class="step-button help-button" type="button" id="help-button"><span class="button-label">Ayuda...</span></button>
+            <p class="step-note">Activa el modo paso a paso para avanzar instrucción por instrucción o ejecutar con la velocidad elegida.</p>
+            <section class="step-output" id="step-output" aria-label="Estado de ejecución" hidden>
+              <div class="execution-info">
+                <strong id="current-line">Línea —</strong>
+                <span id="step-description">Preparado</span>
+              </div>
+              <div class="step-output-section">
+                <h3>Resultado</h3>
+                <pre id="step-result" aria-live="polite"></pre>
+              </div>
+              <div class="step-output-section">
+                <h3>Variables</h3>
+                <pre id="step-variables">Sin variables todavía.</pre>
+              </div>
+            </section>
             <label class="input-label" for="program-input">Datos para Leer (uno por línea)</label>
             <textarea id="program-input" rows="3" placeholder="8&#10;6&#10;9&#10;7&#10;10" aria-label="Valores para las instrucciones Leer"></textarea>
           </div>
@@ -121,6 +136,21 @@
           <button class="clear-button" id="clear-output" type="button">Limpiar salida</button>
           <button class="step-button" id="dismiss-output" type="button">Cerrar</button>
         </div>
+    </dialog>
+
+    <dialog class="output-modal input-modal" id="input-modal" aria-labelledby="input-title">
+      <div class="output-modal-header">
+        <div><span class="output-kicker">ENTRADA DE DATOS</span><h2 id="input-title">El algoritmo necesita un valor</h2></div>
+      </div>
+      <p class="input-prompt" id="input-prompt"></p>
+      <form class="input-modal-form" id="input-form">
+        <label for="read-value">Valor de entrada</label>
+        <input id="read-value" type="text" autocomplete="off" required>
+        <div class="output-modal-actions">
+          <button class="clear-button" id="cancel-input" type="button">Cancelar ejecución</button>
+          <button class="step-button" type="submit">Ingresar y continuar</button>
+        </div>
+      </form>
     </dialog>
 
     <section class="help-section" id="ayuda" aria-label="Guía rápida" hidden>

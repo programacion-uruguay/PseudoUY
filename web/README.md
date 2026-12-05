@@ -16,6 +16,12 @@ Luego visita `http://localhost:8000`. El uso de módulos JavaScript requiere HTT
 node --test web/interpreter.test.mjs
 ```
 
+## Modo paso a paso
+
+Activa **Activar modo paso a paso** y pulsa **Comenzar** para preparar la ejecución. **Primer Paso** avanza una instrucción y **Evaluar** continúa automáticamente; el control de velocidad ajusta el intervalo. El editor resalta la línea actual y el panel dividido muestra la salida y las variables. Al llegar a `Leer`, aparece un diálogo para ingresar el valor requerido.
+
+Con el modo desactivado, **Comenzar** ejecuta el algoritmo completo y muestra la salida en un diálogo.
+
 ## Publicar en GitHub Pages
 
 El flujo `.github/workflows/pages.yml` publica automáticamente el contenido de `web` cuando se actualiza `main` o `master`. En GitHub, habilita Pages y selecciona **GitHub Actions** como origen de publicación.

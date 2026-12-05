@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { runProgram } from "./interpreter.mjs";
+import { createProgramStepper, runProgram } from "./interpreter.mjs";
 
 test("ejecuta variables, operaciones y condicionales", () => {
   const result = runProgram(`Algoritmo prueba
@@ -69,4 +69,66 @@ test("informa los errores de entrada y los índices fuera de rango", () => {
 
 test("detiene los ciclos que no terminan", () => {
   assert.throws(() => runProgram("Mientras Verdadero Hacer\nFinMientras"), /se superó el límite/);
+});
+
+test("avanza por líneas y solicita cada dato de Leer durante la ejecución", () => {
+  const { iterator, state } = createProgramStepper(`Algoritmo paso
+Definir valor Como Entero
+Leer valor
+Escribir valor * 2
+FinAlgoritmo`);
+
+  assert.equal(iterator.next().value.line, 1);
+  assert.equal(iterator.next().value.line, 2);
+  assert.deepEqual(iterator.next().value, { type: "read", line: 3, target: "valor" });
+  assert.equal(iterator.next("6").value.line, 4);
+  assert.equal(state.variables.get("VALOR"), 6);
+  assert.equal(iterator.next().value.line, 5);
+  assert.equal(state.output, "12\n");
+  assert.equal(iterator.next().done, true);
+});
+
+test("expone un punto de paso para cada iteración de un ciclo", () => {
+  const { iterator, state } = createProgramStepper(`i <- 1
+Mientras i <= 2 Hacer
+  Escribir i
+  i <- i + 1
+FinMientras`);
+  const lines = [];
+  let result = iterator.next();
+
+  while (!result.done) {
+    lines.push(result.value.line);
+    result = iterator.next();
+  }
+
+  assert.deepEqual(lines, [1, 2, 3, 4, 2, 3, 4, 2]);
+  assert.equal(state.output, "1\n2\n");
+});
+
+test("recorre cada iteración de Para y Repetir", () => {
+  const forStepper = createProgramStepper(`Para i <- 1 Hasta 2 Hacer
+  Escribir i
+FinPara
+Escribir "fin"`);
+  const forLines = [];
+  let forResult = forStepper.iterator.next();
+  while (!forResult.done) {
+    forLines.push(forResult.value.line);
+    forResult = forStepper.iterator.next();
+  }
+  assert.deepEqual(forLines, [1, 2, 1, 2, 4]);
+  assert.equal(forStepper.state.output, "1\n2\nfin\n");
+
+  const repeatStepper = createProgramStepper(`i <- 0
+Repetir
+  i <- i + 1
+Hasta Que i = 2`);
+  const repeatLines = [];
+  let repeatResult = repeatStepper.iterator.next();
+  while (!repeatResult.done) {
+    repeatLines.push(repeatResult.value.line);
+    repeatResult = repeatStepper.iterator.next();
+  }
+  assert.deepEqual(repeatLines, [1, 2, 3, 4, 2, 3, 4]);
 });
