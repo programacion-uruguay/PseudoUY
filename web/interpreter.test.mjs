@@ -1,7 +1,19 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { checkSyntax, createProgramStepper, parseProgram, runProgram } from "./interpreter.mjs";
+import {
+  checkSyntax,
+  createProgramStepper,
+  parseProgram,
+  runProgram
+} from "./interpreter.mjs";
 import { autoIndentCode, buildFlowchartSvg } from "./editor-tools.mjs";
+import {
+  DEFAULT_LANGUAGE_OPTIONS,
+  LANGUAGE_OPTION_DEFINITIONS,
+  STRICT_LANGUAGE_OPTIONS,
+  detectProfileName,
+  normalizeLanguageOptions
+} from "./language-options.mjs";
 
 test("ejecuta variables, operaciones y condicionales", () => {
   const result = runProgram(`Algoritmo prueba
@@ -190,7 +202,7 @@ test("decodifica escapes en cadenas sin doble proceso y reporta cadenas sin cerr
 });
 
 test("mantiene paridad entre runProgram y createProgramStepper en Para con cero iteraciones", () => {
-  const source = `Para i <- 5 Hasta 1 Hacer
+  const source = `Para i <- 5 Hasta 1 Con Paso 1 Hacer
   Escribir i
 FinPara
 Escribir i`;
@@ -244,8 +256,8 @@ test("rechaza palabras reservadas como variables y diferencia instrucciones no s
   assert.throws(() => runProgram("x <- Si"), /palabra clave "Si" inesperada/);
   assert.throws(() => runProgram("Leer FinSi"), /palabra reservada/);
   assert.throws(() => runProgram("FinSi"), /palabra clave "FinSi" inesperada/);
-  assert.throws(() => runProgram("Segun x Hacer\n  1:\n    Escribir 1\nFinSegun"), /aún no está soportada/);
-  assert.throws(() => runProgram("Funcion r <- f(x)\nFinFuncion"), /aún no está soportada/);
+  assert.throws(() => runProgram("Esperar 1"), /aún no está soportada/);
+  assert.throws(() => runProgram("Limpiar Pantalla"), /aún no está soportada/);
 });
 
 test("acepta tildes en palabras clave y funciones, y Escribir Sin Saltar al final", () => {
@@ -345,5 +357,267 @@ FinAlgoritmo`);
   assert.match(svg, /x &lt; 0/);
   assert.match(svg, /Fin/);
 });
+
+test("catálogo de opciones del lenguaje define exactamente 24 opciones y detecta perfiles", () => {
+  assert.equal(LANGUAGE_OPTION_DEFINITIONS.length, 24);
+  assert.equal(detectProfileName(DEFAULT_LANGUAGE_OPTIONS), "Flexible");
+  assert.equal(detectProfileName(STRICT_LANGUAGE_OPTIONS), "Estricto");
+  assert.equal(detectProfileName({ ...DEFAULT_LANGUAGE_OPTIONS, zeroBasedIndex: true }), "Personalizado");
+
+  const normalized = normalizeLanguageOptions({ allowRepeatWhile: false, preferRepeatWhile: true });
+  assert.equal(normalized.preferRepeatWhile, false);
+});
+
+test("controla forbidUninitialized, requireVariableDefinitions y requireSemicolon", () => {
+  assert.throws(
+    () => runProgram("Definir x Como Entero\nEscribir x", "", { forbidUninitialized: true }),
+    /no está inicializada/
+  );
+  assert.throws(
+    () => runProgram("Dimension a[2]\nEscribir a[1]", "", { forbidUninitialized: true }),
+    /no está inicializada/
+  );
+  assert.equal(runProgram("Definir x Como Entero\nEscribir x", "", { forbidUninitialized: false }).output, "\n");
+
+  assert.throws(
+    () => runProgram("x <- 1", "", { requireVariableDefinitions: true }),
+    /definida previamente con Definir/
+  );
+  assert.equal(
+    runProgram("Definir x Como Entero\nx <- 1\nEscribir x", "", { requireVariableDefinitions: true }).output,
+    "1\n"
+  );
+
+  assert.throws(
+    () => runProgram("x <- 1\nEscribir x", "", { requireSemicolon: true }),
+    /falta ";"/
+  );
+  assert.equal(
+    runProgram("x <- 1;\nEscribir x;", "", { requireSemicolon: true }).output,
+    "1\n"
+  );
+});
+
+test("controla concatenación con +, funciones de cadenas, operadores simbólicos e índice base 0", () => {
+  assert.equal(runProgram('Escribir "Hola " + "PSeInt"').output, "Hola PSeInt\n");
+  assert.throws(
+    () => runProgram('Escribir "Hola " + "PSeInt"', "", { allowStringConcatPlus: false }),
+    /concatenar texto/
+  );
+
+  assert.equal(
+    runProgram('Escribir Subcadena("Hola", 1, 2), Concatenar("A", "B"), ConvertirANumero("42") + 1, ConvertirATexto(Verdadero)').output,
+    "Ho AB 43 Verdadero\n"
+  );
+  assert.equal(
+    runProgram('Escribir Subcadena("Hola", 0, 1)', "", { zeroBasedIndex: true }).output,
+    "Ho\n"
+  );
+  assert.throws(
+    () => runProgram('Escribir Longitud("abc")', "", { enableStringFunctions: false }),
+    /manejo de cadenas están deshabilitadas/
+  );
+
+  assert.equal(
+    runProgram("Escribir (Verdadero && ~Falso) | Falso, 10 % 3", "", { allowWordOperators: false }).output,
+    "Verdadero 1\n"
+  );
+  assert.throws(
+    () => runProgram("Escribir Verdadero Y Verdadero", "", { allowWordOperators: false }),
+    /está deshabilitado/
+  );
+  assert.throws(
+    () => runProgram("Escribir NO Verdadero", "", { allowWordOperators: false }),
+    /está deshabilitado/
+  );
+
+  assert.equal(
+    runProgram("Dimension a[3]\na[0] <- 99\na[2] <- 11\nEscribir a[0], a[2]", "", { zeroBasedIndex: true }).output,
+    "99 11\n"
+  );
+  assert.throws(
+    () => runProgram("Dimension a[3]\na[3] <- 1", "", { zeroBasedIndex: true }),
+    /índice fuera de los límites/
+  );
+});
+
+test("controla dimensionamiento con variables, redimensionar y asignación con =", () => {
+  assert.throws(
+    () => runProgram("n <- 3\nDimension a[n]", "", { allowVarDimensions: false }),
+    /usar variables para dimensionar/
+  );
+
+  const redim = runProgram(`Dimension a[2]
+a[1] <- 10
+a[2] <- 20
+Redimensionar a[4]
+a[4] <- 40
+Escribir a[1], a[2], a[4]`);
+  assert.equal(redim.output, "10 20 40\n");
+
+  assert.throws(
+    () => runProgram("Dimension a[2]\nRedimensionar a[3]", "", { allowRedimension: false }),
+    /redimensionar arreglos/
+  );
+  assert.throws(
+    () => runProgram("Dimension a[2]\nDimension a[3]", "", { allowRedimension: false }),
+    /redimensionar/
+  );
+
+  assert.equal(runProgram("x = 7\nEscribir x").output, "7\n");
+  assert.throws(
+    () => runProgram("x = 7", "", { allowEqualsAssignment: false }),
+    /asignar con "="/
+  );
+});
+
+test("soporta Según, Funciones/SubProcesos y controla sus restricciones", () => {
+  const swText = runProgram(`dia <- "lunes"
+Segun dia Hacer
+  "lunes":
+    Escribir "Inicio"
+  "viernes", "sabado":
+    Escribir "Fin"
+  De Otro Modo:
+    Escribir "Medio"
+FinSegun`);
+  assert.equal(swText.output, "Inicio\n");
+
+  assert.throws(
+    () => runProgram(`dia <- "lunes"
+Segun dia Hacer
+  "lunes":
+    Escribir "Inicio"
+FinSegun`, "", { limitSwitchToNumbers: true }),
+    /variables de control numéricas/
+  );
+
+  const fnProgram = `Funcion r <- Sumar(a, b)
+  r <- a + b
+FinFuncion
+
+SubProceso Saludar(nombre)
+  Escribir "Hola", nombre
+FinSubProceso
+
+Algoritmo Principal
+  Saludar("Ana")
+  Escribir Sumar(3, 4)
+FinAlgoritmo`;
+  assert.equal(runProgram(fnProgram).output, "Hola Ana\n7\n");
+
+  assert.throws(
+    () => runProgram(fnProgram, "", { allowFunctions: false }),
+    /definir funciones o subprocesos/
+  );
+});
+
+test("controla sintaxis flexible, lenguaje coloquial y acentos en variables", () => {
+  const flex = runProgram(`Si Verdadero Entonces
+  Imprimir "ok"
+Si No
+  Imprimir "no"
+Fin Si`);
+  assert.equal(flex.output, "ok\n");
+
+  assert.throws(
+    () => runProgram('Escribir "hola"', "", { flexibleSyntax: false }),
+    /sintaxis estricta/
+  );
+  assert.throws(
+    () => runProgram("Algoritmo a\n  Imprimir 1\nFinAlgoritmo", "", { flexibleSyntax: false }),
+    /requiere sintaxis flexible/
+  );
+  assert.throws(
+    () => runProgram("Algoritmo a\n  Si Verdadero Entonces\n    Escribir 1\n  Fin Si\nFinAlgoritmo", "", { flexibleSyntax: false }),
+    /requiere sintaxis flexible/
+  );
+  assert.equal(
+    runProgram("Algoritmo a\n  Definir x Como Entero;\n  x <- 2;\n  Escribir x;\nFinAlgoritmo", "", STRICT_LANGUAGE_OPTIONS).output,
+    "2\n"
+  );
+
+  const coloquial = runProgram(`x <- 6
+Si x es mayor que 3 Y x es par Y x no es igual a 0 Entonces
+  Escribir "cumple"
+FinSi`);
+  assert.equal(coloquial.output, "cumple\n");
+  assert.throws(
+    () => runProgram("x <- 6\nSi x es par Entonces\nFinSi", "", { allowColloquialConditions: false }),
+    /lenguaje coloquial están deshabilitadas/
+  );
+
+  assert.equal(runProgram("año <- 2026\nEscribir año").output, "2026\n");
+  assert.throws(
+    () => runProgram("año <- 2026", "", { allowAccentsInIdentifiers: false }),
+    /acentos en nombres de variables/
+  );
+});
+
+test("controla paso -1 implícito, protección del contador Para, Para Cada y Repetir Mientras Que", () => {
+  assert.equal(
+    runProgram("Para i <- 3 Hasta 1 Hacer\n  Escribir i\nFinPara").output,
+    "3\n2\n1\n"
+  );
+  assert.equal(
+    runProgram("Para i <- 3 Hasta 1 Hacer\n  Escribir i\nFinPara\nEscribir i", "", { allowImplicitNegativeStep: false }).output,
+    "3\n"
+  );
+
+  assert.throws(
+    () => runProgram("Para i <- 1 Hasta 3 Hacer\n  i <- i + 1\nFinPara"),
+    /modificar la variable de control/
+  );
+  assert.equal(
+    runProgram("Para i <- 1 Hasta 5 Hacer\n  Escribir i\n  i <- i + 1\nFinPara", "", { protectForCounter: false }).output,
+    "1\n3\n5\n"
+  );
+
+  const forEachRes = runProgram(`Dimension nums[3]
+nums[1] <- 10
+nums[2] <- 20
+nums[3] <- 30
+Para Cada n De nums Hacer
+  Escribir n
+FinPara`);
+  assert.equal(forEachRes.output, "10\n20\n30\n");
+  assert.throws(
+    () => runProgram("Dimension a[1]\nPara Cada n De a Hacer\nFinPara", "", { enableForEach: false }),
+    /"Para Cada" está deshabilitada/
+  );
+
+  const repWhile = runProgram(`i <- 0
+Repetir
+  i <- i + 1
+  Escribir i
+Mientras Que i < 3`);
+  assert.equal(repWhile.output, "1\n2\n3\n");
+  assert.throws(
+    () => runProgram("i <- 0\nRepetir\n  i <- i + 1\nMientras Que i < 3", "", { allowRepeatWhile: false }),
+    /"Repetir \.\.\. Mientras Que" está deshabilitada/
+  );
+});
+
+test("buildFlowchartSvg soporta diagramas de Nassi-Shneiderman y formas alternativas I/O", () => {
+  const ast = parseProgram(`Algoritmo Graficos
+  Leer x
+  Si x > 0 Entonces
+    Escribir x
+  Sino
+    Para Cada v De a Hacer
+      Escribir v
+    FinPara
+  FinSi
+FinAlgoritmo`);
+
+  const altSvg = buildFlowchartSvg(ast, "Graficos", { useAltIoShapes: true });
+  assert.match(altSvg, /<path d="M/);
+
+  const nsSvg = buildFlowchartSvg(ast, "Graficos", { useNassiShneiderman: true, useAltIoShapes: true });
+  assert.match(nsSvg, /Diagrama Nassi-Shneiderman/);
+  assert.match(nsSvg, /Entrada/);
+  assert.match(nsSvg, /Salida/);
+});
+
 
 

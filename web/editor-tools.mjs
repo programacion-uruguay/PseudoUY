@@ -16,8 +16,10 @@ function stripCommentsAndStrings(line) {
 
 export function autoIndentCode(source) {
   const lines = source.replace(/\r\n?/g, "\n").split("\n");
-  let level = 0;
+  const stack = [];
   const formatted = [];
+
+  const level = () => stack.length;
 
   for (const rawLine of lines) {
     const trimmed = rawLine.trim();
@@ -28,27 +30,31 @@ export function autoIndentCode(source) {
 
     const codeOnly = normalizeWords(stripCommentsAndStrings(trimmed)).trim();
 
-    const unindentBefore =
-      /^(FINALGORITMO|FINPROCESO|FINSI|FINPARA|FINMIENTRAS|FINSEGUN|FINFUNCION|FINSUBPROCESO|SINO|FINREPETIR)\b/.test(codeOnly) ||
-      /^HASTA\s+QUE\b/.test(codeOnly) ||
-      /^DE\s+OTRO\s+MODO\s*:/.test(codeOnly);
+    const isDefaultMode = /^DE\s+OTRO\s+MODO\s*:/.test(codeOnly);
+    const isCaseLabel = !isDefaultMode && /^(?:CASO\b.*|[^:=<>←]+):$/.test(codeOnly);
+    const isClose =
+      /^(?:FIN\s*(?:ALGORITMO|PROCESO|SI|PARA|MIENTRAS|SEGUN|FUNCION|SUBPROCESO|REPETIR)|SI\s*NO|SINO)\b/.test(codeOnly) ||
+      /^(?:HASTA|MIENTRAS)\s+QUE\b/.test(codeOnly);
 
-    if (unindentBefore) {
-      level = Math.max(0, level - 1);
+    if (isClose) {
+      if (stack.at(-1) === "case") stack.pop();
+      if (stack.length) stack.pop();
+    } else if ((isDefaultMode || isCaseLabel) && stack.includes("switch")) {
+      if (stack.at(-1) === "case") stack.pop();
     }
 
-    formatted.push(`${"  ".repeat(level)}${trimmed}`);
+    formatted.push(`${"  ".repeat(level())}${trimmed}`);
 
-    const indentAfter =
-      /^(ALGORITMO|PROCESO|REPETIR|FUNCION|SUBPROCESO|SINO)\b/.test(codeOnly) ||
-      /^SI\b.*\bENTONCES\b/.test(codeOnly) ||
-      /^PARA\b.*\bHACER\b/.test(codeOnly) ||
-      /^MIENTRAS\b.*\bHACER\b/.test(codeOnly) ||
-      /^SEGUN\b.*\bHACER\b/.test(codeOnly) ||
-      /^DE\s+OTRO\s+MODO\s*:/.test(codeOnly);
-
-    if (indentAfter) {
-      level += 1;
+    if (/^(?:ALGORITMO|PROCESO|REPETIR|FUNCION|SUBPROCESO|SINO|SI\s*NO)\b/.test(codeOnly)) {
+      stack.push("block");
+    } else if (/^SI\b.*\bENTONCES\b/.test(codeOnly)) {
+      stack.push("block");
+    } else if (/^(?:PARA|MIENTRAS)\b.*\bHACER\b/.test(codeOnly)) {
+      stack.push("block");
+    } else if (/^SEGUN\b.*\bHACER\b/.test(codeOnly)) {
+      stack.push("switch");
+    } else if ((isDefaultMode || isCaseLabel) && stack.at(-1) === "switch") {
+      stack.push("case");
     }
   }
 
@@ -110,11 +116,72 @@ const LOOP_PAD = 34;
 function filterDrawableStatements(statements) {
   const result = [];
   for (const stmt of statements || []) {
-    if (stmt.type === "noop") continue;
+    if (stmt.type === "noop" || stmt.type === "function") continue;
     if (stmt.type === "end") break;
     result.push(stmt);
   }
   return result;
+}
+
+function statementVisual(stmt) {
+  switch (stmt.type) {
+    case "define":
+      return {
+        shape: "rect",
+        fill: "#eaf2ff",
+        stroke: "#2b5aa8",
+        label: `Definir ${stmt.names.join(", ")}`
+      };
+    case "dimension":
+      return {
+        shape: "rect",
+        fill: "#eaf2ff",
+        stroke: "#2b5aa8",
+        label: `Dimension ${stmt.arrays.map((a) => `${a.name}[${a.sizes.map(formatExpr).join(",")}]`).join(", ")}`
+      };
+    case "redimension":
+      return {
+        shape: "rect",
+        fill: "#e0f2fe",
+        stroke: "#0369a1",
+        label: `Redimensionar ${stmt.arrays.map((a) => `${a.name}[${a.sizes.map(formatExpr).join(",")}]`).join(", ")}`
+      };
+    case "assign":
+      return {
+        shape: "rect",
+        fill: "#eaf2ff",
+        stroke: "#2b5aa8",
+        label: `${formatTarget(stmt.target)} ← ${formatExpr(stmt.value)}`
+      };
+    case "callStatement":
+      return {
+        shape: "sub",
+        fill: "#f3e8ff",
+        stroke: "#7e22ce",
+        label: `${stmt.name}(${stmt.args.map(formatExpr).join(", ")})`
+      };
+    case "read":
+      return {
+        shape: "read",
+        fill: "#fff4de",
+        stroke: "#b87414",
+        label: `Leer ${stmt.targets.map(formatTarget).join(", ")}`
+      };
+    case "write":
+      return {
+        shape: "write",
+        fill: "#e7f7ec",
+        stroke: "#1c7c3d",
+        label: `Escribir ${stmt.expressions.map(formatExpr).join(", ")}`
+      };
+    default:
+      return {
+        shape: "rect",
+        fill: "#f1f5f9",
+        stroke: "#475569",
+        label: stmt.type
+      };
+  }
 }
 
 function measureStatement(stmt) {
@@ -139,30 +206,45 @@ function measureStatement(stmt) {
         height: DIAMOND_H + 20 + branchHeight + 24
       };
     }
-    case "while": {
-      const body = measureBlock(stmt.body);
-      const bodyH = body.height || 18;
-      const trackLeft = Math.max(DIAMOND_W / 2, body.leftW) + LOOP_PAD;
-      const trackRight = Math.max(DIAMOND_W / 2, body.rightW) + LOOP_PAD;
+    case "switch": {
+      const branches = stmt.cases.map((c) => ({
+        label: c.values.map(formatExpr).join(", "),
+        block: measureBlock(c.body)
+      }));
+      if (stmt.defaultBody?.length) {
+        branches.push({ label: "Otro", block: measureBlock(stmt.defaultBody) });
+      }
+      if (!branches.length) {
+        branches.push({ label: "—", block: measureBlock([]) });
+      }
+      let totalBranchesW = 0;
+      let maxBranchH = 16;
+      branches.forEach((b, idx) => {
+        totalBranchesW += b.block.leftW + b.block.rightW;
+        if (idx < branches.length - 1) totalBranchesW += H_GAP;
+        maxBranchH = Math.max(maxBranchH, b.block.height || 16);
+      });
+      const halfTotal = Math.max(DIAMOND_W / 2 + 14, totalBranchesW / 2);
       return {
-        kind: "while",
+        kind: "switch",
         stmt,
-        body,
-        bodyH,
-        trackLeft,
-        trackRight,
-        leftW: trackLeft + 8,
-        rightW: trackRight + 8,
-        height: DIAMOND_H + 22 + bodyH + 34
+        branches,
+        totalBranchesW,
+        maxBranchH,
+        leftW: halfTotal,
+        rightW: halfTotal,
+        height: DIAMOND_H + 26 + maxBranchH + 26
       };
     }
-    case "for": {
+    case "while":
+    case "for":
+    case "foreach": {
       const body = measureBlock(stmt.body);
       const bodyH = body.height || 18;
       const trackLeft = Math.max(DIAMOND_W / 2, body.leftW) + LOOP_PAD;
       const trackRight = Math.max(DIAMOND_W / 2, body.rightW) + LOOP_PAD;
       return {
-        kind: "for",
+        kind: stmt.type,
         stmt,
         body,
         bodyH,
@@ -216,54 +298,7 @@ function measureBlock(statements) {
   return { items, leftW, rightW, height };
 }
 
-function statementVisual(stmt) {
-  switch (stmt.type) {
-    case "define":
-      return {
-        shape: "rect",
-        fill: "#eaf2ff",
-        stroke: "#2b5aa8",
-        label: `Definir ${stmt.names.join(", ")}`
-      };
-    case "dimension":
-      return {
-        shape: "rect",
-        fill: "#eaf2ff",
-        stroke: "#2b5aa8",
-        label: `Dimension ${stmt.arrays.map((a) => `${a.name}[${a.sizes.map(formatExpr).join(",")}]`).join(", ")}`
-      };
-    case "assign":
-      return {
-        shape: "rect",
-        fill: "#eaf2ff",
-        stroke: "#2b5aa8",
-        label: `${formatTarget(stmt.target)} ← ${formatExpr(stmt.value)}`
-      };
-    case "read":
-      return {
-        shape: "io",
-        fill: "#fff4de",
-        stroke: "#b87414",
-        label: `Leer ${stmt.targets.map(formatTarget).join(", ")}`
-      };
-    case "write":
-      return {
-        shape: "io",
-        fill: "#e7f7ec",
-        stroke: "#1c7c3d",
-        label: `Escribir ${stmt.expressions.map(formatExpr).join(", ")}`
-      };
-    default:
-      return {
-        shape: "rect",
-        fill: "#f1f5f9",
-        stroke: "#475569",
-        label: stmt.type
-      };
-  }
-}
-
-export function buildFlowchartSvg(statements, title = "Algoritmo") {
+function buildClassicalFlowchartSvg(statements, title, useAltIoShapes) {
   const body = measureBlock(statements);
   const padding = 28;
   const startEndH = 38;
@@ -300,9 +335,19 @@ export function buildFlowchartSvg(statements, title = "Algoritmo") {
   const drawLeaf = (x, y, stmt) => {
     const vis = statementVisual(stmt);
     const hw = BOX_W / 2;
-    if (vis.shape === "io") {
-      const skew = 14;
-      elements.push(`<polygon points="${x - hw + skew},${y} ${x + hw + skew},${y} ${x + hw - skew},${y + BOX_H} ${x - hw - skew},${y + BOX_H}" fill="${vis.fill}" stroke="${vis.stroke}" stroke-width="1.7"/>`);
+    if (vis.shape === "read" || vis.shape === "write") {
+      if (useAltIoShapes && vis.shape === "read") {
+        elements.push(`<polygon points="${x - hw},${y + 9} ${x + hw},${y} ${x + hw},${y + BOX_H} ${x - hw},${y + BOX_H}" fill="${vis.fill}" stroke="${vis.stroke}" stroke-width="1.7"/>`);
+      } else if (useAltIoShapes && vis.shape === "write") {
+        elements.push(`<path d="M ${x - hw} ${y} H ${x + hw} V ${y + BOX_H - 5} Q ${x + hw / 2} ${y + BOX_H - 12} ${x} ${y + BOX_H - 4} T ${x - hw} ${y + BOX_H - 4} Z" fill="${vis.fill}" stroke="${vis.stroke}" stroke-width="1.7"/>`);
+      } else {
+        const skew = 14;
+        elements.push(`<polygon points="${x - hw + skew},${y} ${x + hw + skew},${y} ${x + hw - skew},${y + BOX_H} ${x - hw - skew},${y + BOX_H}" fill="${vis.fill}" stroke="${vis.stroke}" stroke-width="1.7"/>`);
+      }
+    } else if (vis.shape === "sub") {
+      elements.push(`<rect x="${x - hw}" y="${y}" width="${BOX_W}" height="${BOX_H}" rx="4" fill="${vis.fill}" stroke="${vis.stroke}" stroke-width="1.7"/>`);
+      elements.push(`<line x1="${x - hw + 12}" y1="${y}" x2="${x - hw + 12}" y2="${y + BOX_H}" stroke="${vis.stroke}" stroke-width="1.4"/>`);
+      elements.push(`<line x1="${x + hw - 12}" y1="${y}" x2="${x + hw - 12}" y2="${y + BOX_H}" stroke="${vis.stroke}" stroke-width="1.4"/>`);
     } else {
       elements.push(`<rect x="${x - hw}" y="${y}" width="${BOX_W}" height="${BOX_H}" rx="4" fill="${vis.fill}" stroke="${vis.stroke}" stroke-width="1.7"/>`);
     }
@@ -342,12 +387,8 @@ export function buildFlowchartSvg(statements, title = "Algoritmo") {
       poly([[itemCx + DIAMOND_W / 2, condCy], [rightCx, condCy], [rightCx, branchStartY]], item.no.items.length > 0);
       textEl((itemCx + DIAMOND_W / 2 + rightCx) / 2, condCy - 10, "F", "#b91c1c", 11, "700");
 
-      if (item.yes.items.length) {
-        drawBlock(item.yes, leftCx, branchStartY);
-      }
-      if (item.no.items.length) {
-        drawBlock(item.no, rightCx, branchStartY);
-      }
+      if (item.yes.items.length) drawBlock(item.yes, leftCx, branchStartY);
+      if (item.no.items.length) drawBlock(item.no, rightCx, branchStartY);
 
       poly([[leftCx, branchStartY + item.yes.height], [leftCx, mergeY], [itemCx - 4, mergeY]], false);
       poly([[rightCx, branchStartY + item.no.height], [rightCx, mergeY], [itemCx + 4, mergeY]], false);
@@ -355,7 +396,39 @@ export function buildFlowchartSvg(statements, title = "Algoritmo") {
       return;
     }
 
-    if (item.kind === "while" || item.kind === "for") {
+    if (item.kind === "switch") {
+      const fanY = y + DIAMOND_H + 10;
+      const branchStartY = y + DIAMOND_H + 26;
+      const mergeY = branchStartY + item.maxBranchH + 26;
+      drawDiamond(itemCx, y, `Según ${formatExpr(item.stmt.expression)}`);
+      line(itemCx, y + DIAMOND_H, itemCx, fanY, false);
+
+      let cursorX = itemCx - item.totalBranchesW / 2;
+      const centers = [];
+      item.branches.forEach((branch, index) => {
+        const branchCx = Math.round(cursorX + branch.block.leftW);
+        centers.push({ cx: branchCx, branch });
+        cursorX += branch.block.leftW + branch.block.rightW;
+        if (index < item.branches.length - 1) cursorX += H_GAP;
+      });
+
+      const firstCx = centers[0].cx;
+      const lastCx = centers[centers.length - 1].cx;
+      line(Math.min(firstCx, itemCx), fanY, Math.max(lastCx, itemCx), fanY, false);
+      line(Math.min(firstCx, itemCx), mergeY - 6, Math.max(lastCx, itemCx), mergeY - 6, false);
+      line(itemCx, mergeY - 6, itemCx, mergeY, false);
+      elements.push(`<circle cx="${itemCx}" cy="${mergeY}" r="4" fill="#334155"/>`);
+
+      for (const { cx: bCx, branch } of centers) {
+        line(bCx, fanY, bCx, branchStartY, branch.block.items.length > 0);
+        textEl(bCx, fanY - 8, branch.label, "#1d4ed8", 10.5, "700");
+        if (branch.block.items.length) drawBlock(branch.block, bCx, branchStartY);
+        line(bCx, branchStartY + branch.block.height, bCx, mergeY - 6, false);
+      }
+      return;
+    }
+
+    if (item.kind === "while" || item.kind === "for" || item.kind === "foreach") {
       const condCy = y + DIAMOND_H / 2;
       const bodyStartY = y + DIAMOND_H + 22;
       const bodyEndY = bodyStartY + item.bodyH;
@@ -366,15 +439,15 @@ export function buildFlowchartSvg(statements, title = "Algoritmo") {
 
       const label = item.kind === "while"
         ? formatExpr(item.stmt.condition)
-        : `${item.stmt.variable}: ${formatExpr(item.stmt.start)}..${formatExpr(item.stmt.end)}`;
+        : item.kind === "foreach"
+          ? `Cada ${item.stmt.variable} ∈ ${formatExpr(item.stmt.collection)}`
+          : `${item.stmt.variable}: ${formatExpr(item.stmt.start)}..${formatExpr(item.stmt.end)}`;
       drawDiamond(itemCx, y, label);
 
       line(itemCx, y + DIAMOND_H, itemCx, bodyStartY, item.body.items.length > 0);
       textEl(itemCx + 12, y + DIAMOND_H + 10, "V", "#15803d", 11, "700");
 
-      if (item.body.items.length) {
-        drawBlock(item.body, itemCx, bodyStartY);
-      }
+      if (item.body.items.length) drawBlock(item.body, itemCx, bodyStartY);
 
       poly([
         [itemCx, bodyStartY + item.body.height],
@@ -405,9 +478,7 @@ export function buildFlowchartSvg(statements, title = "Algoritmo") {
       line(itemCx, y, itemCx, bodyStartY, item.body.items.length > 0);
       elements.push(`<circle cx="${itemCx}" cy="${entryY}" r="3.5" fill="#334155"/>`);
 
-      if (item.body.items.length) {
-        drawBlock(item.body, itemCx, bodyStartY);
-      }
+      if (item.body.items.length) drawBlock(item.body, itemCx, bodyStartY);
 
       line(itemCx, bodyStartY + item.body.height, itemCx, condY, true);
       drawDiamond(itemCx, condY, formatExpr(item.stmt.condition));
@@ -418,8 +489,8 @@ export function buildFlowchartSvg(statements, title = "Algoritmo") {
         [leftTrackX, entryY],
         [itemCx - 4, entryY]
       ], true);
-      textEl(itemCx - DIAMOND_W / 2 - 16, condCy - 10, "F", "#b91c1c", 11, "700");
-      textEl(itemCx + 12, condY + DIAMOND_H + 10, "V", "#15803d", 11, "700");
+      textEl(itemCx - DIAMOND_W / 2 - 16, condCy - 10, item.stmt.repeatWhile ? "V" : "F", "#b91c1c", 11, "700");
+      textEl(itemCx + 12, condY + DIAMOND_H + 10, item.stmt.repeatWhile ? "F" : "V", "#15803d", 11, "700");
     }
   }
 
@@ -445,4 +516,197 @@ export function buildFlowchartSvg(statements, title = "Algoritmo") {
     `<rect width="${svgW}" height="${svgH}" fill="#ffffff"/>` +
     elements.join("") +
     `</svg>`;
+}
+
+const NS_ROW_H = 32;
+const NS_MIN_W = 160;
+const NS_SIDEBAR = 24;
+const NS_LOOP_HEADER = 30;
+const NS_IF_HEADER = 48;
+const NS_SWITCH_HEADER = 44;
+
+function measureNsBlock(statements) {
+  const items = filterDrawableStatements(statements).map(measureNsStatement);
+  if (!items.length) {
+    return { items: [], minW: 110, height: NS_ROW_H };
+  }
+  let minW = 110;
+  let height = 0;
+  for (const item of items) {
+    minW = Math.max(minW, item.minW);
+    height += item.height;
+  }
+  return { items, minW, height };
+}
+
+function measureNsStatement(stmt) {
+  if (stmt.type === "if") {
+    const yes = measureNsBlock(stmt.yes);
+    const no = measureNsBlock(stmt.no);
+    return {
+      kind: "if",
+      stmt,
+      yes,
+      no,
+      minW: Math.max(240, yes.minW + no.minW),
+      height: NS_IF_HEADER + Math.max(yes.height, no.height)
+    };
+  }
+  if (stmt.type === "switch") {
+    const branches = stmt.cases.map((c) => ({
+      label: c.values.map(formatExpr).join(", "),
+      block: measureNsBlock(c.body)
+    }));
+    if (stmt.defaultBody?.length) {
+      branches.push({ label: "Otro", block: measureNsBlock(stmt.defaultBody) });
+    }
+    if (!branches.length) {
+      branches.push({ label: "—", block: measureNsBlock([]) });
+    }
+    const minW = Math.max(240, branches.reduce((sum, b) => sum + b.block.minW, 0));
+    const maxBodyH = Math.max(...branches.map((b) => b.block.height));
+    return {
+      kind: "switch",
+      stmt,
+      branches,
+      minW,
+      height: NS_SWITCH_HEADER + maxBodyH
+    };
+  }
+  if (stmt.type === "while" || stmt.type === "for" || stmt.type === "foreach" || stmt.type === "repeat") {
+    const body = measureNsBlock(stmt.body);
+    return {
+      kind: stmt.type,
+      stmt,
+      body,
+      minW: Math.max(NS_MIN_W, body.minW + NS_SIDEBAR),
+      height: NS_LOOP_HEADER + body.height
+    };
+  }
+  return {
+    kind: "leaf",
+    stmt,
+    minW: NS_MIN_W,
+    height: NS_ROW_H
+  };
+}
+
+function buildNassiShneidermanSvg(statements, title, useAltIoShapes) {
+  const root = measureNsBlock(statements);
+  const pad = 20;
+  const headerH = 34;
+  const totalW = Math.max(360, root.minW);
+  const svgW = totalW + pad * 2;
+  const svgH = pad * 2 + headerH + root.height;
+  const elements = [];
+
+  const rect = (x, y, w, h, fill = "#ffffff", stroke = "#334155") => {
+    elements.push(`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/>`);
+  };
+  const line = (x1, y1, x2, y2, stroke = "#334155") => {
+    elements.push(`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${stroke}" stroke-width="1.4"/>`);
+  };
+  const textEl = (x, y, text, color = "#1e293b", size = 12, weight = "600") => {
+    elements.push(`<text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central" font-family="Segoe UI, Tahoma, sans-serif" font-size="${size}" font-weight="${weight}" fill="${color}">${escapeXml(truncateLabel(text, 34))}</text>`);
+  };
+
+  function drawNsBlock(block, x, y, w, targetHeight) {
+    if (!block.items.length) {
+      rect(x, y, w, targetHeight, "#f8fafc");
+      return;
+    }
+    let cursorY = y;
+    block.items.forEach((item, idx) => {
+      const h = idx === block.items.length - 1
+        ? item.height + Math.max(0, targetHeight - block.height)
+        : item.height;
+      drawNsItem(item, x, cursorY, w, h);
+      cursorY += h;
+    });
+  }
+
+  function drawNsItem(item, x, y, w, h) {
+    if (item.kind === "leaf") {
+      const vis = statementVisual(item.stmt);
+      rect(x, y, w, h, vis.fill);
+      if (useAltIoShapes && (vis.shape === "read" || vis.shape === "write")) {
+        const badge = vis.shape === "read" ? "Entrada" : "Salida";
+        elements.push(`<text x="${x + 8}" y="${y + h / 2}" text-anchor="start" dominant-baseline="central" font-family="Segoe UI, Tahoma, sans-serif" font-size="10" font-weight="700" fill="${vis.stroke}">${badge}</text>`);
+      }
+      textEl(x + w / 2, y + h / 2, vis.label);
+      return;
+    }
+
+    if (item.kind === "if") {
+      const totalMin = item.yes.minW + item.no.minW;
+      const leftW = Math.round((w * item.yes.minW) / totalMin);
+      const rightW = w - leftW;
+      rect(x, y, w, NS_IF_HEADER, "#fff8dc");
+      line(x, y, x + leftW, y + NS_IF_HEADER);
+      line(x + w, y, x + leftW, y + NS_IF_HEADER);
+      textEl(x + w / 2, y + 16, formatExpr(item.stmt.condition), "#1e293b", 11.5, "700");
+      textEl(x + 18, y + NS_IF_HEADER - 12, "V", "#15803d", 11, "700");
+      textEl(x + w - 18, y + NS_IF_HEADER - 12, "F", "#b91c1c", 11, "700");
+
+      const bodyH = h - NS_IF_HEADER;
+      drawNsBlock(item.yes, x, y + NS_IF_HEADER, leftW, bodyH);
+      drawNsBlock(item.no, x + leftW, y + NS_IF_HEADER, rightW, bodyH);
+      return;
+    }
+
+    if (item.kind === "switch") {
+      const totalMin = item.branches.reduce((sum, b) => sum + b.block.minW, 0);
+      rect(x, y, w, NS_SWITCH_HEADER, "#eef2ff");
+      textEl(x + w / 2, y + 14, `Según ${formatExpr(item.stmt.expression)}`, "#1e293b", 11.5, "700");
+      line(x, y + 24, x + w, y + 24);
+      let cursorX = x;
+      const bodyH = h - NS_SWITCH_HEADER;
+      item.branches.forEach((branch, idx) => {
+        const colW = idx === item.branches.length - 1
+          ? x + w - cursorX
+          : Math.round((w * branch.block.minW) / totalMin);
+        rect(cursorX, y + 24, colW, NS_SWITCH_HEADER - 24, "#e0e7ff");
+        textEl(cursorX + colW / 2, y + 34, branch.label, "#1d4ed8", 10.5, "700");
+        drawNsBlock(branch.block, cursorX, y + NS_SWITCH_HEADER, colW, bodyH);
+        cursorX += colW;
+      });
+      return;
+    }
+
+    if (item.kind === "repeat") {
+      const bodyH = h - NS_LOOP_HEADER;
+      rect(x, y, w, h, "#f1f5f9");
+      const condLabel = `${item.stmt.repeatWhile ? "Mientras Que" : "Hasta Que"} ${formatExpr(item.stmt.condition)}`;
+      textEl(x + w / 2, y + h - NS_LOOP_HEADER / 2, condLabel, "#1e293b", 11.5, "700");
+      drawNsBlock(item.body, x + NS_SIDEBAR, y, w - NS_SIDEBAR, bodyH);
+      return;
+    }
+
+    const headerLabel = item.kind === "while"
+      ? `Mientras ${formatExpr(item.stmt.condition)}`
+      : item.kind === "foreach"
+        ? `Para Cada ${item.stmt.variable} De ${formatExpr(item.stmt.collection)}`
+        : `Para ${item.stmt.variable} ← ${formatExpr(item.stmt.start)} Hasta ${formatExpr(item.stmt.end)}`;
+    rect(x, y, w, h, "#f1f5f9");
+    textEl(x + w / 2, y + NS_LOOP_HEADER / 2, headerLabel, "#1e293b", 11.5, "700");
+    drawNsBlock(item.body, x + NS_SIDEBAR, y + NS_LOOP_HEADER, w - NS_SIDEBAR, h - NS_LOOP_HEADER);
+  }
+
+  rect(pad, pad, totalW, headerH, "#dbeafe");
+  textEl(pad + totalW / 2, pad + headerH / 2, `Algoritmo ${title || "sin_titulo"}`, "#1e3a8a", 12.5, "700");
+  drawNsBlock(root, pad, pad + headerH, totalW, root.height);
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${svgW} ${svgH}" width="${svgW}" height="${svgH}" role="img" aria-label="Diagrama Nassi-Shneiderman de ${escapeXml(title || "Algoritmo")}">` +
+    `<rect width="${svgW}" height="${svgH}" fill="#ffffff"/>` +
+    elements.join("") +
+    `</svg>`;
+}
+
+export function buildFlowchartSvg(statements, title = "Algoritmo", options = {}) {
+  const useNassi = Boolean(options?.useNassiShneiderman);
+  const useAltIo = Boolean(options?.useAltIoShapes);
+  if (useNassi) {
+    return buildNassiShneidermanSvg(statements, title, useAltIo);
+  }
+  return buildClassicalFlowchartSvg(statements, title, useAltIo);
 }

@@ -49,6 +49,10 @@
         <details class="menu">
           <summary>Configurar</summary>
           <div class="menu-items">
+            <button type="button" id="menu-language-options"><span>Opciones del Lenguaje...</span></button>
+            <button type="button" id="menu-profile-flexible"><span>Perfil Flexible</span></button>
+            <button type="button" id="menu-profile-strict"><span>Perfil Estricto</span></button>
+            <hr class="menu-separator">
             <label class="font-size-setting">Tamaño de letra <input id="font-size" type="range" min="12" max="22" value="15"></label>
             <hr class="menu-separator">
             <button type="button" id="menu-errors" aria-pressed="true"><span>Mostrar mensajes de error</span><kbd class="menu-check">✓</kbd></button>
@@ -263,6 +267,7 @@
         <span id="status">Bienvenido a PSeInt Web (perfil Flexible)</span>
         <span class="status-spacer"></span>
         <span id="save-status">Cambios guardados</span>
+        <span class="status-profile" id="profile-status">Perfil: Flexible</span>
         <span class="status-version">Intérprete educativo</span>
       </footer>
     </div>
@@ -280,6 +285,41 @@
           <button type="button" id="close-flowchart" aria-label="Cerrar diagrama de flujo">×</button>
         </div>
         <div class="flowchart-canvas" id="flowchart-canvas"></div>
+      </div>
+    </div>
+
+    <div class="modal-backdrop" id="language-options-modal" hidden role="dialog" aria-modal="true" aria-labelledby="language-options-title">
+      <div class="options-dialog">
+        <div class="options-header">
+          <span id="language-options-title">Opciones del Lenguaje</span>
+          <button type="button" id="close-language-options" aria-label="Cerrar opciones del lenguaje">×</button>
+        </div>
+        <div class="options-body">
+          <div class="options-list" id="language-options-list" role="group" aria-labelledby="language-options-title"></div>
+        </div>
+        <div class="options-footer">
+          <div class="options-footer-group">
+            <button type="button" class="dialog-btn" id="load-profile-btn">
+              <svg class="dialog-btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6l2 2h9v11H3z" fill="#e5b32e" stroke="#9a7215" stroke-width="1.3"/><path d="M9 5h7l2 3v4H9z" fill="#d94238" stroke="#8f241e" stroke-width="1"/><path d="M3 10h15l3 9H3z" fill="#ffd95e" stroke="#9a7215" stroke-width="1.3"/></svg>
+              <span>Cargar...</span>
+            </button>
+            <input id="profile-file-input" type="file" accept=".json,application/json" hidden>
+            <button type="button" class="dialog-btn" id="save-profile-btn">
+              <svg class="dialog-btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h13l3 3v15H4z" fill="#7c2824" stroke="#4f1714" stroke-width="1.3"/><rect x="7" y="4" width="8" height="6" fill="#f3f4f6" stroke="#b9c0ca" stroke-width="0.9"/><rect x="6.5" y="13" width="11" height="6.5" fill="#fef2f2" stroke="#d1b4b2" stroke-width="0.9"/></svg>
+              <span>Guardar...</span>
+            </button>
+          </div>
+          <div class="options-footer-group">
+            <button type="button" class="dialog-btn" id="cancel-language-options">
+              <svg class="dialog-btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="#dc2626" stroke-width="3.2" stroke-linecap="round"/></svg>
+              <span>Cancelar</span>
+            </button>
+            <button type="button" class="dialog-btn is-default" id="accept-language-options">
+              <svg class="dialog-btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4.5 4.5L19 7" fill="none" stroke="#16a34a" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span>Aceptar</span>
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   </body>

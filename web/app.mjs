@@ -1,5 +1,12 @@
 import { createProgramStepper, checkSyntax, parseProgram } from "./interpreter.mjs";
 import { autoIndentCode, buildFlowchartSvg } from "./editor-tools.mjs";
+import {
+  LANGUAGE_OPTION_DEFINITIONS,
+  DEFAULT_LANGUAGE_OPTIONS,
+  STRICT_LANGUAGE_OPTIONS,
+  normalizeLanguageOptions,
+  detectProfileName
+} from "./language-options.mjs";
 
 const examples = {
   variables: `Algoritmo Variables
@@ -57,6 +64,7 @@ const commandSnippets = {
 const runButton = document.querySelector("#run");
 const status = document.querySelector("#status");
 const statusIndicator = document.querySelector("#status-indicator");
+const profileStatus = document.querySelector("#profile-status");
 const fileName = document.querySelector("#file-name");
 const lineNumbers = document.querySelector("#line-numbers");
 const saveStatus = document.querySelector("#save-status");
@@ -87,6 +95,9 @@ const findCount = document.querySelector("#find-count");
 const flowchartModal = document.querySelector("#flowchart-modal");
 const flowchartTitle = document.querySelector("#flowchart-title");
 const flowchartCanvas = document.querySelector("#flowchart-canvas");
+const languageOptionsModal = document.querySelector("#language-options-modal");
+const languageOptionsList = document.querySelector("#language-options-list");
+const profileFileInput = document.querySelector("#profile-file-input");
 const firstStepButton = document.querySelector("#first-step");
 const evaluateButton = document.querySelector("#evaluate");
 const speedInput = document.querySelector("#speed");
@@ -121,14 +132,26 @@ let showSyntaxErrors = true;
 let undoStack = [];
 let redoStack = [];
 let currentSnapshot = null;
+let languageOptions = loadLanguageOptions();
+
+function loadLanguageOptions() {
+  try {
+    const saved = localStorage.getItem("pseint-web-options");
+    if (!saved) return normalizeLanguageOptions(DEFAULT_LANGUAGE_OPTIONS);
+    return normalizeLanguageOptions(JSON.parse(saved));
+  } catch {
+    return normalizeLanguageOptions(DEFAULT_LANGUAGE_OPTIONS);
+  }
+}
 
 const BOOLEAN_WORDS = new Set(["VERDADERO", "FALSO"]);
 const TYPE_WORDS = new Set(["ENTERO", "REAL", "LOGICO", "CARACTER", "CADENA"]);
 const KEYWORD_WORDS = new Set([
   "ALGORITMO", "FINALGORITMO", "PROCESO", "FINPROCESO", "SUBPROCESO", "FINSUBPROCESO",
-  "FUNCION", "FINFUNCION", "DEFINIR", "DIMENSION", "COMO", "ESCRIBIR", "LEER",
+  "FUNCION", "FINFUNCION", "DEFINIR", "DIMENSION", "REDIMENSIONAR", "COMO",
+  "ESCRIBIR", "IMPRIMIR", "MOSTRAR", "LEER",
   "SI", "ENTONCES", "SINO", "FINSI", "SEGUN", "CASO", "FINSEGUN",
-  "PARA", "DESDE", "HASTA", "CON", "PASO", "HACER", "FINPARA",
+  "PARA", "CADA", "DESDE", "HASTA", "CON", "PASO", "HACER", "FINPARA",
   "MIENTRAS", "FINMIENTRAS", "REPETIR", "QUE", "FINREPETIR",
   "ESPERAR", "LIMPIAR", "BORRAR", "PANTALLA", "MOD", "Y", "O", "NO", "SIN", "SALTAR"
 ]);
@@ -138,7 +161,7 @@ const FUNCTION_WORDS = new Set([
   "CONVERTIRANUMERO", "CONVERTIRATEXTO", "CONCATENAR"
 ]);
 
-const syntaxTokenPattern = /"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\/\/[^\n]*|(?<![\p{L}\p{N}_])(?:Escribir\s+Sin\s+Saltar|Limpiar\s+Pantalla|Borrar\s+Pantalla|De\s+Otro\s+Modo|Hasta\s+Que|Con\s+Paso|Sin\s+Saltar)(?![\p{L}\p{N}_])|[\p{L}_][\p{L}\p{N}_]*|(?<![\p{L}\p{N}_])\d+(?:\.\d+)?(?![\p{L}\p{N}_])|<-|←|<=|>=|<>|!=|==|[=+\-*/%^<>]/giu;
+const syntaxTokenPattern = /"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\/\/[^\n]*|(?<![\p{L}\p{N}_])(?:Escribir\s+Sin\s+Saltar|Limpiar\s+Pantalla|Borrar\s+Pantalla|De\s+Otro\s+Modo|Mientras\s+Que|Hasta\s+Que|Para\s+Cada|Con\s+Paso|Sin\s+Saltar)(?![\p{L}\p{N}_])|[\p{L}_][\p{L}\p{N}_]*|(?<![\p{L}\p{N}_])\d+(?:\.\d+)?(?![\p{L}\p{N}_])|<-|←|<=|>=|<>|!=|==|&&|\|\||[=+\-*/%^<>&|~]/giu;
 
 const operatorCatalog = [
   { symbol: "<-", label: "Asignar" },
@@ -167,8 +190,12 @@ const functionCatalog = [
   { name: "Redon()", label: "Redondear" },
   { name: "Azar()", label: "Entero aleatorio" },
   { name: "Longitud()", label: "Largo de texto" },
+  { name: "Subcadena()", label: "Extraer subcadena" },
+  { name: "Concatenar()", label: "Unir textos" },
   { name: "Mayusculas()", label: "A mayúsculas" },
-  { name: "Minusculas()", label: "A minúsculas" }
+  { name: "Minusculas()", label: "A minúsculas" },
+  { name: "ConvertirANumero()", label: "Texto a número" },
+  { name: "ConvertirATexto()", label: "Valor a texto" }
 ];
 
 function normalizeWord(text) {
@@ -189,7 +216,7 @@ function escapeHtml(text) {
 function classifySyntaxToken(token, source, endIndex) {
   if (token.startsWith("//")) return "comment";
   if (token.startsWith("\"") || token.startsWith("'")) return "string";
-  if (/^(?:<-|←|<=|>=|<>|!=|==|[=+\-*/%^<>])$/.test(token)) return "operator";
+  if (/^(?:<-|←|<=|>=|<>|!=|==|&&|\|\||[=+\-*/%^<>&|~])$/.test(token)) return "operator";
   if (/^\d/.test(token)) return "number";
   if (/\s/.test(token)) return "keyword";
   const normalized = normalizeWord(token);
@@ -224,7 +251,7 @@ function updateSyntaxFeedback(reportToStatus = false) {
     editorHint.textContent = DEFAULT_HINT;
     return null;
   }
-  const error = checkSyntax(code.value);
+  const error = checkSyntax(code.value, languageOptions);
   if (error) {
     const errorLine = lineNumbers.querySelector(`[data-line="${error.line}"]`);
     if (errorLine) errorLine.classList.add("has-error");
@@ -636,13 +663,17 @@ function renderStepState(event) {
     end: "Fin del algoritmo",
     define: "Definir variables",
     dimension: "Dimensionar arreglo",
+    redimension: "Redimensionar arreglo",
     assign: "Asignar valor",
+    callStatement: "Llamar subproceso",
     write: "Escribir salida",
     if: "Evaluar condición Si",
+    switch: "Evaluar estructura Según",
     while: "Evaluar condición Mientras",
     repeat: "Iniciar repetición",
-    "repeat-condition": "Evaluar Hasta Que",
-    for: "Avanzar ciclo Para"
+    "repeat-condition": "Evaluar condición Repetir",
+    for: "Avanzar ciclo Para",
+    foreach: "Recorrer Para Cada"
   })[event.action] || "Ejecutar instrucción";
   if (traceCurrentRun) {
     if (event.type === "read") {
@@ -786,7 +817,7 @@ async function startStepSession(trace = true) {
   stepVariables.textContent = "Todavía no hay variables.";
   consoleInputForm.hidden = true;
   try {
-    programStepper = createProgramStepper(code.value);
+    programStepper = createProgramStepper(code.value, languageOptions);
     await showStepResult(programStepper.iterator.next());
     if (programStepper && traceCurrentRun) {
       setStatus(`Listo en la línea ${pendingStep?.line ?? 1}. Usa Siguiente paso o Continuar.`);
@@ -1148,14 +1179,14 @@ function findStep(direction = 1) {
 
 function openFlowchartModal() {
   try {
-    const ast = parseProgram(code.value);
+    const ast = parseProgram(code.value, languageOptions);
     const titleMatch = code.value.match(/^\s*(?:Algoritmo|Proceso)\s+([^\s;]+)/im);
     const title = titleMatch?.[1] || fileName.textContent.replace(/\.psc$/i, "") || "Algoritmo";
-    flowchartTitle.textContent = `Diagrama de flujo · ${title}`;
-    flowchartCanvas.innerHTML = buildFlowchartSvg(ast, title);
+    flowchartTitle.textContent = `${languageOptions.useNassiShneiderman ? "Diagrama Nassi-Shneiderman" : "Diagrama de flujo"} · ${title}`;
+    flowchartCanvas.innerHTML = buildFlowchartSvg(ast, title, languageOptions);
     flowchartModal.hidden = false;
     document.querySelector("#close-flowchart").focus();
-    setStatus("Diagrama de flujo generado");
+    setStatus(languageOptions.useNassiShneiderman ? "Diagrama Nassi-Shneiderman generado" : "Diagrama de flujo generado");
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     setStatus(`No se pudo generar el diagrama: ${message}`, true);
@@ -1169,9 +1200,112 @@ function closeFlowchartModal() {
   code.focus();
 }
 
+function getEmptyProgramTemplate() {
+  return languageOptions.preferAlgoritmo
+    ? "Algoritmo sin_titulo\n\nFinAlgoritmo"
+    : "Proceso sin_titulo\n\nFinProceso";
+}
+
+function applyEditorOptionPreferences() {
+  const fnLabel = document.querySelector('.command-item[data-command="funcion"] span:last-child');
+  if (languageOptions.preferFuncion) {
+    commandSnippets.funcion = { text: "Funcion resultado <- nombre(parametros)\n    \nFinFuncion\n", placeholder: "nombre" };
+    if (fnLabel) fnLabel.textContent = "Función";
+  } else {
+    commandSnippets.funcion = { text: "SubProceso resultado <- nombre(parametros)\n    \nFinSubProceso\n", placeholder: "nombre" };
+    if (fnLabel) fnLabel.textContent = "SubProceso";
+  }
+
+  if (languageOptions.allowRepeatWhile && languageOptions.preferRepeatWhile) {
+    commandSnippets.repetir = { text: "Repetir\n    \nMientras Que condicion\n", placeholder: "condicion" };
+  } else {
+    commandSnippets.repetir = { text: "Repetir\n    \nHasta Que condicion\n", placeholder: "condicion" };
+  }
+
+  profileStatus.textContent = `Perfil: ${detectProfileName(languageOptions)}`;
+}
+
+function renderLanguageOptionsList(options) {
+  languageOptionsList.innerHTML = "";
+  const normalized = normalizeLanguageOptions(options);
+  const checkboxByKey = new Map();
+
+  for (const def of LANGUAGE_OPTION_DEFINITIONS) {
+    const row = document.createElement("label");
+    row.className = "option-row";
+    const checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+    checkbox.dataset.optionKey = def.key;
+    checkbox.checked = normalized[def.key];
+
+    const text = document.createElement("span");
+    text.textContent = def.label;
+    row.append(checkbox, text);
+    languageOptionsList.appendChild(row);
+    checkboxByKey.set(def.key, { checkbox, row });
+  }
+
+  const syncRepeatWhileDependency = () => {
+    const allowBox = checkboxByKey.get("allowRepeatWhile")?.checkbox;
+    const preferEntry = checkboxByKey.get("preferRepeatWhile");
+    if (!allowBox || !preferEntry) return;
+    const allowed = allowBox.checked;
+    if (!allowed) preferEntry.checkbox.checked = false;
+    preferEntry.checkbox.disabled = !allowed;
+    preferEntry.row.classList.toggle("is-disabled", !allowed);
+  };
+
+  checkboxByKey.get("allowRepeatWhile")?.checkbox.addEventListener("change", syncRepeatWhileDependency);
+  syncRepeatWhileDependency();
+}
+
+function collectDraftOptions() {
+  const raw = {};
+  languageOptionsList.querySelectorAll('input[type="checkbox"][data-option-key]').forEach((input) => {
+    raw[input.dataset.optionKey] = input.checked;
+  });
+  return normalizeLanguageOptions(raw);
+}
+
+function saveLanguageOptions(nextOptions, message) {
+  languageOptions = normalizeLanguageOptions(nextOptions);
+  try {
+    localStorage.setItem("pseint-web-options", JSON.stringify(languageOptions));
+  } catch {
+    // Ignorar error de almacenamiento local
+  }
+  applyEditorOptionPreferences();
+  updateSyntaxFeedback(false);
+  if (message) setStatus(message);
+}
+
+function openLanguageOptionsModal() {
+  renderLanguageOptionsList(languageOptions);
+  languageOptionsModal.hidden = false;
+  languageOptionsList.querySelector('input[type="checkbox"]')?.focus();
+}
+
+function closeLanguageOptionsModal() {
+  if (languageOptionsModal.hidden) return;
+  languageOptionsModal.hidden = true;
+  code.focus();
+}
+
+function saveDraftProfileToFile() {
+  const current = collectDraftOptions();
+  const blob = new Blob([`${JSON.stringify(current, null, 2)}\n`], { type: "application/json;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "perfil_pseint.json";
+  link.click();
+  URL.revokeObjectURL(url);
+  setStatus("Perfil guardado en perfil_pseint.json");
+}
+
 function newFile() {
   discardStepSession();
-  code.value = "Algoritmo sin_titulo\n\nFinAlgoritmo";
+  code.value = getEmptyProgramTemplate();
   fileName.textContent = "sin_titulo.psc";
   updateLineNumbers(true);
   resetHistory();
@@ -1191,11 +1325,12 @@ function save() {
 }
 
 try {
-  code.value = localStorage.getItem("pseint-web-code") || "Algoritmo sin_titulo\n\nFinAlgoritmo";
+  code.value = localStorage.getItem("pseint-web-code") || getEmptyProgramTemplate();
 } catch {
-  code.value = "Algoritmo sin_titulo\n\nFinAlgoritmo";
+  code.value = getEmptyProgramTemplate();
   saveStatus.textContent = "El almacenamiento local no está disponible";
 }
+applyEditorOptionPreferences();
 updateLineNumbers(true);
 resetHistory();
 
@@ -1243,6 +1378,38 @@ document.querySelector("#menu-flowchart").addEventListener("click", openFlowchar
 document.querySelector("#close-flowchart").addEventListener("click", closeFlowchartModal);
 flowchartModal.addEventListener("click", (event) => {
   if (event.target === flowchartModal) closeFlowchartModal();
+});
+document.querySelector("#menu-language-options").addEventListener("click", openLanguageOptionsModal);
+document.querySelector("#menu-profile-flexible").addEventListener("click", () => {
+  saveLanguageOptions(DEFAULT_LANGUAGE_OPTIONS, "Perfil Flexible activado");
+});
+document.querySelector("#menu-profile-strict").addEventListener("click", () => {
+  saveLanguageOptions(STRICT_LANGUAGE_OPTIONS, "Perfil Estricto activado");
+});
+document.querySelector("#close-language-options").addEventListener("click", closeLanguageOptionsModal);
+document.querySelector("#cancel-language-options").addEventListener("click", closeLanguageOptionsModal);
+document.querySelector("#accept-language-options").addEventListener("click", () => {
+  const next = collectDraftOptions();
+  saveLanguageOptions(next, `Opciones guardadas (perfil ${detectProfileName(next)})`);
+  closeLanguageOptionsModal();
+});
+languageOptionsModal.addEventListener("click", (event) => {
+  if (event.target === languageOptionsModal) closeLanguageOptionsModal();
+});
+document.querySelector("#load-profile-btn").addEventListener("click", () => profileFileInput.click());
+document.querySelector("#save-profile-btn").addEventListener("click", saveDraftProfileToFile);
+profileFileInput.addEventListener("change", async () => {
+  const file = profileFileInput.files?.[0];
+  if (!file) return;
+  try {
+    const parsed = JSON.parse(await file.text());
+    renderLanguageOptionsList(normalizeLanguageOptions(parsed));
+    setStatus("Perfil cargado en el diálogo; pulsa Aceptar para aplicar.");
+  } catch (error) {
+    setStatus(`No se pudo cargar el perfil: ${error.message}`, true);
+  } finally {
+    profileFileInput.value = "";
+  }
 });
 editorFloatToggle.addEventListener("click", () => toggleFloatingWindow(editorColumn, editorFloatToggle, "Acoplar editor", "Hacer flotante el editor"));
 consoleFloatToggle.addEventListener("click", () => toggleFloatingWindow(executionConsole, consoleFloatToggle, "Acoplar consola", "Hacer flotante la consola"));
@@ -1353,6 +1520,10 @@ document.addEventListener("click", (event) => {
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape") {
     menus.forEach((menu) => { menu.open = false; });
+    if (!languageOptionsModal.hidden) {
+      closeLanguageOptionsModal();
+      return;
+    }
     if (!flowchartModal.hidden) {
       closeFlowchartModal();
       return;
