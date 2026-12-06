@@ -271,7 +271,7 @@ button:disabled, input:disabled { cursor: not-allowed; }
 
 @media print {
   html, body { background: #fff; }
-  .titlebar, .menubar, .toolbar, .left-dock, .left-drawer, .step-panel, .right-dock, .commands-panel, .statusbar, .help-section, .modal-backdrop, .execution-console, .document-tab, .find-bar, .editor-hint, .line-numbers, #code { display: none !important; }
+  .titlebar, .menubar, .toolbar, .left-dock, .left-drawer, .step-panel, .right-dock, .commands-panel, .statusbar, .help-section, .modal-backdrop, .splash-backdrop, .execution-console, .document-tab, .find-bar, .editor-hint, .line-numbers, #code { display: none !important; }
   .application, .work-area, .editor-column, .editor-column.is-floating, .editor-wrap, .code-editor {
     position: static !important;
     display: block !important;
@@ -292,4 +292,75 @@ button:disabled, input:disabled { cursor: not-allowed; }
     white-space: pre-wrap !important;
     background: #fff !important;
   }
+}
+
+.splash-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  padding: 16px;
+  display: grid;
+  place-items: center;
+  background: rgba(15, 23, 42, 0.45);
+  backdrop-filter: blur(2px);
+  opacity: 1;
+  transition: opacity 260ms ease;
+}
+.splash-backdrop[hidden] { display: none; }
+.splash-backdrop.is-hiding { opacity: 0; pointer-events: none; }
+.splash-card {
+  width: min(560px, 100%);
+  overflow: hidden;
+  border-radius: 10px;
+  border: 1px solid #9ab3d1;
+  background: #ffffff;
+  box-shadow: 0 22px 54px rgba(10, 26, 56, 0.42);
+  transform: scale(1);
+  transition: transform 260ms ease;
+}
+.splash-backdrop.is-hiding .splash-card { transform: scale(0.985); }
+.splash-image {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1024 / 682;
+  object-fit: cover;
+  user-select: none;
+}
+.splash-progress { height: 4px; width: 100%; background: #e2e8f0; overflow: hidden; }
+.splash-progress-bar {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #0b5ed7 0%, #15803d 55%, #f5b700 100%);
+  animation: splash-progress-fill 2.2s cubic-bezier(0.25, 0.8, 0.25, 1) forwards;
+}
+.splash-backdrop.is-about .splash-progress-bar { animation: none; width: 100%; }
+@keyframes splash-progress-fill {
+  from { width: 0%; }
+  to { width: 100%; }
+}
+.splash-footer {
+  padding: 8px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: #f8fafc;
+  border-top: 1px solid #dbe4f0;
+  color: #334155;
+  font-size: 12px;
+}
+.splash-skip {
+  padding: 3px 10px;
+  border: 1px solid #bfd0e6;
+  border-radius: 4px;
+  background: #ffffff;
+  color: #1e3a8a;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+.splash-skip:hover { background: #e8f1fc; border-color: #8ab0e0; }
+@media (prefers-reduced-motion: reduce) {
+  .splash-backdrop, .splash-card { transition: none; }
+  .splash-progress-bar { animation: none; width: 100%; }
 }

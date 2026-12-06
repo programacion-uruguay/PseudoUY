@@ -6,8 +6,9 @@
     <meta name="theme-color" content="#e9eef6">
     <meta name="description" content="PseudoUY — Editor web para aprender pseudocódigo.">
     <title>PseudoUY</title>
-    <link rel="stylesheet" href="./styles.css?v=20261206d">
-    <script type="module" src="./app.mjs?v=20261206d"></script>
+    <link rel="preload" as="image" href="./assets/splash.jpg?v=20261206e">
+    <link rel="stylesheet" href="./styles.css?v=20261206e">
+    <script type="module" src="./app.mjs?v=20261206e"></script>
   </head>
   <body>
     <div class="application">
@@ -141,6 +142,8 @@
           <summary>Ayuda</summary>
           <div class="menu-items">
             <a href="#ayuda"><span>Guía rápida</span><kbd>F1</kbd></a>
+            <hr class="menu-separator">
+            <button type="button" id="menu-about"><span>Acerca de PseudoUY...</span></button>
           </div>
         </details>
       </nav>
@@ -420,6 +423,17 @@
               <span>Aceptar</span>
             </button>
           </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="splash-backdrop" id="splash-screen" role="dialog" aria-modal="true" aria-label="Bienvenida a PseudoUY">
+      <div class="splash-card">
+        <img class="splash-image" src="./assets/splash.jpg?v=20261206e" alt="PseudoUY — Aprender a Programar... ¡es más fácil!" width="1024" height="682">
+        <div class="splash-progress" aria-hidden="true"><div class="splash-progress-bar" id="splash-progress-bar"></div></div>
+        <div class="splash-footer">
+          <span id="splash-status">Iniciando PseudoUY...</span>
+          <button type="button" class="splash-skip" id="splash-skip">Omitir</button>
         </div>
       </div>
     </div>

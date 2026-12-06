@@ -1,12 +1,12 @@
-import { createProgramStepper, checkSyntax, parseProgram } from "./interpreter.mjs?v=20261206d";
-import { autoIndentCode, buildFlowchartSvg } from "./editor-tools.mjs?v=20261206d";
+import { createProgramStepper, checkSyntax, parseProgram } from "./interpreter.mjs?v=20261206e";
+import { autoIndentCode, buildFlowchartSvg } from "./editor-tools.mjs?v=20261206e";
 import {
   LANGUAGE_OPTION_DEFINITIONS,
   DEFAULT_LANGUAGE_OPTIONS,
   STRICT_LANGUAGE_OPTIONS,
   normalizeLanguageOptions,
   detectProfileName
-} from "./language-options.mjs?v=20261206d";
+} from "./language-options.mjs?v=20261206e";
 
 const examples = {
   variables: `Algoritmo Variables
@@ -129,6 +129,10 @@ const consoleInputForm = document.querySelector("#console-input-form");
 const inputPrompt = document.querySelector("#input-prompt");
 const readValue = document.querySelector("#read-value");
 const menus = Array.from(document.querySelectorAll(".menubar details.menu"));
+const splashScreen = document.querySelector("#splash-screen");
+const splashStatus = document.querySelector("#splash-status");
+const splashSkip = document.querySelector("#splash-skip");
+const menuAbout = document.querySelector("#menu-about");
 const MAX_RECENT_FILES = 5;
 const RECENT_FILES_KEY = "pseint-web-recent";
 const PREDEFINED_INPUT_KEY = "pseint-web-predefined-input";
@@ -152,6 +156,64 @@ let languageOptions = loadLanguageOptions();
 let recentFiles = loadRecentFiles();
 let predefinedInputConfig = loadPredefinedInputConfig();
 let predefinedInputQueue = [];
+let splashTimers = [];
+let splashHideTimer;
+
+function clearSplashTimers() {
+  splashTimers.forEach((timerId) => clearTimeout(timerId));
+  splashTimers = [];
+  if (splashHideTimer) {
+    clearTimeout(splashHideTimer);
+    splashHideTimer = undefined;
+  }
+}
+
+function closeSplash() {
+  if (!splashScreen || splashScreen.hidden || splashScreen.classList.contains("is-hiding")) return;
+  clearSplashTimers();
+  splashScreen.classList.add("is-hiding");
+  const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  const finishHide = () => {
+    splashHideTimer = undefined;
+    splashScreen.hidden = true;
+    splashScreen.classList.remove("is-hiding", "is-about");
+    code.focus();
+  };
+  if (reducedMotion) {
+    finishHide();
+  } else {
+    splashHideTimer = setTimeout(finishHide, 260);
+  }
+}
+
+function openSplash(autoClose = true) {
+  if (!splashScreen) return;
+  clearSplashTimers();
+  splashScreen.classList.remove("is-hiding");
+  splashScreen.classList.toggle("is-about", !autoClose);
+  splashScreen.hidden = false;
+  if (autoClose) {
+    if (splashStatus) splashStatus.textContent = "Iniciando PseudoUY...";
+    if (splashSkip) splashSkip.textContent = "Omitir";
+    splashTimers.push(
+      setTimeout(() => {
+        if (splashStatus && !splashScreen.hidden) splashStatus.textContent = "Cargando intérprete...";
+      }, 900),
+      setTimeout(() => {
+        if (splashStatus && !splashScreen.hidden) splashStatus.textContent = "¡Listo!";
+      }, 1800),
+      setTimeout(() => {
+        closeSplash();
+      }, 2400)
+    );
+  } else {
+    if (splashStatus) splashStatus.textContent = "PseudoUY · Intérprete educativo de pseudocódigo";
+    if (splashSkip) {
+      splashSkip.textContent = "Cerrar";
+      splashSkip.focus();
+    }
+  }
+}
 
 function loadLanguageOptions() {
   try {
@@ -1952,6 +2014,11 @@ document.addEventListener("click", (event) => {
   }
 });
 document.addEventListener("keydown", (event) => {
+  if (splashScreen && !splashScreen.hidden && (event.key === "Escape" || event.key === "Enter" || event.key === " ")) {
+    event.preventDefault();
+    closeSplash();
+    return;
+  }
   if (event.key === "Escape") {
     menus.forEach((menu) => { menu.open = false; });
     if (predefinedInputModal && !predefinedInputModal.hidden) {
@@ -2038,6 +2105,12 @@ function showHelp(event) {
 document.querySelector("#help-button").addEventListener("click", showHelp);
 document.querySelector("#toolbar-help").addEventListener("click", showHelp);
 document.querySelectorAll('a[href="#ayuda"]').forEach((link) => link.addEventListener("click", showHelp));
+menuAbout?.addEventListener("click", () => openSplash(false));
+splashSkip?.addEventListener("click", (event) => {
+  event.stopPropagation();
+  closeSplash();
+});
+splashScreen?.addEventListener("click", closeSplash);
 document.querySelector("#close-help").addEventListener("click", () => {
   document.querySelector("#ayuda").hidden = true;
 });
@@ -2080,3 +2153,4 @@ fileInput.addEventListener("change", async () => {
   }
 });
 workArea.classList.add("is-stepping");
+openSplash(true);
