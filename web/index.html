@@ -20,35 +20,127 @@
         <details class="menu">
           <summary>Archivo</summary>
           <div class="menu-items">
-            <button type="button" id="new-file">Nuevo algoritmo</button>
-            <button type="button" id="menu-open">Abrir archivo .psc...</button>
-            <button type="button" id="menu-save">Guardar / Descargar...</button>
+            <button type="button" id="new-file"><span>Nuevo</span><kbd>Ctrl+N</kbd></button>
+            <button type="button" id="menu-open"><span>Abrir...</span><kbd>Ctrl+O</kbd></button>
+            <button type="button" id="menu-save"><span>Guardar</span><kbd>Ctrl+S</kbd></button>
+            <button type="button" id="menu-save-as"><span>Guardar como...</span><kbd>Ctrl+Shift+S</kbd></button>
+            <hr class="menu-separator">
+            <button type="button" id="menu-close"><span>Cerrar</span></button>
           </div>
         </details>
         <details class="menu">
           <summary>Editar</summary>
-          <div class="menu-items"><button type="button" id="select-all">Seleccionar todo</button></div>
+          <div class="menu-items">
+            <button type="button" id="menu-undo"><span>Deshacer</span><kbd>Ctrl+Z</kbd></button>
+            <button type="button" id="menu-redo"><span>Rehacer</span><kbd>Ctrl+Y</kbd></button>
+            <hr class="menu-separator">
+            <button type="button" id="menu-cut"><span>Cortar</span><kbd>Ctrl+X</kbd></button>
+            <button type="button" id="menu-copy"><span>Copiar</span><kbd>Ctrl+C</kbd></button>
+            <button type="button" id="menu-paste"><span>Pegar</span><kbd>Ctrl+V</kbd></button>
+            <hr class="menu-separator">
+            <button type="button" id="select-all"><span>Seleccionar todo</span><kbd>Ctrl+A</kbd></button>
+            <button type="button" id="menu-indent"><span>Corregir indentado</span><kbd>Ctrl+I</kbd></button>
+            <hr class="menu-separator">
+            <button type="button" id="menu-find"><span>Buscar...</span><kbd>Ctrl+F</kbd></button>
+            <button type="button" id="menu-find-next"><span>Buscar siguiente</span><kbd>F3</kbd></button>
+            <button type="button" id="menu-find-prev"><span>Buscar anterior</span><kbd>Shift+F3</kbd></button>
+          </div>
         </details>
         <details class="menu">
           <summary>Configurar</summary>
-          <div class="menu-items"><label class="font-size-setting">Tamaño de letra <input id="font-size" type="range" min="12" max="22" value="15"></label></div>
+          <div class="menu-items">
+            <label class="font-size-setting">Tamaño de letra <input id="font-size" type="range" min="12" max="22" value="15"></label>
+            <hr class="menu-separator">
+            <button type="button" id="menu-errors" aria-pressed="true"><span>Mostrar mensajes de error</span><kbd class="menu-check">✓</kbd></button>
+          </div>
         </details>
         <details class="menu">
           <summary>Ejecutar</summary>
-          <div class="menu-items"><button type="button" id="menu-run">Ejecutar algoritmo</button></div>
+          <div class="menu-items">
+            <button type="button" id="menu-run"><span>Ejecutar</span><kbd>F9</kbd></button>
+            <button type="button" id="menu-step-run"><span>Ejecutar paso a paso</span></button>
+            <hr class="menu-separator">
+            <button type="button" id="menu-flowchart"><span>Dibujar diagrama de flujo</span></button>
+          </div>
         </details>
         <details class="menu">
           <summary>Ayuda</summary>
-          <div class="menu-items"><a href="#ayuda">Guía rápida</a></div>
+          <div class="menu-items">
+            <a href="#ayuda"><span>Guía rápida</span><kbd>F1</kbd></a>
+          </div>
         </details>
       </nav>
 
       <div class="toolbar" aria-label="Barra de herramientas">
-        <button class="tool-button" id="toolbar-new" type="button" title="Nuevo algoritmo" aria-label="Nuevo algoritmo">📄</button>
-        <button class="tool-button" id="open-file" type="button" title="Abrir archivo .psc" aria-label="Abrir archivo">📂</button>
+        <button class="tool-button" id="toolbar-new" type="button" title="Nuevo (Ctrl+N)" aria-label="Nuevo">
+          <svg class="tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h9l5 5v13H5z" fill="#fff6a1" stroke="#9e8f3a" stroke-width="1.4"/><path d="M14 3v5h5" fill="#e8dc74" stroke="#9e8f3a" stroke-width="1.2"/></svg>
+        </button>
+        <button class="tool-button" id="open-file" type="button" title="Abrir... (Ctrl+O)" aria-label="Abrir">
+          <svg class="tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6l2 2h9v11H3z" fill="#e5b32e" stroke="#9a7215" stroke-width="1.3"/><path d="M9 5h7l2 3v4H9z" fill="#d94238" stroke="#8f241e" stroke-width="1"/><path d="M3 10h15l3 9H3z" fill="#ffd95e" stroke="#9a7215" stroke-width="1.3"/></svg>
+        </button>
         <input id="file-input" type="file" accept=".psc,.txt,text/plain" hidden>
-        <button class="tool-button" id="download" type="button" title="Guardar o descargar" aria-label="Descargar archivo">💾</button>
+        <button class="tool-button" id="download" type="button" title="Guardar (Ctrl+S)" aria-label="Guardar">
+          <svg class="tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h13l3 3v15H4z" fill="#7c2824" stroke="#4f1714" stroke-width="1.3"/><rect x="7" y="4" width="8" height="6" fill="#f3f4f6" stroke="#b9c0ca" stroke-width="0.9"/><rect x="11.5" y="5" width="2.2" height="4" fill="#64748b"/><rect x="6.5" y="13" width="11" height="6.5" fill="#fef2f2" stroke="#d1b4b2" stroke-width="0.9"/></svg>
+        </button>
+        <button class="tool-button" id="toolbar-save-as" type="button" title="Guardar como... (Ctrl+Shift+S)" aria-label="Guardar como">
+          <svg class="tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h13l3 3v15H4z" fill="#8b2a25" stroke="#4f1714" stroke-width="1.3"/><rect x="7" y="4" width="8" height="6" fill="#f3f4f6" stroke="#b9c0ca" stroke-width="0.9"/><rect x="6.5" y="13" width="11" height="6.5" fill="#fef2f2" stroke="#d1b4b2" stroke-width="0.9"/><rect x="14.5" y="14.5" width="6.5" height="6.5" rx="1" fill="#dc2626" stroke="#7f1d1d" stroke-width="1"/><path d="M16 17.8h3.5M17.75 16v3.5" stroke="#fff" stroke-width="1.3"/></svg>
+        </button>
+
         <span class="toolbar-divider"></span>
+
+        <button class="tool-button" id="toolbar-undo" type="button" title="Deshacer (Ctrl+Z)" aria-label="Deshacer" disabled>
+          <svg class="tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6L4 11.5L10 17v-3.4c4.4 0 7.4 1.3 9.5 4.4c-.7-4.8-3.4-8.3-9.5-8.9V6z" fill="#2146cc" stroke="#162f8c" stroke-width="1.1" stroke-linejoin="round"/></svg>
+        </button>
+        <button class="tool-button" id="toolbar-redo" type="button" title="Rehacer (Ctrl+Y)" aria-label="Rehacer" disabled>
+          <svg class="tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 6l6 5.5L14 17v-3.4c-4.4 0-7.4 1.3-9.5 4.4c.7-4.8 3.4-8.3 9.5-8.9V6z" fill="#2146cc" stroke="#162f8c" stroke-width="1.1" stroke-linejoin="round"/></svg>
+        </button>
+        <button class="tool-button" id="toolbar-cut" type="button" title="Cortar (Ctrl+X)" aria-label="Cortar">
+          <svg class="tool-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="7.5" cy="17.5" r="2.8" fill="none" stroke="#1e3a8a" stroke-width="2"/><circle cx="16.5" cy="17.5" r="2.8" fill="none" stroke="#1e3a8a" stroke-width="2"/><path d="M9.2 15.2L17 4.5M14.8 15.2L7 4.5" stroke="#475569" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+        <button class="tool-button" id="toolbar-copy" type="button" title="Copiar (Ctrl+C)" aria-label="Copiar">
+          <svg class="tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h8l3 3v10H4z" fill="#fffef2" stroke="#64748b" stroke-width="1.2"/><path d="M6 7h6M6 10h6M6 13h4" stroke="#94a3b8" stroke-width="1.2"/><path d="M9 7h8l3 3v11H9z" fill="#ffffff" stroke="#334155" stroke-width="1.2"/><path d="M11 11.5h6M11 14.5h6M11 17.5h4" stroke="#475569" stroke-width="1.2"/></svg>
+        </button>
+        <button class="tool-button" id="toolbar-paste" type="button" title="Pegar (Ctrl+V)" aria-label="Pegar">
+          <svg class="tool-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="13" height="16" rx="1.5" fill="#b96a2a" stroke="#7c4215" stroke-width="1.2"/><rect x="7.5" y="3" width="6" height="3" rx="1" fill="#94a3b8" stroke="#475569" stroke-width="1"/><rect x="8.5" y="8" width="11" height="13" fill="#fff" stroke="#475569" stroke-width="1.2"/><path d="M10.5 11.5h7M10.5 14.5h7M10.5 17.5h5" stroke="#64748b" stroke-width="1.2"/></svg>
+        </button>
+        <button class="tool-button" id="toolbar-indent" type="button" title="Corregir indentado (Ctrl+I)" aria-label="Corregir indentado">
+          <svg class="tool-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="15" height="18" fill="#fffdf0" stroke="#78716c" stroke-width="1.2"/><path d="M6.5 6.5h7" stroke="#1d4ed8" stroke-width="1.7" stroke-linecap="round"/><path d="M9 10h7.5" stroke="#dc2626" stroke-width="1.7" stroke-linecap="round"/><path d="M11 13.5h5.5" stroke="#1d4ed8" stroke-width="1.7" stroke-linecap="round"/><path d="M6.5 17h7" stroke="#dc2626" stroke-width="1.7" stroke-linecap="round"/></svg>
+        </button>
+        <button class="tool-button is-active" id="toolbar-errors" type="button" title="Mostrar mensajes de error" aria-label="Mostrar mensajes de error" aria-pressed="true">
+          <svg class="tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.5C5.5 6.8 8.8 5 12.5 5s7 1.8 9 5.5c-2 3.7-5.3 5.5-9 5.5s-7-1.8-9-5.5z" fill="#fff" stroke="#334155" stroke-width="1.3"/><circle cx="12.5" cy="10.5" r="2.7" fill="#3b82f6" stroke="#1e293b" stroke-width="1"/><path d="M3.5 17h5M6 14.5v5" stroke="#dc2626" stroke-width="2" stroke-linecap="round"/><rect x="11" y="15.5" width="10" height="5.5" rx="1" fill="#fef08a" stroke="#a16207" stroke-width="1.1"/></svg>
+        </button>
+
+        <span class="toolbar-divider"></span>
+
+        <button class="tool-button" id="toolbar-find" type="button" title="Buscar... (Ctrl+F)" aria-label="Buscar">
+          <svg class="tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6h4l1 5H5zM14 6h4l1 5h-6z" fill="#334155" stroke="#0f172a" stroke-width="1.1"/><rect x="9.5" y="7.5" width="5" height="2.5" fill="#475569"/><circle cx="7.5" cy="15.5" r="4" fill="#1e293b" stroke="#0f172a" stroke-width="1.2"/><circle cx="16.5" cy="15.5" r="4" fill="#1e293b" stroke="#0f172a" stroke-width="1.2"/><circle cx="7.5" cy="15.5" r="2.1" fill="#38bdf8"/><circle cx="16.5" cy="15.5" r="2.1" fill="#38bdf8"/></svg>
+        </button>
+        <button class="tool-button" id="toolbar-find-prev" type="button" title="Buscar anterior (Shift+F3)" aria-label="Buscar anterior">
+          <svg class="tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5.5H4.5L7 3M17 5.5h-4.5" stroke="#1d4ed8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M12.5 5.5C11 3.5 8 3.5 6.5 5.5" fill="none" stroke="#1d4ed8" stroke-width="1.8" stroke-linecap="round"/><circle cx="7.5" cy="16" r="3.6" fill="#1e293b"/><circle cx="16.5" cy="16" r="3.6" fill="#1e293b"/><path d="M5.5 9.5h4l.8 4H5zM14.5 9.5h4l.5 4h-5.3z" fill="#334155"/><circle cx="7.5" cy="16" r="1.8" fill="#38bdf8"/><circle cx="16.5" cy="16" r="1.8" fill="#38bdf8"/></svg>
+        </button>
+        <button class="tool-button" id="toolbar-find-next" type="button" title="Buscar siguiente (F3)" aria-label="Buscar siguiente">
+          <svg class="tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5.5h4.5L17 3" stroke="#1d4ed8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M11.5 5.5c1.5-2 4.5-2 6 0" fill="none" stroke="#1d4ed8" stroke-width="1.8" stroke-linecap="round"/><circle cx="7.5" cy="16" r="3.6" fill="#1e293b"/><circle cx="16.5" cy="16" r="3.6" fill="#1e293b"/><path d="M5.5 9.5h4l.8 4H5zM14.5 9.5h4l.5 4h-5.3z" fill="#334155"/><circle cx="7.5" cy="16" r="1.8" fill="#38bdf8"/><circle cx="16.5" cy="16" r="1.8" fill="#38bdf8"/></svg>
+        </button>
+
+        <span class="toolbar-divider"></span>
+
+        <button class="tool-button run-tool" id="toolbar-run" type="button" title="Ejecutar (F9 / Ctrl+Enter)" aria-label="Ejecutar">
+          <svg class="tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5.2c0-1 1.1-1.6 2-1.1l10.2 6.8c.8.5.8 1.7 0 2.2L9 19.9c-.9.5-2-.1-2-1.1V5.2z" fill="#19b926" stroke="#117d1a" stroke-width="1.3"/></svg>
+        </button>
+        <button class="tool-button step-mode-tool" id="toolbar-step-run" type="button" title="Ejecutar paso a paso" aria-label="Ejecutar paso a paso">
+          <svg class="tool-icon" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="8.5" cy="8.5" rx="2.7" ry="4.3" transform="rotate(-10 8.5 8.5)" fill="#a55727" stroke="#6f3613" stroke-width="1"/><ellipse cx="8.8" cy="15.2" rx="2" ry="2.4" fill="#a55727" stroke="#6f3613" stroke-width="1"/><ellipse cx="15.5" cy="10.5" rx="2.7" ry="4.3" transform="rotate(10 15.5 10.5)" fill="#a55727" stroke="#6f3613" stroke-width="1"/><ellipse cx="15.2" cy="17.2" rx="2" ry="2.4" fill="#a55727" stroke="#6f3613" stroke-width="1"/></svg>
+        </button>
+        <button class="tool-button" id="toolbar-flowchart" type="button" title="Dibujar diagrama de flujo" aria-label="Dibujar diagrama de flujo">
+          <svg class="tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 10v3M12 13H6.5v3M12 13h5.5v3" fill="none" stroke="#1d4ed8" stroke-width="1.5"/><path d="M12 9.5l4 3l-4 3l-4-3z" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.2"/><rect x="3.5" y="16" width="6" height="4" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.2"/><rect x="14.5" y="16" width="6" height="4" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.2"/><path d="M7.5 3.5l5 5l-2 2l-5-5z" fill="#16a34a" stroke="#14532d" stroke-width="1"/><path d="M10.5 10.5l2-2l1.2 3.2z" fill="#facc15" stroke="#854d0e" stroke-width="0.9"/></svg>
+        </button>
+
+        <span class="toolbar-divider"></span>
+
+        <button class="tool-button" id="toolbar-help" type="button" title="Ayuda (F1)" aria-label="Ayuda">
+          <svg class="tool-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="13" height="16" rx="1.5" fill="#dc2626" stroke="#7f1d1d" stroke-width="1.2"/><path d="M7.5 4h11v14h-11z" fill="#fff" stroke="#7f1d1d" stroke-width="1.2"/><path d="M11 8.5c0-1.3 1-2.2 2.3-2.2c1.2 0 2.1.8 2.1 1.9c0 .9-.6 1.4-1.4 1.9c-.6.4-.8.7-.8 1.4v.4" fill="none" stroke="#1d4ed8" stroke-width="2" stroke-linecap="round"/><circle cx="13.2" cy="14.5" r="1.1" fill="#1d4ed8"/></svg>
+        </button>
+
+        <span class="toolbar-spacer"></span>
         <label class="examples-label" for="examples">Ejemplos</label>
         <select id="examples" aria-label="Cargar un ejemplo">
           <option value="">Seleccionar...</option>
@@ -57,15 +149,20 @@
           <option value="bucles">Bucles</option>
           <option value="arreglos">Arreglos</option>
         </select>
-        <span class="toolbar-spacer"></span>
-        <button class="tool-button run-tool" id="toolbar-run" type="button" title="Ejecutar (Ctrl + Enter)" aria-label="Ejecutar">▶</button>
-        <button class="tool-button step-mode-tool" id="toolbar-step-run" type="button" title="Iniciar recorrido automático paso a paso" aria-label="Iniciar recorrido automático paso a paso">👣</button>
       </div>
 
       <main class="work-area">
         <aside class="left-dock" aria-label="Herramientas">
-          <button type="button" class="dock-tab" title="Lista de variables"><span>ƒx</span><b>Lista de Variables</b></button>
-          <button type="button" class="dock-tab" title="Operadores y funciones"><span>+-×÷</span><b>Operadores y Funciones</b></button>
+          <button type="button" class="dock-tab" id="variables-toggle" title="Lista de variables" aria-expanded="false" aria-controls="left-drawer"><span>ƒx</span><b>Lista de Variables</b></button>
+          <button type="button" class="dock-tab" id="operators-toggle" title="Operadores y funciones" aria-expanded="false" aria-controls="left-drawer"><span>+-×÷</span><b>Operadores y Funciones</b></button>
+        </aside>
+
+        <aside class="left-drawer" id="left-drawer" aria-label="Herramientas auxiliares" hidden>
+          <div class="commands-panel-heading">
+            <strong id="left-drawer-title">Herramientas</strong>
+            <button type="button" id="left-drawer-close" aria-label="Cerrar panel auxiliar">×</button>
+          </div>
+          <div class="left-drawer-body" id="left-drawer-body"></div>
         </aside>
 
         <section class="editor-column is-floating" aria-label="Editor de pseudocódigo">
@@ -74,6 +171,13 @@
             <button type="button" id="editor-float-toggle" aria-label="Acoplar editor" title="Acoplar editor">▱</button>
             <button type="button" id="close-tab" aria-label="Cerrar archivo" title="Cerrar archivo">×</button>
           </div>
+          <form class="find-bar" id="find-bar" hidden>
+            <input id="find-query" type="search" placeholder="Buscar en el algoritmo..." aria-label="Buscar texto en el algoritmo" autocomplete="off">
+            <span id="find-count">0 / 0</span>
+            <button type="button" id="find-prev-btn" title="Buscar anterior (Shift+F3)" aria-label="Buscar anterior">▲</button>
+            <button type="button" id="find-next-btn" title="Buscar siguiente (F3)" aria-label="Buscar siguiente">▼</button>
+            <button type="button" id="find-close" title="Cerrar búsqueda (Esc)" aria-label="Cerrar búsqueda">×</button>
+          </form>
           <div class="editor-wrap">
             <div class="line-numbers" id="line-numbers" aria-hidden="true"></div>
             <div class="code-editor">
@@ -93,6 +197,7 @@
 
             <label class="speed-control" for="speed">Velocidad: <span id="speed-value">Media</span><input id="speed" type="range" min="1" max="3" value="2" step="1"></label>
 
+            <span id="console-dock-anchor" hidden></span>
             <section class="execution-console is-floating" id="execution-console" aria-label="Consola del algoritmo">
               <div class="console-title" id="console-titlebar">
                 <strong>Consola</strong>
@@ -167,5 +272,15 @@
       <p>Escribe un algoritmo y pulsa <b>Comenzar</b>. La consola muestra la salida y te pide cada dato al llegar a <code>Leer</code>.</p>
       <p>Esta versión implementa un subconjunto educativo de PSeInt. El código se ejecuta localmente en tu navegador.</p>
     </section>
+
+    <div class="modal-backdrop" id="flowchart-modal" hidden role="dialog" aria-modal="true" aria-labelledby="flowchart-title">
+      <div class="flowchart-dialog">
+        <div class="flowchart-heading">
+          <strong id="flowchart-title">Diagrama de flujo</strong>
+          <button type="button" id="close-flowchart" aria-label="Cerrar diagrama de flujo">×</button>
+        </div>
+        <div class="flowchart-canvas" id="flowchart-canvas"></div>
+      </div>
+    </div>
   </body>
 </html>

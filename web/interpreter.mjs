@@ -1,18 +1,35 @@
 const MAX_STEPS = 100000;
 const MAX_ARRAY_SIZE = 100000;
 
+const VALID_TYPES = new Set(["ENTERO", "REAL", "LOGICO", "CARACTER", "CADENA"]);
+const UNSUPPORTED_STATEMENTS = new Set([
+  "SEGUN", "FINSEGUN", "CASO", "FUNCION", "FINFUNCION",
+  "SUBPROCESO", "FINSUBPROCESO", "ESPERAR", "LIMPIAR", "BORRAR"
+]);
 const KEYWORDS = new Set([
   "ALGORITMO", "PROCESO", "FINALGORITMO", "FINPROCESO", "DEFINIR", "COMO",
   "DIMENSION", "ESCRIBIR", "LEER", "SI", "ENTONCES", "SINO", "FINSI",
-  "PARA", "HASTA", "CON", "PASO", "HACER", "FINPARA",
+  "PARA", "DESDE", "HASTA", "CON", "PASO", "HACER", "FINPARA",
   "MIENTRAS", "FINMIENTRAS", "REPETIR", "QUE", "FINREPETIR", "Y", "O",
-  "NO", "MOD", "VERDADERO", "FALSO", "SIN", "SALTAR"
+  "NO", "MOD", "VERDADERO", "FALSO", "SIN", "SALTAR",
+  ...VALID_TYPES,
+  ...UNSUPPORTED_STATEMENTS
 ]);
+
+function normalizeKeyword(text) {
+  return text
+    .replace(/[áàäâÁÀÄÂ]/g, "A")
+    .replace(/[éèëêÉÈËÊ]/g, "E")
+    .replace(/[íìïîÍÌÏÎ]/g, "I")
+    .replace(/[óòöôÓÒÖÔ]/g, "O")
+    .replace(/[úùüûÚÙÜÛ]/g, "U")
+    .toUpperCase();
+}
 
 function tokenize(source) {
   const tokens = [];
   const lines = source.replace(/\r\n?/g, "\n").split("\n");
-  const pattern = /\s+|\/\/.*|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|(?:\d+(?:\.\d*)?|\.\d+)|[A-Za-zÁÉÍÓÚÜÑáéíóúüñ_][A-Za-zÁÉÍÓÚÜÑáéíóúüñ_0-9]*|<-|←|<=|>=|<>|!=|==|[()[\],;+\-*/%^=<>]/gy;
+  const pattern = /\s+|\/\/.*|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|(?:\d+(?:\.\d*)?|\.\d+)|[A-Za-zÁÉÍÓÚÜÑáéíóúüñ_][A-Za-zÁÉÍÓÚÜÑáéíóúüñ_0-9]*|<-|←|<=|>=|<>|!=|==|[()[\],:;+\-*/%^=<>]/gy;
 
   lines.forEach((line, index) => {
     pattern.lastIndex = 0;
@@ -21,7 +38,10 @@ function tokenize(source) {
       pattern.lastIndex = position;
       const match = pattern.exec(line);
       if (!match) {
-        throw new Error(`Carácter no válido en la línea ${index + 1}: "${line[position]}".`);
+        if (line[position] === '"' || line[position] === "'") {
+          throw new Error(`Línea ${index + 1}: cadena de texto sin cerrar.`);
+        }
+        throw new Error(`Línea ${index + 1}: carácter no válido "${line[position]}".`);
       }
       position = pattern.lastIndex;
       const value = match[0];
@@ -29,8 +49,15 @@ function tokenize(source) {
       if (value === ";") {
         tokens.push({ type: "newline", value: "\n", line: index + 1 });
       } else {
+        const type = /^\d/.test(value) || value.startsWith(".")
+          ? "number"
+          : value[0] === '"' || value[0] === "'"
+            ? "string"
+            : /^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ_]/.test(value)
+              ? "identifier"
+              : "operator";
         tokens.push({
-          type: /^\d/.test(value) || value.startsWith(".") ? "number" : value[0] === '"' || value[0] === "'" ? "string" : "symbol",
+          type,
           value,
           line: index + 1
         });
@@ -56,7 +83,7 @@ class Parser {
   }
 
   is(value) {
-    return this.peek().value.toUpperCase() === value;
+    return normalizeKeyword(this.peek().value) === value;
   }
 
   error(message, token = this.peek()) {
@@ -72,6 +99,15 @@ class Parser {
     return this.take();
   }
 
+  expectVariableName(message = "se esperaba una variable.") {
+    const token = this.peek();
+    if (token.type !== "identifier") this.error(message, token);
+    if (KEYWORDS.has(normalizeKeyword(token.value))) {
+      this.error(`"${token.value}" es una palabra reservada y no puede usarse como nombre de variable.`, token);
+    }
+    return this.take();
+  }
+
   parse() {
     const body = this.parseBlock(new Set());
     if (this.peek().type !== "eof") this.error("no se pudo interpretar esta instrucción.");
@@ -81,7 +117,7 @@ class Parser {
   parseBlock(stops) {
     const statements = [];
     this.skipLines();
-    while (this.peek().type !== "eof" && !stops.has(this.peek().value.toUpperCase())) {
+    while (this.peek().type !== "eof" && !stops.has(normalizeKeyword(this.peek().value))) {
       statements.push(this.parseStatement());
       if (this.peek().type !== "newline" && this.peek().type !== "eof") {
         this.error("se esperaba el final de la instrucción.");
@@ -93,10 +129,10 @@ class Parser {
 
   parseStatement() {
     const token = this.peek();
-    const keyword = token.value.toUpperCase();
+    const keyword = normalizeKeyword(token.value);
     if (["ALGORITMO", "PROCESO"].includes(keyword)) {
       this.take();
-      if (this.peek().type === "symbol") this.take();
+      if (this.peek().type === "identifier") this.take();
       return { type: "noop", line: token.line };
     }
     if (["FINALGORITMO", "FINPROCESO"].includes(keyword)) {
@@ -111,30 +147,34 @@ class Parser {
     if (keyword === "MIENTRAS") return this.parseWhile();
     if (keyword === "PARA") return this.parseFor();
     if (keyword === "REPETIR") return this.parseRepeat();
-    if (KEYWORDS.has(keyword)) this.error(`la instrucción "${token.value}" aún no está soportada.`);
+    if (UNSUPPORTED_STATEMENTS.has(keyword)) this.error(`la instrucción "${token.value}" aún no está soportada.`);
+    if (KEYWORDS.has(keyword)) this.error(`palabra clave "${token.value}" inesperada en esta posición.`);
     return this.parseAssignment();
   }
 
   parseDefine() {
     const token = this.take();
     const names = [];
-    while (this.peek().type === "symbol" && !this.is("COMO")) {
-      names.push(this.take().value);
-      if (this.peek().value === ",") this.take();
-      else if (!this.is("COMO")) this.error('se esperaba "," o "Como".');
-    }
-    if (this.is("COMO")) {
+    do {
+      names.push(this.expectVariableName().value);
+      if (this.peek().value !== ",") break;
       this.take();
-      if (this.peek().type === "symbol") this.take();
+    } while (true);
+    this.expect("COMO");
+    const typeToken = this.peek();
+    const dataType = typeToken.type === "identifier" ? normalizeKeyword(typeToken.value) : "";
+    if (!VALID_TYPES.has(dataType)) {
+      this.error("se esperaba un tipo válido (Entero, Real, Logico, Caracter o Cadena).");
     }
-    return { type: "define", names, line: token.line };
+    this.take();
+    return { type: "define", names, dataType, typeLabel: typeToken.value, line: token.line };
   }
 
   parseDimension() {
     const token = this.take();
     const arrays = [];
-    while (this.peek().type === "symbol") {
-      const name = this.take().value;
+    do {
+      const name = this.expectVariableName("se esperaba el nombre del arreglo.").value;
       this.expect("[");
       const sizes = [];
       do {
@@ -146,23 +186,30 @@ class Parser {
       arrays.push({ name, sizes });
       if (this.peek().value !== ",") break;
       this.take();
-    }
-    if (!arrays.length) this.error("se esperaba el nombre del arreglo.", token);
+    } while (true);
     return { type: "dimension", arrays, line: token.line };
   }
 
   parseWrite() {
     const token = this.take();
     const expressions = [];
-    const noNewline = this.is("SIN");
-    if (noNewline) {
+    let noNewline = false;
+    if (this.is("SIN")) {
+      noNewline = true;
       this.take();
       this.expect("SALTAR");
     }
-    while (this.peek().type !== "newline" && this.peek().type !== "eof") {
-      expressions.push(this.parseExpression());
-      if (this.peek().value !== ",") break;
+    if (this.peek().type !== "newline" && this.peek().type !== "eof") {
+      do {
+        expressions.push(this.parseExpression());
+        if (this.peek().value !== ",") break;
+        this.take();
+      } while (true);
+    }
+    if (!noNewline && this.is("SIN")) {
+      noNewline = true;
       this.take();
+      this.expect("SALTAR");
     }
     return { type: "write", expressions, noNewline, line: token.line };
   }
@@ -179,9 +226,7 @@ class Parser {
   }
 
   parseTarget() {
-    const name = this.peek();
-    if (name.type !== "symbol") this.error("se esperaba una variable.");
-    this.take();
+    const name = this.expectVariableName();
     const indices = [];
     if (this.peek().value === "[") {
       this.take();
@@ -232,9 +277,7 @@ class Parser {
 
   parseFor() {
     const token = this.take();
-    const variable = this.peek();
-    if (variable.type !== "symbol") this.error("se esperaba la variable de control.");
-    this.take();
+    const variable = this.expectVariableName("se esperaba la variable de control.");
     if (this.is("DESDE")) {
       this.take();
     } else if (["<-", "←"].includes(this.peek().value)) {
@@ -244,14 +287,17 @@ class Parser {
     }
     const start = this.parseExpression();
     let step = { type: "literal", value: 1 };
+    let hasStep = false;
     if (this.is("CON")) {
       this.take();
       this.expect("PASO");
       step = this.parseExpression();
+      hasStep = true;
     }
     this.expect("HASTA");
     const end = this.parseExpression();
     if (this.is("CON")) {
+      if (hasStep) this.error('se especificó "Con Paso" más de una vez.');
       this.take();
       this.expect("PASO");
       step = this.parseExpression();
@@ -288,9 +334,9 @@ class Parser {
   }
 
   parseExpression(minPrecedence = 0) {
-    let left = this.parseUnary();
+    let left = this.parsePrefix();
     while (true) {
-      const op = this.peek().value.toUpperCase();
+      const op = normalizeKeyword(this.peek().value);
       const precedence = precedenceOf(op);
       if (precedence < minPrecedence) break;
       this.take();
@@ -300,13 +346,23 @@ class Parser {
     return left;
   }
 
-  parseUnary() {
+  parsePrefix() {
     const token = this.peek();
-    const upper = token.value.toUpperCase();
-    if (["-", "+", "NO"].includes(upper)) {
+    const upper = normalizeKeyword(token.value);
+    if (upper === "NO") {
       this.take();
-      return { type: "unary", op: upper, value: this.parseUnary() };
+      return { type: "unary", op: "NO", value: this.parseExpression(3) };
     }
+    if (token.value === "-" || token.value === "+") {
+      this.take();
+      return { type: "unary", op: token.value, value: this.parseExpression(7) };
+    }
+    return this.parsePrimary();
+  }
+
+  parsePrimary() {
+    const token = this.peek();
+    const upper = normalizeKeyword(token.value);
     if (token.type === "number") {
       this.take();
       return { type: "literal", value: Number(token.value) };
@@ -326,9 +382,12 @@ class Parser {
       this.take();
       return expression;
     }
-    if (token.type === "symbol") {
+    if (token.type === "identifier") {
       this.take();
       if (this.peek().value === "(") {
+        if (KEYWORDS.has(upper)) {
+          this.error(`palabra clave "${token.value}" inesperada en una expresión.`, token);
+        }
         this.take();
         const args = [];
         if (this.peek().value !== ")") {
@@ -341,6 +400,9 @@ class Parser {
         if (this.peek().value !== ")") this.error('se esperaba ")".');
         this.take();
         return { type: "call", name: token.value, args };
+      }
+      if (KEYWORDS.has(upper)) {
+        this.error(`palabra clave "${token.value}" inesperada en una expresión.`, token);
       }
       const indices = [];
       if (this.peek().value === "[") {
@@ -362,18 +424,17 @@ class Parser {
 function precedenceOf(operator) {
   if (operator === "O") return 1;
   if (operator === "Y") return 2;
-  if (["=", "==", "!=", "<>", "<", ">", "<=", ">="].includes(operator)) return 3;
-  if (["+", "-"].includes(operator)) return 4;
-  if (["*", "/", "MOD", "%"].includes(operator)) return 5;
-  if (operator === "^") return 6;
+  if (["=", "==", "!=", "<>", "<", ">", "<=", ">="].includes(operator)) return 4;
+  if (["+", "-"].includes(operator)) return 5;
+  if (["*", "/", "MOD", "%"].includes(operator)) return 6;
+  if (operator === "^") return 8;
   return -1;
 }
 
 function decodeString(value) {
-  const quote = value[0];
   return value.slice(1, -1).replace(/\\([\\'"nrt])/g, (_, escaped) => ({
     "\\": "\\", "'": "'", '"': '"', n: "\n", r: "\r", t: "\t"
-  })[escaped]).replace(new RegExp(`\\\\${quote}`, "g"), quote);
+  })[escaped]);
 }
 
 function key(name) {
@@ -389,9 +450,18 @@ function display(value) {
 }
 
 function number(value, line) {
-  const result = Number(value);
-  if (!Number.isFinite(result)) throw new Error(`Línea ${line}: se esperaba un valor numérico.`);
-  return result;
+  if (typeof value !== "number" || !Number.isFinite(value)) {
+    throw new Error(`Línea ${line}: se esperaba un valor numérico.`);
+  }
+  return value;
+}
+
+function assertComparable(left, right, line) {
+  const valid = (typeof left === "number" && typeof right === "number")
+    || (typeof left === "string" && typeof right === "string");
+  if (!valid) {
+    throw new Error(`Línea ${line}: no se pueden comparar valores de tipos incompatibles.`);
+  }
 }
 
 function evalExpression(node, context) {
@@ -420,16 +490,30 @@ function evalExpression(node, context) {
     const arg = args[0];
     const functions = {
       ABS: () => Math.abs(number(arg, line)),
-      RAIZ: () => Math.sqrt(number(arg, line)),
-      RC: () => Math.sqrt(number(arg, line)),
+      RAIZ: () => {
+        const value = number(arg, line);
+        if (value < 0) throw new Error(`Línea ${line}: no se puede calcular la raíz cuadrada de un número negativo.`);
+        return Math.sqrt(value);
+      },
+      RC: () => {
+        const value = number(arg, line);
+        if (value < 0) throw new Error(`Línea ${line}: no se puede calcular la raíz cuadrada de un número negativo.`);
+        return Math.sqrt(value);
+      },
       TRUNC: () => Math.trunc(number(arg, line)),
       REDON: () => Math.round(number(arg, line)),
       LONGITUD: () => String(arg ?? "").length,
-      AZAR: () => Math.floor(Math.random() * number(arg, line)),
-      MAYUSCULAS: () => String(arg).toLocaleUpperCase("es"),
-      MINUSCULAS: () => String(arg).toLocaleLowerCase("es")
+      AZAR: () => {
+        const limit = number(arg, line);
+        if (!Number.isInteger(limit) || limit < 1) {
+          throw new Error(`Línea ${line}: Azar requiere un entero positivo.`);
+        }
+        return Math.floor(Math.random() * limit);
+      },
+      MAYUSCULAS: () => String(arg ?? "").toLocaleUpperCase("es"),
+      MINUSCULAS: () => String(arg ?? "").toLocaleLowerCase("es")
     };
-    const fn = functions[key(node.name)];
+    const fn = functions[normalizeKeyword(node.name)];
     if (!fn) throw new Error(`Línea ${line}: la función "${node.name}" no está soportada.`);
     return fn();
   }
@@ -445,27 +529,81 @@ function evalExpression(node, context) {
       case "==": return left === right;
       case "!=":
       case "<>": return left !== right;
-      case "<": return left < right;
-      case ">": return left > right;
-      case "<=": return left <= right;
-      case ">=": return left >= right;
+      case "<": assertComparable(left, right, line); return left < right;
+      case ">": assertComparable(left, right, line); return left > right;
+      case "<=": assertComparable(left, right, line); return left <= right;
+      case ">=": assertComparable(left, right, line); return left >= right;
       case "+": return typeof left === "string" || typeof right === "string" ? String(left ?? "") + String(right ?? "") : number(left, line) + number(right, line);
       case "-": return number(left, line) - number(right, line);
       case "*": return number(left, line) * number(right, line);
-      case "/":
-        if (number(right, line) === 0) throw new Error(`Línea ${line}: división por cero.`);
-        return number(left, line) / number(right, line);
+      case "/": {
+        const dividend = number(left, line);
+        const divisor = number(right, line);
+        if (divisor === 0) throw new Error(`Línea ${line}: división por cero.`);
+        return dividend / divisor;
+      }
       case "MOD":
-      case "%": return number(left, line) % number(right, line);
-      case "^": return number(left, line) ** number(right, line);
+      case "%": {
+        const dividend = number(left, line);
+        const divisor = number(right, line);
+        if (divisor === 0) throw new Error(`Línea ${line}: división por cero.`);
+        return dividend % divisor;
+      }
+      case "^": {
+        const result = number(left, line) ** number(right, line);
+        if (!Number.isFinite(result)) throw new Error(`Línea ${line}: resultado numérico no válido.`);
+        return result;
+      }
       default: throw new Error(`Línea ${line}: operador "${node.op}" no soportado.`);
     }
   }
   throw new Error(`Línea ${line}: expresión no válida.`);
 }
 
+function validateDeclaredType(name, rawName, value, context) {
+  const declared = context.types?.get(name);
+  if (!declared) return;
+  let valid = true;
+  switch (declared.type) {
+    case "ENTERO":
+      valid = typeof value === "number" && Number.isInteger(value);
+      break;
+    case "REAL":
+      valid = typeof value === "number" && Number.isFinite(value);
+      break;
+    case "LOGICO":
+      valid = typeof value === "boolean";
+      break;
+    case "CARACTER":
+    case "CADENA":
+      valid = typeof value === "string";
+      break;
+  }
+  if (!valid) {
+    throw new Error(`Línea ${context.line}: no coinciden los tipos; "${rawName}" fue definida como ${declared.label}.`);
+  }
+}
+
+function parseInputValue(input, targetName, context) {
+  const declared = context.types?.get(key(targetName));
+  if (declared && (declared.type === "CARACTER" || declared.type === "CADENA")) {
+    return input;
+  }
+  const normalizedInput = input.trim();
+  const booleanInput = normalizedInput.toLocaleUpperCase("es");
+  if (booleanInput === "VERDADERO") return true;
+  if (booleanInput === "FALSO") return false;
+  if (normalizedInput !== "" && Number.isFinite(Number(normalizedInput))) {
+    return Number(normalizedInput);
+  }
+  return input;
+}
+
 function assignTarget(target, value, context) {
   const name = key(target.name);
+  if (!Array.isArray(value)) {
+    validateDeclaredType(name, target.name, value, context);
+  }
   if (!target.indices.length) {
     context.variables.set(name, value);
     return;
@@ -488,14 +626,23 @@ function assignTarget(target, value, context) {
 
 function makeArray(dimensions, line) {
   if (!dimensions.length) throw new Error(`Línea ${line}: el arreglo debe tener al menos una dimensión.`);
-  const size = dimensions[0];
-  if (!Number.isInteger(size) || size < 1 || size > MAX_ARRAY_SIZE) {
-    throw new Error(`Línea ${line}: cada dimensión debe ser un entero entre 1 y ${MAX_ARRAY_SIZE}.`);
+  let total = 1;
+  for (const size of dimensions) {
+    if (!Number.isInteger(size) || size < 1 || size > MAX_ARRAY_SIZE) {
+      throw new Error(`Línea ${line}: cada dimensión debe ser un entero entre 1 y ${MAX_ARRAY_SIZE}.`);
+    }
+    total *= size;
+    if (total > MAX_ARRAY_SIZE) {
+      throw new Error(`Línea ${line}: el arreglo excede el límite de ${MAX_ARRAY_SIZE} elementos.`);
+    }
   }
-  if (dimensions.length > 1 && size * dimensions.slice(1).reduce((a, b) => a * b, 1) > MAX_ARRAY_SIZE) {
-    throw new Error(`Línea ${line}: el arreglo excede el límite de ${MAX_ARRAY_SIZE} elementos.`);
+  function build(index) {
+    return Array.from(
+      { length: dimensions[index] },
+      () => index === dimensions.length - 1 ? null : build(index + 1)
+    );
   }
-  return Array.from({ length: size }, () => dimensions.length === 1 ? null : makeArray(dimensions.slice(1), line));
+  return build(0);
 }
 
 function executeBlock(statements, context) {
@@ -510,7 +657,9 @@ function executeBlock(statements, context) {
       case "end": return true;
       case "define":
         statement.names.forEach((name) => {
-          if (!context.variables.has(key(name))) context.variables.set(key(name), null);
+          const varKey = key(name);
+          context.types.set(varKey, { type: statement.dataType, label: statement.typeLabel });
+          if (!context.variables.has(varKey)) context.variables.set(varKey, null);
         });
         break;
       case "dimension":
@@ -532,24 +681,26 @@ function executeBlock(statements, context) {
             throw new Error(`Línea ${context.line}: faltan datos en la entrada para Leer ${target.name}.`);
           }
           const input = context.inputs[context.inputPosition++];
-          const booleanInput = input.trim().toLocaleUpperCase("es");
-          const value = booleanInput === "VERDADERO" ? true : booleanInput === "FALSO" ? false : input.trim() !== "" && Number.isFinite(Number(input)) ? Number(input) : input;
-          assignTarget(target, value, context);
+          assignTarget(target, parseInputValue(input, target.name, context), context);
         }
         break;
       case "if":
-        executeBlock(evalExpression(statement.condition, context) ? statement.yes : statement.no, context);
+        if (executeBlock(evalExpression(statement.condition, context) ? statement.yes : statement.no, context)) {
+          return true;
+        }
         break;
       case "while":
         while (evalExpression(statement.condition, context)) {
           tick(context);
-          executeBlock(statement.body, context);
+          if (executeBlock(statement.body, context)) return true;
+          context.line = statement.line;
         }
         break;
       case "repeat":
         do {
           tick(context);
-          executeBlock(statement.body, context);
+          if (executeBlock(statement.body, context)) return true;
+          context.line = statement.conditionLine;
         } while (!evalExpression(statement.condition, context));
         break;
       case "for": {
@@ -557,11 +708,13 @@ function executeBlock(statements, context) {
         const end = number(evalExpression(statement.end, context), context.line);
         const step = number(evalExpression(statement.step, context), context.line);
         if (step === 0) throw new Error(`Línea ${context.line}: el paso de Para no puede ser cero.`);
-        context.variables.set(key(statement.variable), start);
+        const target = { name: statement.variable, indices: [] };
+        assignTarget(target, start, context);
         for (let value = start; step > 0 ? value <= end : value >= end; value += step) {
           tick(context);
-          context.variables.set(key(statement.variable), value);
-          executeBlock(statement.body, context);
+          assignTarget(target, value, context);
+          if (executeBlock(statement.body, context)) return true;
+          context.line = statement.line;
         }
         break;
       }
@@ -586,10 +739,7 @@ function* executeStepBlock(statements, context) {
     if (statement.type === "read") {
       for (const target of statement.targets) {
         const input = yield { type: "read", line: statement.line, target: target.name };
-        const normalizedInput = input.trim();
-        const booleanInput = normalizedInput.toLocaleUpperCase("es");
-        const value = booleanInput === "VERDADERO" ? true : booleanInput === "FALSO" ? false : normalizedInput !== "" && Number.isFinite(Number(normalizedInput)) ? Number(normalizedInput) : input;
-        assignTarget(target, value, context);
+        assignTarget(target, parseInputValue(input, target.name, context), context);
       }
       continue;
     }
@@ -602,7 +752,9 @@ function* executeStepBlock(statements, context) {
         return true;
       case "define":
         statement.names.forEach((name) => {
-          if (!context.variables.has(key(name))) context.variables.set(key(name), null);
+          const varKey = key(name);
+          context.types.set(varKey, { type: statement.dataType, label: statement.typeLabel });
+          if (!context.variables.has(varKey)) context.variables.set(varKey, null);
         });
         break;
       case "dimension":
@@ -619,15 +771,17 @@ function* executeStepBlock(statements, context) {
         if (!statement.noNewline) context.output += "\n";
         break;
       case "if":
-        yield* executeStepBlock(
+        if (yield* executeStepBlock(
           evalExpression(statement.condition, context) ? statement.yes : statement.no,
           context
-        );
+        )) {
+          return true;
+        }
         break;
       case "while":
         while (evalExpression(statement.condition, context)) {
           tick(context);
-          yield* executeStepBlock(statement.body, context);
+          if (yield* executeStepBlock(statement.body, context)) return true;
           context.line = statement.line;
           yield { type: "step", line: statement.line, action: "while" };
         }
@@ -641,7 +795,7 @@ function* executeStepBlock(statements, context) {
           }
           firstIteration = false;
           tick(context);
-          yield* executeStepBlock(statement.body, context);
+          if (yield* executeStepBlock(statement.body, context)) return true;
           context.line = statement.conditionLine;
           yield { type: "step", line: statement.conditionLine, action: "repeat-condition" };
         } while (!evalExpression(statement.condition, context));
@@ -652,6 +806,8 @@ function* executeStepBlock(statements, context) {
         const end = number(evalExpression(statement.end, context), context.line);
         const step = number(evalExpression(statement.step, context), context.line);
         if (step === 0) throw new Error(`Línea ${context.line}: el paso de Para no puede ser cero.`);
+        const target = { name: statement.variable, indices: [] };
+        assignTarget(target, start, context);
         let firstIteration = true;
         for (let value = start; step > 0 ? value <= end : value >= end; value += step) {
           if (!firstIteration) {
@@ -660,8 +816,9 @@ function* executeStepBlock(statements, context) {
           }
           firstIteration = false;
           tick(context);
-          context.variables.set(key(statement.variable), value);
-          yield* executeStepBlock(statement.body, context);
+          assignTarget(target, value, context);
+          if (yield* executeStepBlock(statement.body, context)) return true;
+          context.line = statement.line;
         }
         break;
       }
@@ -676,6 +833,7 @@ export function createProgramStepper(source) {
   const program = new Parser(source).parse();
   const state = {
     variables: new Map(),
+    types: new Map(),
     output: "",
     line: 1,
     steps: 0
@@ -687,6 +845,7 @@ export function runProgram(source, inputText = "") {
   const program = new Parser(source).parse();
   const context = {
     variables: new Map(),
+    types: new Map(),
     inputs: inputText.replace(/\r\n?/g, "\n").split("\n").filter((line, index, all) => line !== "" || index < all.length - 1),
     inputPosition: 0,
     output: "",
@@ -695,4 +854,19 @@ export function runProgram(source, inputText = "") {
   };
   executeBlock(program, context);
   return { output: context.output, variables: Object.fromEntries(context.variables) };
+}
+
+export function parseProgram(source) {
+  return new Parser(source).parse();
+}
+
+export function checkSyntax(source) {
+  try {
+    new Parser(source).parse();
+    return null;
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    const line = Number(message.match(/Línea\s+(\d+)/i)?.[1] || 1);
+    return { line, message };
+  }
 }
