@@ -27,6 +27,16 @@ import { EXPORT_LANGUAGES, transpileProgram } from "./transpiler.mjs";
 import { decodeSharePayload, encodeSharePayload, generateQrMatrix, generateQrSvg } from "./qr.mjs";
 import { EXAMPLE_LEVELS } from "./examples.mjs";
 import { DEFAULT_TEST_SUITES, evaluateTestCases } from "./grader.mjs";
+import { DEFAULT_EXERCISES, EXERCISE_LEVELS } from "./exercises-catalog.mjs";
+import {
+  clearSupabaseConfig,
+  getSupabaseConfig,
+  isSupabaseConfigured,
+  normalizeSupabaseConfig,
+  saveSupabaseConfig
+} from "./supabase-config.mjs";
+import { createSupabaseClient } from "./supabase-client.mjs";
+import { buildAttemptsCsv, createWorkspaceStore, normalizeExerciseInput } from "./workspace-store.mjs";
 
 test("ejecuta variables, operaciones y condicionales", () => {
   const result = runProgram(`Algoritmo prueba
@@ -722,6 +732,233 @@ test("autocorrector evaluates test suites and reports pass/fail accurately", () 
   const failSummary = evaluateTestCases(brokenCode, suiteCases);
   assert.ok(failSummary.scorePercent < 100);
   assert.ok(failSummary.results.some((r) => !r.passed));
+});
+
+function makeMemoryStorage() {
+  const map = new Map();
+  return {
+    getItem(k) {
+      return map.has(k) ? map.get(k) : null;
+    },
+    setItem(k, v) {
+      map.set(k, String(v));
+    },
+    removeItem(k) {
+      map.delete(k);
+    }
+  };
+}
+
+test("default exercise catalog provides 8 syntactically valid starter exercises with test cases", () => {
+  assert.equal(EXERCISE_LEVELS.length, 4);
+  assert.equal(DEFAULT_EXERCISES.length, 8);
+  for (const ex of DEFAULT_EXERCISES) {
+    assert.ok(ex.title && ex.slug && ex.description);
+    assert.ok(Array.isArray(ex.test_cases) && ex.test_cases.length >= 1, `Missing test cases in ${ex.id}`);
+    const syntaxErr = checkSyntax(ex.starter_code);
+    assert.equal(syntaxErr, null, `Syntax error in exercise ${ex.id}: ${syntaxErr?.message}`);
+  }
+  const normalized = normalizeExerciseInput({
+    title: "Nuevo Ejercicio Ñandú",
+    level: "Nivel 1 · Básico",
+    test_cases: [{ name: "C1", input: "5", expected: "10" }]
+  });
+  assert.equal(normalized.slug, "nuevo-ejercicio-nandu");
+  assert.equal(normalized.test_cases.length, 1);
+});
+
+test("workspace local store supports guest exercises, student library & attempts, teacher inspection, and CSV export", async () => {
+  const storage = makeMemoryStorage();
+  const store = createWorkspaceStore({ config: {}, storage });
+  assert.equal(store.mode, "local");
+  assert.equal(store.isCloud, false);
+
+  // Guest lists published exercises without login
+  const guestEx = await store.listExercises();
+  assert.equal(guestEx.items.length, 8);
+  await assert.rejects(() => store.listMyWorks(), /iniciar sesión/i);
+
+  // Student signs up, saves/updates/deletes works, records attempts
+  const stu = await store.signUp({
+    email: "ana@liceo.edu.uy",
+    password: "secreto123",
+    displayName: "Ana Pérez",
+    groupName: "3° BD"
+  });
+  assert.equal(stu.profile.role, "student");
+
+  const w1 = await store.saveWork({ title: "tarea1.psc", code: "Algoritmo T1\nFinAlgoritmo" });
+  const w1Updated = await store.saveWork({ id: w1.id, title: "tarea1_v2.psc", code: "Algoritmo T1\n  Escribir 1\nFinAlgoritmo" });
+  assert.equal(w1Updated.id, w1.id);
+  assert.equal((await store.listMyWorks()).length, 1);
+
+  await store.recordAttempt({
+    exerciseId: "ex-saludo",
+    exerciseTitle: "Saludo personalizado",
+    workTitle: "saludo.psc",
+    code: 'Algoritmo S\n  Escribir "Hola Ana"\nFinAlgoritmo',
+    kind: "submission",
+    status: "passed",
+    passedCases: 2,
+    totalCases: 2,
+    scorePercent: 100
+  });
+  assert.equal((await store.listMyAttempts()).length, 1);
+  await assert.rejects(() => store.listAllAttempts(), /docente/i);
+
+  await store.signOut();
+  assert.equal(await store.restoreSession(), null);
+
+  // Teacher signs up in local mode, views student attempts & works, exports CSV, creates exercise
+  const teacher = await store.signUp({
+    email: "profe@utu.edu.uy",
+    password: "docente123",
+    displayName: "Profe García",
+    role: "teacher"
+  });
+  assert.equal(teacher.profile.role, "teacher");
+
+  const allAttempts = await store.listAllAttempts({ exerciseId: "ex-saludo" });
+  assert.equal(allAttempts.length, 1);
+  assert.equal(allAttempts[0].student_name, "Ana Pérez");
+  assert.equal(allAttempts[0].student_group, "3° BD");
+
+  const allWorks = await store.listAllWorks();
+  assert.equal(allWorks.length, 1);
+  assert.equal(allWorks[0].title, "tarea1_v2.psc");
+
+  const createdEx = await store.saveExercise({
+    title: 'Ejercicio "Comillas, Extra"',
+    level: "Nivel 1 · Básico",
+    description: "Suma dos enteros",
+    starter_code: "Algoritmo Suma\nFinAlgoritmo",
+    test_cases: [{ name: "C1", input: "2\n3", expected: "5" }]
+  });
+  assert.ok(createdEx.id);
+  assert.equal((await store.listExercises()).items.length, 9);
+
+  const csv = buildAttemptsCsv(allAttempts);
+  assert.ok(csv.startsWith("\uFEFFFecha,Estudiante,Correo"));
+  assert.match(csv, /Ana Pérez,ana@liceo\.edu\.uy,3° BD,Saludo personalizado/);
+});
+
+test("supabase client and cloud store handle auth, refresh on 401, PostgREST queries, and config persistence", async () => {
+  const storage = makeMemoryStorage();
+  assert.equal(isSupabaseConfigured({ url: "http://insecure.example.com", anonKey: "k" }), false);
+  const cfg = saveSupabaseConfig({ url: "https://demo.supabase.co/", anonKey: "anon-key-123" }, storage);
+  assert.equal(cfg.url, "https://demo.supabase.co");
+  assert.equal(getSupabaseConfig(storage).anonKey, "anon-key-123");
+
+  const requests = [];
+  let tokenVersion = 1;
+  const mockFetch = async (url, init = {}) => {
+    const parsed = new URL(url);
+    requests.push({
+      path: `${parsed.pathname}${parsed.search}`,
+      method: init.method || "GET",
+      headers: init.headers || {},
+      body: init.body ? JSON.parse(init.body) : null
+    });
+
+    if (parsed.pathname === "/auth/v1/signup") {
+      return new Response(
+        JSON.stringify({
+          access_token: "tok-v1",
+          refresh_token: "ref-v1",
+          expires_in: 3600,
+          user: { id: "u-1", email: "docente@utu.edu.uy", user_metadata: { display_name: "Profe" } }
+        }),
+        { status: 200 }
+      );
+    }
+    if (parsed.pathname === "/auth/v1/token" && parsed.searchParams.get("grant_type") === "refresh_token") {
+      tokenVersion = 2;
+      return new Response(
+        JSON.stringify({
+          access_token: "tok-v2",
+          refresh_token: "ref-v2",
+          expires_in: 3600,
+          user: { id: "u-1", email: "docente@utu.edu.uy" }
+        }),
+        { status: 200 }
+      );
+    }
+    if (parsed.pathname === "/auth/v1/logout") {
+      return new Response(null, { status: 204 });
+    }
+    if (parsed.pathname === "/rest/v1/profiles") {
+      return new Response(
+        JSON.stringify([{ id: "u-1", email: "docente@utu.edu.uy", display_name: "Profe", group_name: "3°", role: "teacher" }]),
+        { status: 200 }
+      );
+    }
+    if (parsed.pathname === "/rest/v1/works" && (init.method || "GET") === "GET") {
+      if (tokenVersion === 1 && init.headers?.Authorization === "Bearer tok-v1") {
+        return new Response(JSON.stringify({ message: "JWT expired" }), { status: 401 });
+      }
+      return new Response(
+        JSON.stringify([{ id: "w-1", user_id: "u-1", title: "cloud.psc", code: "Algoritmo C\nFinAlgoritmo", profile_name: "Flexible" }]),
+        { status: 200 }
+      );
+    }
+    if (parsed.pathname === "/rest/v1/attempts" && (init.method || "GET") === "GET") {
+      return new Response(
+        JSON.stringify([
+          {
+            id: "att-1",
+            user_id: "u-stu",
+            exercise_id: "ex-1",
+            exercise_title: "Par o impar",
+            work_title: "par.psc",
+            code: "Algoritmo P\nFinAlgoritmo",
+            kind: "submission",
+            status: "passed",
+            passed_cases: 3,
+            total_cases: 3,
+            score_percent: 100,
+            profiles: { display_name: "Lucas", email: "lucas@liceo.edu.uy", group_name: "2°" }
+          }
+        ]),
+        { status: 200 }
+      );
+    }
+    if (parsed.pathname === "/rest/v1/exercises") {
+      return new Response(JSON.stringify([]), { status: 200 });
+    }
+    return new Response(JSON.stringify({ message: "Not mocked" }), { status: 404 });
+  };
+
+  const client = createSupabaseClient({ url: cfg.url, anonKey: cfg.anonKey, fetchImpl: mockFetch, storage });
+  assert.ok(client);
+
+  const cloudStore = createWorkspaceStore({ config: cfg, fetchImpl: mockFetch, storage });
+  assert.equal(cloudStore.mode, "supabase");
+  assert.equal(cloudStore.isCloud, true);
+
+  const authRes = await cloudStore.signUp({
+    email: "docente@utu.edu.uy",
+    password: "password123",
+    displayName: "Profe",
+    groupName: "3°"
+  });
+  assert.equal(authRes.profile.role, "teacher");
+
+  // First GET /rest/v1/works returns 401 -> automatically refreshes token -> succeeds on retry
+  const works = await cloudStore.listMyWorks();
+  assert.equal(works.length, 1);
+  assert.equal(works[0].title, "cloud.psc");
+  assert.ok(requests.some((r) => r.path.includes("grant_type=refresh_token")));
+
+  // Teacher joined attempts normalize nested profiles object
+  const teacherAttempts = await cloudStore.listAllAttempts({ exerciseId: "ex-1" });
+  assert.equal(teacherAttempts.length, 1);
+  assert.equal(teacherAttempts[0].student_name, "Lucas");
+  assert.equal(teacherAttempts[0].student_email, "lucas@liceo.edu.uy");
+  assert.equal(teacherAttempts[0].score_percent, 100);
+
+  await cloudStore.signOut();
+  clearSupabaseConfig(storage);
+  assert.equal(getSupabaseConfig(storage).url, "");
 });
 
 

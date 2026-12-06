@@ -9,9 +9,9 @@
     <link rel="manifest" href="./manifest.webmanifest">
     <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
     <link rel="apple-touch-icon" href="./assets/icon-192.png">
-    <link rel="preload" as="image" href="./assets/splash.jpg?v=20261206f">
-    <link rel="stylesheet" href="./styles.css?v=20261206f">
-    <script type="module" src="./app.mjs?v=20261206f"></script>
+    <link rel="preload" as="image" href="./assets/splash.jpg?v=20261206g">
+    <link rel="stylesheet" href="./styles.css?v=20261206g">
+    <script type="module" src="./app.mjs?v=20261206g"></script>
   </head>
   <body>
     <div class="application">
@@ -169,6 +169,21 @@
           </div>
         </details>
         <details class="menu">
+          <summary>Aula</summary>
+          <div class="menu-items">
+            <button type="button" id="menu-account"><span>Ingresar / Mi Cuenta...</span></button>
+            <button type="button" id="menu-library"><span>Mi Biblioteca de Trabajos...</span></button>
+            <button type="button" id="menu-exercises"><span>Colección de Ejercicios...</span></button>
+            <button type="button" id="menu-attempts"><span>Historial de Intentos...</span></button>
+            <button type="button" id="menu-save-cloud"><span>Guardar archivo en Mi Biblioteca</span></button>
+            <hr class="menu-separator">
+            <button type="button" id="menu-teacher" hidden><span>Panel Docente (ver entregas)...</span></button>
+            <button type="button" id="menu-cloud-config"><span>Configurar Nube (Supabase)...</span></button>
+            <hr class="menu-separator" id="menu-logout-sep" hidden>
+            <button type="button" id="menu-logout" hidden><span>Cerrar sesión</span></button>
+          </div>
+        </details>
+        <details class="menu">
           <summary>Ayuda</summary>
           <div class="menu-items">
             <a href="#ayuda"><span>Guía rápida</span><kbd>F1</kbd></a>
@@ -249,6 +264,8 @@
 
         <span class="toolbar-spacer"></span>
         <button type="button" class="toolbar-install-btn" id="toolbar-install-pwa" title="Instalar PseudoUY como aplicación sin conexión" hidden>Instalar App</button>
+        <button type="button" class="toolbar-pill" id="toolbar-exercises-btn" title="Abrir Colección de Ejercicios">Ejercicios</button>
+        <button type="button" class="account-pill" id="toolbar-account-btn" title="Iniciar sesión o abrir Mi Biblioteca">Ingresar</button>
         <button type="button" class="profile-pill" id="toolbar-profile-btn" title="Abrir Opciones del Lenguaje" aria-label="Perfil del lenguaje actual">Perfil: Flexible</button>
         <label class="examples-label" for="examples">Ejemplos</label>
         <select id="examples" aria-label="Cargar un ejemplo">
@@ -283,6 +300,19 @@
             <button type="button" id="find-next-btn" title="Buscar siguiente (F3)" aria-label="Buscar siguiente">▼</button>
             <button type="button" id="find-close" title="Cerrar búsqueda (Esc)" aria-label="Cerrar búsqueda">×</button>
           </form>
+          <div class="active-exercise-bar" id="active-exercise-bar" hidden>
+            <div class="active-exercise-main">
+              <span class="active-exercise-level" id="active-exercise-level">Ejercicio</span>
+              <strong class="active-exercise-title" id="active-exercise-title"></strong>
+              <span class="active-exercise-score" id="active-exercise-score" hidden></span>
+              <div class="active-exercise-actions">
+                <button type="button" class="exercise-bar-btn" id="exercise-toggle-desc-btn">Enunciado</button>
+                <button type="button" class="exercise-bar-btn is-primary" id="exercise-submit-btn">Evaluar y guardar intento</button>
+                <button type="button" class="exercise-bar-close" id="exercise-bar-close" title="Cerrar barra de ejercicio" aria-label="Cerrar barra de ejercicio">×</button>
+              </div>
+            </div>
+            <p class="active-exercise-desc" id="active-exercise-desc" hidden></p>
+          </div>
           <div class="editor-wrap">
             <div class="line-numbers" id="line-numbers" aria-hidden="true"></div>
             <div class="code-editor">
@@ -520,9 +550,286 @@
       </div>
     </div>
 
+    <div class="modal-backdrop" id="workspace-modal" hidden role="dialog" aria-modal="true" aria-labelledby="workspace-modal-title">
+      <div class="options-dialog workspace-dialog">
+        <div class="options-header">
+          <div class="workspace-header-left">
+            <span id="workspace-modal-title">Aula y Mi Biblioteca · PseudoUY</span>
+            <span class="workspace-cloud-badge" id="workspace-cloud-badge">Modo local</span>
+          </div>
+          <button type="button" id="close-workspace-modal" aria-label="Cerrar Aula">×</button>
+        </div>
+        <div class="workspace-tabs" role="tablist" aria-label="Secciones de Aula">
+          <button type="button" class="workspace-tab is-active" id="ws-tab-account" data-ws-tab="account" role="tab" aria-selected="true">Cuenta</button>
+          <button type="button" class="workspace-tab" id="ws-tab-library" data-ws-tab="library" role="tab" aria-selected="false">Mi Biblioteca</button>
+          <button type="button" class="workspace-tab" id="ws-tab-exercises" data-ws-tab="exercises" role="tab" aria-selected="false">Ejercicios</button>
+          <button type="button" class="workspace-tab" id="ws-tab-attempts" data-ws-tab="attempts" role="tab" aria-selected="false">Mis Intentos</button>
+          <button type="button" class="workspace-tab" id="ws-tab-teacher" data-ws-tab="teacher" role="tab" aria-selected="false" hidden>Panel Docente</button>
+          <button type="button" class="workspace-tab" id="ws-tab-cloud" data-ws-tab="cloud" role="tab" aria-selected="false">Nube (Supabase)</button>
+        </div>
+        <div class="workspace-feedback" id="workspace-feedback" hidden></div>
+        <div class="options-body workspace-body">
+          <section class="workspace-panel" id="ws-panel-account" data-ws-panel="account">
+            <div id="ws-auth-guest">
+              <div class="ws-mode-switch">
+                <button type="button" class="dialog-btn is-default" id="ws-mode-login">Iniciar sesión</button>
+                <button type="button" class="dialog-btn" id="ws-mode-signup">Crear cuenta</button>
+              </div>
+              <p class="predefined-input-help" id="ws-auth-intro">Puedes usar PseudoUY libremente sin cuenta. Inicia sesión para guardar tu biblioteca de trabajos, enviar ejercicios e historial de intentos.</p>
+              <form class="ws-form" id="ws-auth-form">
+                <label class="ws-field">
+                  <span>Correo electrónico</span>
+                  <input id="ws-auth-email" type="email" autocomplete="email" required placeholder="estudiante@liceo.edu.uy">
+                </label>
+                <label class="ws-field">
+                  <span>Contraseña (mínimo 6 caracteres)</span>
+                  <input id="ws-auth-password" type="password" autocomplete="current-password" minlength="6" required placeholder="••••••">
+                </label>
+                <div class="ws-signup-fields" id="ws-signup-fields" hidden>
+                  <label class="ws-field">
+                    <span>Nombre y apellido</span>
+                    <input id="ws-auth-name" type="text" autocomplete="name" placeholder="Ana Pérez">
+                  </label>
+                  <label class="ws-field">
+                    <span>Grupo / Curso (opcional)</span>
+                    <input id="ws-auth-group" type="text" placeholder="3° BD · Programación">
+                  </label>
+                  <label class="option-row" id="ws-local-teacher-wrap">
+                    <input id="ws-auth-local-teacher" type="checkbox">
+                    <span>Crear como cuenta Docente (solo en modo de prueba local; en Supabase se asigna por SQL)</span>
+                  </label>
+                </div>
+                <div class="ws-form-actions">
+                  <button type="submit" class="dialog-btn is-default" id="ws-auth-submit">Entrar</button>
+                </div>
+              </form>
+            </div>
+
+            <div id="ws-auth-profile" hidden>
+              <div class="ws-profile-banner">
+                <div>
+                  <strong id="ws-profile-heading">Usuario</strong>
+                  <div class="ws-muted" id="ws-profile-email"></div>
+                </div>
+                <span class="ws-role-badge" id="ws-profile-role-badge">Estudiante</span>
+              </div>
+              <form class="ws-form" id="ws-profile-form">
+                <div class="ws-field-grid">
+                  <label class="ws-field">
+                    <span>Nombre visible</span>
+                    <input id="ws-profile-name" type="text" required>
+                  </label>
+                  <label class="ws-field">
+                    <span>Grupo / Curso</span>
+                    <input id="ws-profile-group" type="text" placeholder="Ej. 2° EMT">
+                  </label>
+                </div>
+                <div class="ws-form-actions">
+                  <button type="submit" class="dialog-btn is-default" id="ws-profile-save">Guardar cambios del perfil</button>
+                  <button type="button" class="dialog-btn" id="ws-auth-logout">Cerrar sesión</button>
+                </div>
+              </form>
+              <div class="ws-quick-grid">
+                <button type="button" class="dialog-btn" id="ws-quick-library">Abrir Mi Biblioteca</button>
+                <button type="button" class="dialog-btn" id="ws-quick-exercises">Ir a Colección de Ejercicios</button>
+                <button type="button" class="dialog-btn" id="ws-quick-teacher" hidden>Abrir Panel Docente</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="workspace-panel" id="ws-panel-library" data-ws-panel="library" hidden>
+            <div class="ws-toolbar">
+              <input id="ws-library-search" type="search" placeholder="Buscar en tu biblioteca..." aria-label="Buscar en tu biblioteca">
+              <button type="button" class="dialog-btn is-default" id="ws-library-save-btn">Guardar archivo actual</button>
+            </div>
+            <p class="predefined-input-help" id="ws-library-note"></p>
+            <div class="workspace-list" id="ws-library-list"></div>
+          </section>
+
+          <section class="workspace-panel" id="ws-panel-exercises" data-ws-panel="exercises" hidden>
+            <div class="ws-toolbar">
+              <select id="ws-exercises-level" aria-label="Filtrar ejercicios por nivel">
+                <option value="">Todos los niveles</option>
+              </select>
+              <button type="button" class="dialog-btn" id="ws-exercises-refresh">Actualizar</button>
+              <button type="button" class="dialog-btn is-default" id="ws-exercises-new-btn" hidden>+ Nuevo ejercicio</button>
+            </div>
+            <p class="predefined-input-help" id="ws-exercises-note"></p>
+            <div class="workspace-list" id="ws-exercises-list"></div>
+          </section>
+
+          <section class="workspace-panel" id="ws-panel-attempts" data-ws-panel="attempts" hidden>
+            <div class="ws-toolbar">
+              <select id="ws-attempts-kind" aria-label="Filtrar intentos por tipo">
+                <option value="">Todos los intentos</option>
+                <option value="submission">Entregas de ejercicios</option>
+                <option value="grader">Autocorrector libre</option>
+                <option value="run">Ejecuciones</option>
+              </select>
+              <button type="button" class="dialog-btn" id="ws-attempts-refresh">Actualizar</button>
+            </div>
+            <p class="predefined-input-help" id="ws-attempts-note"></p>
+            <div class="workspace-list" id="ws-attempts-list"></div>
+          </section>
+
+          <section class="workspace-panel" id="ws-panel-teacher" data-ws-panel="teacher" hidden>
+            <div class="ws-toolbar">
+              <button type="button" class="dialog-btn is-default" id="teacher-subtab-attempts">Entregas e Intentos</button>
+              <button type="button" class="dialog-btn" id="teacher-subtab-works">Trabajos</button>
+              <button type="button" class="dialog-btn" id="teacher-subtab-exercises">Gestionar Ejercicios</button>
+              <button type="button" class="dialog-btn" id="teacher-refresh-btn">Actualizar</button>
+            </div>
+            <div class="teacher-stats" id="teacher-stats"></div>
+            <div class="teacher-filters" id="teacher-filters">
+              <select id="teacher-filter-student" aria-label="Filtrar por estudiante">
+                <option value="">Todos los estudiantes</option>
+              </select>
+              <select id="teacher-filter-exercise" aria-label="Filtrar por ejercicio">
+                <option value="">Todos los ejercicios</option>
+              </select>
+              <select id="teacher-filter-status" aria-label="Filtrar por estado">
+                <option value="">Todos los estados</option>
+                <option value="passed">Aprobados (passed)</option>
+                <option value="failed">No aprobados (failed)</option>
+                <option value="completed">Ejecuciones (completed)</option>
+                <option value="error">Con error (error)</option>
+              </select>
+              <button type="button" class="dialog-btn" id="teacher-export-csv">Exportar CSV</button>
+              <button type="button" class="dialog-btn is-default" id="teacher-new-exercise" hidden>+ Nuevo ejercicio</button>
+            </div>
+            <div class="workspace-list" id="teacher-list"></div>
+          </section>
+
+          <section class="workspace-panel" id="ws-panel-cloud" data-ws-panel="cloud" hidden>
+            <div class="cloud-banner" id="ws-cloud-status"></div>
+            <form class="ws-form" id="ws-cloud-form">
+              <label class="ws-field">
+                <span>Supabase Project URL</span>
+                <input id="ws-cloud-url" type="url" placeholder="https://tuproyecto.supabase.co">
+              </label>
+              <label class="ws-field">
+                <span>Supabase Anon Key (pública / publishable)</span>
+                <input id="ws-cloud-key" type="text" placeholder="eyJhbGciOi...">
+              </label>
+              <div class="ws-form-actions">
+                <button type="submit" class="dialog-btn is-default" id="ws-cloud-save-btn">Probar y guardar conexión</button>
+                <button type="button" class="dialog-btn" id="ws-cloud-clear-btn">Volver a modo local</button>
+              </div>
+            </form>
+            <div class="ws-help-box">
+              <strong>Cómo activar tu nube gratuita en Supabase:</strong>
+              <ol>
+                <li>Crea un proyecto gratis en Supabase y ejecuta <code>supabase/schema.sql</code> en el <em>SQL Editor</em>.</li>
+                <li>Opcional: en <em>Authentication → Email</em> desactiva <em>Confirm email</em> para registro inmediato en clase.</li>
+                <li>Registra tu usuario en PseudoUY y asígnate rol docente en SQL: <code>update public.profiles set role = 'teacher' where email = 'tu@correo';</code></li>
+                <li>Pega aquí tu <em>Project URL</em> y <em>Anon Key</em> (o fíjalas en <code>web/supabase-config.mjs</code>).</li>
+              </ol>
+            </div>
+          </section>
+        </div>
+        <div class="options-footer">
+          <div class="options-footer-group"></div>
+          <div class="options-footer-group">
+            <button type="button" class="dialog-btn" id="done-workspace-modal"><span>Cerrar</span></button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-backdrop" id="attempt-inspect-modal" hidden role="dialog" aria-modal="true" aria-labelledby="attempt-inspect-title">
+      <div class="options-dialog grader-dialog">
+        <div class="options-header">
+          <span id="attempt-inspect-title">Detalle de entrega / intento</span>
+          <button type="button" id="close-attempt-inspect" aria-label="Cerrar detalle">×</button>
+        </div>
+        <div class="options-body workspace-body">
+          <div class="attempt-inspect-meta" id="attempt-inspect-meta"></div>
+          <pre class="attempt-code-pre" id="attempt-inspect-code"></pre>
+          <div class="attempt-inspect-extra" id="attempt-inspect-extra"></div>
+        </div>
+        <div class="options-footer">
+          <div class="options-footer-group">
+            <button type="button" class="dialog-btn" id="cancel-attempt-inspect"><span>Cerrar</span></button>
+          </div>
+          <div class="options-footer-group">
+            <button type="button" class="dialog-btn is-default" id="load-attempt-into-editor"><span>Cargar en mi editor</span></button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-backdrop" id="exercise-editor-modal" hidden role="dialog" aria-modal="true" aria-labelledby="exercise-editor-title">
+      <div class="options-dialog grader-dialog">
+        <div class="options-header">
+          <span id="exercise-editor-title">Editar ejercicio</span>
+          <button type="button" id="close-exercise-editor" aria-label="Cerrar editor de ejercicio">×</button>
+        </div>
+        <div class="options-body workspace-body">
+          <form class="ws-form ws-exercise-form" id="exercise-editor-form">
+            <input type="hidden" id="ex-ed-id">
+            <div class="ws-field-grid">
+              <label class="ws-field">
+                <span>Título</span>
+                <input id="ex-ed-title" type="text" required placeholder="Ej. Promedio ponderado">
+              </label>
+              <label class="ws-field">
+                <span>Nivel</span>
+                <select id="ex-ed-level">
+                  <option value="Nivel 1 · Básico">Nivel 1 · Básico</option>
+                  <option value="Nivel 2 · Condicionales">Nivel 2 · Condicionales</option>
+                  <option value="Nivel 3 · Ciclos">Nivel 3 · Ciclos</option>
+                  <option value="Nivel 4 · Arreglos y Subprocesos">Nivel 4 · Arreglos y Subprocesos</option>
+                </select>
+              </label>
+            </div>
+            <div class="ws-field-grid">
+              <label class="ws-field">
+                <span>Perfil sugerido</span>
+                <select id="ex-ed-profile">
+                  <option value="Flexible">Flexible</option>
+                  <option value="Secundaria / UTU">Secundaria / UTU</option>
+                  <option value="Facultad">Facultad</option>
+                  <option value="Estricto">Estricto</option>
+                </select>
+              </label>
+              <label class="ws-field">
+                <span>Orden en la lista</span>
+                <input id="ex-ed-order" type="number" min="1" max="9999" value="100">
+              </label>
+            </div>
+            <div class="ws-inline-checks">
+              <label class="option-row"><input id="ex-ed-published" type="checkbox" checked><span>Publicado (visible para estudiantes y visitantes)</span></label>
+              <label class="option-row"><input id="ex-ed-ignore-case" type="checkbox"><span>Ignorar mayúsculas/minúsculas al corregir</span></label>
+            </div>
+            <label class="ws-field">
+              <span>Enunciado / Consigna</span>
+              <textarea id="ex-ed-description" rows="2" placeholder="Describe qué entradas lee y qué salida exacta debe imprimir..."></textarea>
+            </label>
+            <label class="ws-field">
+              <span class="ws-label-with-btn">Código inicial (plantilla) <button type="button" class="dialog-btn" id="ex-ed-use-current">Tomar del editor</button></span>
+              <textarea id="ex-ed-starter" class="predefined-input-textarea" rows="5" spellcheck="false"></textarea>
+            </label>
+            <div class="ws-cases-header">
+              <strong>Casos de prueba del autocorrector</strong>
+              <button type="button" class="dialog-btn" id="ex-ed-add-case">+ Agregar caso</button>
+            </div>
+            <div class="grader-cases-list" id="ex-ed-cases-list"></div>
+          </form>
+        </div>
+        <div class="options-footer">
+          <div class="options-footer-group">
+            <button type="button" class="dialog-btn" id="cancel-exercise-editor"><span>Cancelar</span></button>
+          </div>
+          <div class="options-footer-group">
+            <button type="button" class="dialog-btn is-default" id="save-exercise-btn"><span>Guardar ejercicio</span></button>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <div class="splash-backdrop" id="splash-screen" role="dialog" aria-modal="true" aria-label="Bienvenida a PseudoUY">
       <div class="splash-card">
-        <img class="splash-image" src="./assets/splash.jpg?v=20261206f" alt="PseudoUY — Aprender a Programar... ¡es más fácil!" width="1024" height="682">
+        <img class="splash-image" src="./assets/splash.jpg?v=20261206g" alt="PseudoUY — Aprender a Programar... ¡es más fácil!" width="1024" height="682">
         <div class="splash-progress" aria-hidden="true"><div class="splash-progress-bar" id="splash-progress-bar"></div></div>
         <div class="splash-footer">
           <span id="splash-status">Iniciando PseudoUY...</span>

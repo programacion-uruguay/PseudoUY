@@ -1,4 +1,4 @@
-const CACHE_NAME = "pseudouy-cache-v20261206f";
+const CACHE_NAME = "pseudouy-cache-v20261206g";
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -11,6 +11,10 @@ const CORE_ASSETS = [
   "./qr.mjs",
   "./examples.mjs",
   "./grader.mjs",
+  "./supabase-config.mjs",
+  "./supabase-client.mjs",
+  "./exercises-catalog.mjs",
+  "./workspace-store.mjs",
   "./manifest.webmanifest",
   "./assets/splash.jpg",
   "./assets/favicon.svg",

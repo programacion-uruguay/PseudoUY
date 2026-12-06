@@ -1,11 +1,11 @@
-import { createProgramStepper, checkSyntax, parseProgram } from "./interpreter.mjs?v=20261206f";
+import { createProgramStepper, checkSyntax, parseProgram } from "./interpreter.mjs?v=20261206g";
 import {
   autoIndentCode,
   buildFlowchartSvg,
   toggleBlockComment,
   computeAutoCloseEdit,
   getAutocompleteSuggestions
-} from "./editor-tools.mjs?v=20261206f";
+} from "./editor-tools.mjs?v=20261206g";
 import {
   LANGUAGE_OPTION_DEFINITIONS,
   DEFAULT_LANGUAGE_OPTIONS,
@@ -15,11 +15,18 @@ import {
   INSTITUTIONAL_PROFILES,
   normalizeLanguageOptions,
   detectProfileName
-} from "./language-options.mjs?v=20261206f";
-import { EXPORT_LANGUAGES, transpileProgram } from "./transpiler.mjs?v=20261206f";
-import { encodeSharePayload, decodeSharePayload, generateQrSvg } from "./qr.mjs?v=20261206f";
-import { EXAMPLE_LEVELS, EXAMPLES_BY_ID } from "./examples.mjs?v=20261206f";
-import { evaluateTestCases, DEFAULT_TEST_SUITES } from "./grader.mjs?v=20261206f";
+} from "./language-options.mjs?v=20261206g";
+import { EXPORT_LANGUAGES, transpileProgram } from "./transpiler.mjs?v=20261206g";
+import { encodeSharePayload, decodeSharePayload, generateQrSvg } from "./qr.mjs?v=20261206g";
+import { EXAMPLE_LEVELS, EXAMPLES_BY_ID } from "./examples.mjs?v=20261206g";
+import { evaluateTestCases, DEFAULT_TEST_SUITES } from "./grader.mjs?v=20261206g";
+import {
+  getSupabaseConfig,
+  saveSupabaseConfig,
+  clearSupabaseConfig
+} from "./supabase-config.mjs?v=20261206g";
+import { DEFAULT_EXERCISES, EXERCISE_LEVELS } from "./exercises-catalog.mjs?v=20261206g";
+import { createWorkspaceStore, buildAttemptsCsv } from "./workspace-store.mjs?v=20261206g";
 
 const DEFAULT_HINT = "Pseudocódigo en español · se guarda automáticamente en este dispositivo";
 const MAX_HISTORY = 200;
@@ -77,6 +84,99 @@ const menuProfileFacultad = document.querySelector("#menu-profile-facultad");
 const menuProfileStrict = document.querySelector("#menu-profile-strict");
 const profilePresetSelect = document.querySelector("#profile-preset-select");
 const toolbarProfileBtn = document.querySelector("#toolbar-profile-btn");
+const toolbarExercisesBtn = document.querySelector("#toolbar-exercises-btn");
+const toolbarAccountBtn = document.querySelector("#toolbar-account-btn");
+const menuAccount = document.querySelector("#menu-account");
+const menuLibrary = document.querySelector("#menu-library");
+const menuExercises = document.querySelector("#menu-exercises");
+const menuAttempts = document.querySelector("#menu-attempts");
+const menuSaveCloud = document.querySelector("#menu-save-cloud");
+const menuTeacher = document.querySelector("#menu-teacher");
+const menuCloudConfig = document.querySelector("#menu-cloud-config");
+const menuLogoutSep = document.querySelector("#menu-logout-sep");
+const menuLogout = document.querySelector("#menu-logout");
+const activeExerciseBar = document.querySelector("#active-exercise-bar");
+const activeExerciseLevel = document.querySelector("#active-exercise-level");
+const activeExerciseTitle = document.querySelector("#active-exercise-title");
+const activeExerciseScore = document.querySelector("#active-exercise-score");
+const activeExerciseDesc = document.querySelector("#active-exercise-desc");
+const exerciseToggleDescBtn = document.querySelector("#exercise-toggle-desc-btn");
+const exerciseSubmitBtn = document.querySelector("#exercise-submit-btn");
+const exerciseBarClose = document.querySelector("#exercise-bar-close");
+const workspaceModal = document.querySelector("#workspace-modal");
+const workspaceCloudBadge = document.querySelector("#workspace-cloud-badge");
+const workspaceFeedback = document.querySelector("#workspace-feedback");
+const workspaceTabs = Array.from(document.querySelectorAll("[data-ws-tab]"));
+const workspacePanels = Array.from(document.querySelectorAll("[data-ws-panel]"));
+const wsTabTeacher = document.querySelector("#ws-tab-teacher");
+const wsAuthGuest = document.querySelector("#ws-auth-guest");
+const wsAuthProfile = document.querySelector("#ws-auth-profile");
+const wsModeLoginBtn = document.querySelector("#ws-mode-login");
+const wsModeSignupBtn = document.querySelector("#ws-mode-signup");
+const wsAuthForm = document.querySelector("#ws-auth-form");
+const wsAuthEmail = document.querySelector("#ws-auth-email");
+const wsAuthPassword = document.querySelector("#ws-auth-password");
+const wsSignupFields = document.querySelector("#ws-signup-fields");
+const wsAuthName = document.querySelector("#ws-auth-name");
+const wsAuthGroup = document.querySelector("#ws-auth-group");
+const wsLocalTeacherWrap = document.querySelector("#ws-local-teacher-wrap");
+const wsAuthLocalTeacher = document.querySelector("#ws-auth-local-teacher");
+const wsAuthSubmitBtn = document.querySelector("#ws-auth-submit");
+const wsProfileHeading = document.querySelector("#ws-profile-heading");
+const wsProfileEmail = document.querySelector("#ws-profile-email");
+const wsProfileRoleBadge = document.querySelector("#ws-profile-role-badge");
+const wsProfileForm = document.querySelector("#ws-profile-form");
+const wsProfileName = document.querySelector("#ws-profile-name");
+const wsProfileGroup = document.querySelector("#ws-profile-group");
+const wsAuthLogoutBtn = document.querySelector("#ws-auth-logout");
+const wsQuickTeacherBtn = document.querySelector("#ws-quick-teacher");
+const wsLibrarySearch = document.querySelector("#ws-library-search");
+const wsLibrarySaveBtn = document.querySelector("#ws-library-save-btn");
+const wsLibraryNote = document.querySelector("#ws-library-note");
+const wsLibraryList = document.querySelector("#ws-library-list");
+const wsExercisesLevel = document.querySelector("#ws-exercises-level");
+const wsExercisesRefreshBtn = document.querySelector("#ws-exercises-refresh");
+const wsExercisesNewBtn = document.querySelector("#ws-exercises-new-btn");
+const wsExercisesNote = document.querySelector("#ws-exercises-note");
+const wsExercisesList = document.querySelector("#ws-exercises-list");
+const wsAttemptsKind = document.querySelector("#ws-attempts-kind");
+const wsAttemptsRefreshBtn = document.querySelector("#ws-attempts-refresh");
+const wsAttemptsNote = document.querySelector("#ws-attempts-note");
+const wsAttemptsList = document.querySelector("#ws-attempts-list");
+const teacherSubtabAttempts = document.querySelector("#teacher-subtab-attempts");
+const teacherSubtabWorks = document.querySelector("#teacher-subtab-works");
+const teacherSubtabExercises = document.querySelector("#teacher-subtab-exercises");
+const teacherRefreshBtn = document.querySelector("#teacher-refresh-btn");
+const teacherStats = document.querySelector("#teacher-stats");
+const teacherFilterStudent = document.querySelector("#teacher-filter-student");
+const teacherFilterExercise = document.querySelector("#teacher-filter-exercise");
+const teacherFilterStatus = document.querySelector("#teacher-filter-status");
+const teacherExportCsvBtn = document.querySelector("#teacher-export-csv");
+const teacherNewExerciseBtn = document.querySelector("#teacher-new-exercise");
+const teacherList = document.querySelector("#teacher-list");
+const wsCloudStatus = document.querySelector("#ws-cloud-status");
+const wsCloudForm = document.querySelector("#ws-cloud-form");
+const wsCloudUrl = document.querySelector("#ws-cloud-url");
+const wsCloudKey = document.querySelector("#ws-cloud-key");
+const wsCloudClearBtn = document.querySelector("#ws-cloud-clear-btn");
+const attemptInspectModal = document.querySelector("#attempt-inspect-modal");
+const attemptInspectTitle = document.querySelector("#attempt-inspect-title");
+const attemptInspectMeta = document.querySelector("#attempt-inspect-meta");
+const attemptInspectCode = document.querySelector("#attempt-inspect-code");
+const attemptInspectExtra = document.querySelector("#attempt-inspect-extra");
+const loadAttemptIntoEditorBtn = document.querySelector("#load-attempt-into-editor");
+const exerciseEditorModal = document.querySelector("#exercise-editor-modal");
+const exerciseEditorTitle = document.querySelector("#exercise-editor-title");
+const exEdId = document.querySelector("#ex-ed-id");
+const exEdTitle = document.querySelector("#ex-ed-title");
+const exEdLevel = document.querySelector("#ex-ed-level");
+const exEdProfile = document.querySelector("#ex-ed-profile");
+const exEdOrder = document.querySelector("#ex-ed-order");
+const exEdPublished = document.querySelector("#ex-ed-published");
+const exEdIgnoreCase = document.querySelector("#ex-ed-ignore-case");
+const exEdDescription = document.querySelector("#ex-ed-description");
+const exEdStarter = document.querySelector("#ex-ed-starter");
+const exEdCasesList = document.querySelector("#ex-ed-cases-list");
 const toolbarInstallPwa = document.querySelector("#toolbar-install-pwa");
 const menuInstallPwa = document.querySelector("#menu-install-pwa");
 const installPwaSeparator = document.querySelector("#install-pwa-separator");
@@ -167,6 +267,22 @@ let acIndex = 0;
 let lastShareSvg = "";
 let graderCases = loadGraderCases();
 let deferredInstallPrompt = null;
+let workspaceStore = createWorkspaceStore({ config: getSupabaseConfig() });
+let currentWorkspaceSession = null;
+let activeWorkspaceTab = "account";
+let authFormMode = "login";
+let myWorksCache = [];
+let exercisesCatalogCache = DEFAULT_EXERCISES.slice();
+let exercisesFromFallback = false;
+let myAttemptsCache = [];
+let teacherSubtab = "attempts";
+let teacherAttemptsCache = [];
+let teacherWorksCache = [];
+let teacherStudentsCache = [];
+let inspectedAttemptPayload = null;
+let editingExerciseCases = [];
+let lastRecordedAttemptSig = "";
+let lastRecordedAttemptAt = 0;
 
 function loadGraderCases() {
   try {
@@ -187,7 +303,7 @@ function loadGraderCases() {
   return DEFAULT_TEST_SUITES.condicional.cases.map((tc) => ({ ...tc }));
 }
 
-function createTabObject(name = "sin_titulo.psc", content = getEmptyProgramTemplate(), breakpoints = []) {
+function createTabObject(name = "sin_titulo.psc", content = getEmptyProgramTemplate(), breakpoints = [], meta = {}) {
   return {
     id: `tab-${++tabCounter}`,
     name: String(name || "sin_titulo.psc"),
@@ -195,7 +311,9 @@ function createTabObject(name = "sin_titulo.psc", content = getEmptyProgramTempl
     undoStack: [],
     redoStack: [],
     currentSnapshot: null,
-    breakpoints: new Set((breakpoints || []).filter((n) => Number.isInteger(n) && n > 0))
+    breakpoints: new Set((breakpoints || []).filter((n) => Number.isInteger(n) && n > 0)),
+    cloudWorkId: meta?.cloudWorkId ? String(meta.cloudWorkId) : null,
+    exerciseId: meta?.exerciseId ? String(meta.exerciseId) : null
   };
 }
 
@@ -274,6 +392,7 @@ function applyTabToEditor(tab) {
   renderTabStrip();
   updateLineNumbers(true);
   syncUndoRedoButtons();
+  syncActiveExerciseBar();
   if (activeLeftDrawer === "variables") renderLeftDrawer();
 }
 
@@ -289,7 +408,7 @@ function switchToTab(tabId) {
   code.focus();
 }
 
-function openNewTab(name = null, initialContent = null, statusMsg = "Nueva pestaña") {
+function openNewTab(name = null, initialContent = null, statusMsg = "Nueva pestaña", meta = {}) {
   syncActiveTabFromEditor();
   discardStepSession();
   closeAutocomplete();
@@ -305,28 +424,34 @@ function openNewTab(name = null, initialContent = null, statusMsg = "Nueva pesta
     }
   }
   const content = initialContent ?? getEmptyProgramTemplate();
-  const nextTab = createTabObject(finalName, content);
+  const nextTab = createTabObject(finalName, content, [], meta);
   tabs.push(nextTab);
   applyTabToEditor(nextTab);
   save();
   setStatus(statusMsg);
   code.focus();
+  return nextTab;
 }
 
-function openContentInTab(name, content, statusMsg = "Archivo cargado") {
+function openContentInTab(name, content, statusMsg = "Archivo cargado", meta = {}) {
   syncActiveTabFromEditor();
   const matching = tabs.find((t) => t.name === name && t.content === content);
   if (matching) {
+    if (meta?.cloudWorkId && !matching.cloudWorkId) matching.cloudWorkId = String(meta.cloudWorkId);
+    if (meta?.exerciseId && !matching.exerciseId) matching.exerciseId = String(meta.exerciseId);
     switchToTab(matching.id);
     recordRecentFile(name, content);
     setStatus(statusMsg);
-    return;
+    return matching;
   }
   const active = getActiveTab();
   const isCleanBlank = active &&
     active.name === "sin_titulo.psc" &&
     active.content.trim() === getEmptyProgramTemplate().trim() &&
-    active.undoStack.length === 0;
+    active.undoStack.length === 0 &&
+    !active.cloudWorkId &&
+    !active.exerciseId;
+  let targetTab;
   if (isCleanBlank) {
     discardStepSession();
     closeAutocomplete();
@@ -336,14 +461,18 @@ function openContentInTab(name, content, statusMsg = "Archivo cargado") {
     active.redoStack = [];
     active.currentSnapshot = null;
     active.breakpoints = new Set();
+    active.cloudWorkId = meta?.cloudWorkId ? String(meta.cloudWorkId) : null;
+    active.exerciseId = meta?.exerciseId ? String(meta.exerciseId) : null;
     applyTabToEditor(active);
     save();
     setStatus(statusMsg);
     code.focus();
+    targetTab = active;
   } else {
-    openNewTab(name, content, statusMsg);
+    targetTab = openNewTab(name, content, statusMsg, meta);
   }
   recordRecentFile(name, content);
+  return targetTab;
 }
 
 function closeTabById(tabId) {
@@ -398,7 +527,8 @@ function loadTabsState() {
         loadedTabs = parsed.tabs.map((entry) => createTabObject(
           entry?.name || "sin_titulo.psc",
           typeof entry?.content === "string" ? entry.content : getEmptyProgramTemplate(),
-          Array.isArray(entry?.breakpoints) ? entry.breakpoints : []
+          Array.isArray(entry?.breakpoints) ? entry.breakpoints : [],
+          { cloudWorkId: entry?.cloudWorkId || null, exerciseId: entry?.exerciseId || null }
         ));
         const activeIdx = parsed.tabs.findIndex((t) => t.id === parsed.activeTabId);
         savedActiveId = loadedTabs[Math.max(0, activeIdx)]?.id || "";
@@ -1450,6 +1580,7 @@ function finishStepSession() {
       stepExplanation.hidden = true;
     }
   }
+  const outputSnapshot = consoleTranscript;
   programStepper = undefined;
   pendingStep = undefined;
   autoEvaluating = false;
@@ -1459,6 +1590,7 @@ function finishStepSession() {
   consoleInputForm.hidden = true;
   setStatus(traceCurrentRun ? "Ejecución paso a paso finalizada" : "Ejecución finalizada correctamente");
   if (activeLeftDrawer === "variables") renderLeftDrawer();
+  recordAutomaticAttempt("run", "completed", { outputPreview: outputSnapshot });
 }
 
 function failStepSession(error) {
@@ -1476,6 +1608,7 @@ function failStepSession(error) {
   }
   currentLine.textContent = line ? `Error · línea ${line}` : "Error";
   if (line && traceCurrentRun && showTrace.checked) markCurrentLine(Number(line));
+  const outputSnapshot = consoleTranscript;
   programStepper = undefined;
   pendingStep = undefined;
   autoEvaluating = false;
@@ -1484,6 +1617,7 @@ function failStepSession(error) {
   setEvaluateLabel("Continuar");
   setStatus(message, true);
   if (activeLeftDrawer === "variables") renderLeftDrawer();
+  recordAutomaticAttempt("run", "error", { outputPreview: outputSnapshot, errorMessage: message });
 }
 
 function requestReadValue(event) {
@@ -1777,6 +1911,7 @@ function saveAndDownload() {
   const activeName = getActiveFileName() || "sin_titulo.psc";
   recordRecentFile(activeName, code.value);
   downloadCode(activeName);
+  syncLinkedCloudWorkInBackground();
   setStatus(`Archivo guardado (${activeName})`);
 }
 
@@ -2380,7 +2515,7 @@ function closeGraderModal() {
   code.focus();
 }
 
-function runGrader() {
+async function runGrader() {
   const evaluation = evaluateTestCases(code.value, graderCases, languageOptions, {
     trimLines: true,
     ignoreCase: Boolean(graderIgnoreCase?.checked)
@@ -2392,6 +2527,30 @@ function runGrader() {
     ? `Resultado: ${evaluation.passedCount} / ${evaluation.totalCount} pruebas aprobadas (${evaluation.scorePercent}%)`
     : "Agrega al menos un caso de prueba para evaluar.";
   setStatus(graderSummary.textContent, !allPass && evaluation.totalCount > 0);
+
+  if (evaluation.totalCount > 0) {
+    const activeEx = getActiveExerciseForTab();
+    if (activeEx && activeExerciseScore) {
+      activeExerciseScore.hidden = false;
+      activeExerciseScore.textContent = allPass
+        ? "Aprobado 100% ✓"
+        : `${evaluation.passedCount}/${evaluation.totalCount} (${evaluation.scorePercent}%)`;
+      activeExerciseScore.className = `active-exercise-score ${allPass ? "is-pass" : "is-fail"}`;
+    }
+    await recordAutomaticAttempt(activeEx ? "submission" : "grader", allPass ? "passed" : "failed", {
+      passedCases: evaluation.passedCount,
+      totalCases: evaluation.totalCount,
+      scorePercent: evaluation.scorePercent,
+      details: evaluation.results.map((r) => ({
+        name: r.name,
+        passed: r.passed,
+        expected: r.expected,
+        actual: r.actual,
+        error: r.error
+      }))
+    });
+  }
+  return evaluation;
 }
 
 function saveDraftProfileToFile() {
@@ -2418,6 +2577,9 @@ function exitSession() {
   closePredefinedInputModal();
   closeShareModal();
   closeGraderModal();
+  closeExerciseEditorModal();
+  closeAttemptInspectModal();
+  closeWorkspaceModal();
   document.querySelector("#ayuda").hidden = true;
   setStatus("Sesión guardada. Puedes cerrar esta pestaña del navegador.");
 }
@@ -2432,7 +2594,9 @@ function save() {
         id: tab.id,
         name: tab.name,
         content: tab.content,
-        breakpoints: Array.from(tab.breakpoints).sort((a, b) => a - b)
+        breakpoints: Array.from(tab.breakpoints).sort((a, b) => a - b),
+        cloudWorkId: tab.cloudWorkId || null,
+        exerciseId: tab.exerciseId || null
       }))
     };
     localStorage.setItem(TABS_STORAGE_KEY, JSON.stringify(serialized));
@@ -2440,6 +2604,1154 @@ function save() {
   } catch {
     saveStatus.textContent = "No se pudo guardar en este dispositivo";
   }
+}
+
+function formatShortDateTime(iso) {
+  if (!iso) return "";
+  try {
+    return new Date(iso).toLocaleString("es-UY", { dateStyle: "short", timeStyle: "short" });
+  } catch {
+    return String(iso);
+  }
+}
+
+function showWorkspaceFeedback(message, tone = "info") {
+  if (!workspaceFeedback) return;
+  if (!message) {
+    workspaceFeedback.hidden = true;
+    workspaceFeedback.textContent = "";
+    workspaceFeedback.className = "workspace-feedback";
+    return;
+  }
+  workspaceFeedback.hidden = false;
+  workspaceFeedback.textContent = message;
+  workspaceFeedback.className = `workspace-feedback${tone === "error" ? " is-error" : tone === "ok" ? " is-ok" : ""}`;
+}
+
+function getActiveExerciseForTab() {
+  const tab = getActiveTab();
+  if (!tab?.exerciseId) return null;
+  return exercisesCatalogCache.find((ex) => ex.id === tab.exerciseId) || null;
+}
+
+function getBestAttemptScoreForExercise(exerciseId) {
+  let best = null;
+  for (const att of myAttemptsCache) {
+    if (att.exercise_id !== exerciseId) continue;
+    if (att.kind !== "submission" && att.kind !== "grader") continue;
+    if (!best || att.score_percent > best.score_percent) {
+      best = att;
+    }
+  }
+  return best;
+}
+
+function syncActiveExerciseBar() {
+  if (!activeExerciseBar) return;
+  const ex = getActiveExerciseForTab();
+  if (!ex) {
+    activeExerciseBar.hidden = true;
+    if (activeExerciseDesc) activeExerciseDesc.hidden = true;
+    return;
+  }
+  activeExerciseBar.hidden = false;
+  if (activeExerciseLevel) activeExerciseLevel.textContent = ex.level;
+  if (activeExerciseTitle) activeExerciseTitle.textContent = ex.title;
+  if (activeExerciseDesc) activeExerciseDesc.textContent = ex.description || "Sin descripción adicional.";
+  if (activeExerciseScore) {
+    const best = getBestAttemptScoreForExercise(ex.id);
+    if (best) {
+      activeExerciseScore.hidden = false;
+      activeExerciseScore.textContent = best.score_percent === 100 ? "Aprobado 100% ✓" : `Mejor: ${best.score_percent}%`;
+      activeExerciseScore.className = `active-exercise-score ${best.score_percent === 100 ? "is-pass" : "is-fail"}`;
+    } else {
+      activeExerciseScore.hidden = true;
+    }
+  }
+}
+
+function updateAccountUi() {
+  const profile = currentWorkspaceSession?.profile || null;
+  const isTeacher = profile?.role === "teacher";
+  const shortName = profile ? (profile.display_name || profile.email || "Usuario").split(/\s+/)[0] : "";
+
+  if (toolbarAccountBtn) {
+    toolbarAccountBtn.className = `account-pill${profile ? " is-logged" : ""}${isTeacher ? " is-teacher" : ""}`;
+    toolbarAccountBtn.textContent = profile
+      ? (isTeacher ? `Docente: ${shortName}` : shortName)
+      : "Ingresar";
+    toolbarAccountBtn.title = profile
+      ? `Conectado como ${profile.display_name} (${workspaceStore.isCloud ? "Supabase" : "Modo local"})`
+      : "Iniciar sesión o crear cuenta para guardar trabajos e intentos";
+  }
+
+  if (workspaceCloudBadge) {
+    workspaceCloudBadge.textContent = workspaceStore.isCloud ? "Nube Supabase" : "Modo local";
+    workspaceCloudBadge.classList.toggle("is-cloud", workspaceStore.isCloud);
+  }
+
+  wsTabTeacher?.toggleAttribute("hidden", !isTeacher);
+  menuTeacher?.toggleAttribute("hidden", !isTeacher);
+  wsQuickTeacherBtn?.toggleAttribute("hidden", !isTeacher);
+  menuLogout?.toggleAttribute("hidden", !profile);
+  menuLogoutSep?.toggleAttribute("hidden", !profile);
+  wsExercisesNewBtn?.toggleAttribute("hidden", !isTeacher);
+  if (wsLocalTeacherWrap) {
+    wsLocalTeacherWrap.hidden = workspaceStore.isCloud;
+  }
+
+  if (editorHint) {
+    editorHint.textContent = profile
+      ? `Cuenta activa: ${profile.display_name} (${workspaceStore.isCloud ? "Nube Supabase" : "Guardado local"})`
+      : DEFAULT_HINT;
+  }
+}
+
+async function recordAutomaticAttempt(kind, statusValue, extra = {}) {
+  if (!currentWorkspaceSession?.profile) return null;
+  const tab = getActiveTab();
+  const activeEx = getActiveExerciseForTab();
+  const workTitle = getActiveFileName();
+  const profileName = detectProfileName(languageOptions);
+  const codeText = code.value;
+  const scorePercent = Number(extra.scorePercent || 0);
+  const sig = `${kind}|${statusValue}|${activeEx?.id || ""}|${workTitle}|${scorePercent}|${codeText}`;
+  const now = Date.now();
+  if (sig === lastRecordedAttemptSig && now - lastRecordedAttemptAt < 1500) {
+    return null;
+  }
+  lastRecordedAttemptSig = sig;
+  lastRecordedAttemptAt = now;
+  try {
+    const saved = await workspaceStore.recordAttempt({
+      exerciseId: activeEx?.id || null,
+      exerciseTitle: activeEx?.title || "",
+      workTitle,
+      code: codeText,
+      kind,
+      status: statusValue,
+      passedCases: extra.passedCases || 0,
+      totalCases: extra.totalCases || 0,
+      scorePercent,
+      outputPreview: extra.outputPreview || "",
+      errorMessage: extra.errorMessage || "",
+      profileName,
+      details: extra.details || []
+    });
+    myAttemptsCache = [saved, ...myAttemptsCache.filter((a) => a.id !== saved.id)].slice(0, 120);
+    syncActiveExerciseBar();
+    if (workspaceModal && !workspaceModal.hidden && activeWorkspaceTab === "attempts") {
+      renderAttemptsPanel();
+    }
+    return saved;
+  } catch {
+    return null;
+  }
+}
+
+async function syncLinkedCloudWorkInBackground() {
+  if (!currentWorkspaceSession?.profile) return;
+  const tab = getActiveTab();
+  if (!tab?.cloudWorkId) return;
+  try {
+    const saved = await workspaceStore.saveWork({
+      id: tab.cloudWorkId,
+      title: tab.name || "sin_titulo.psc",
+      code: code.value,
+      profileName: detectProfileName(languageOptions)
+    });
+    const idx = myWorksCache.findIndex((w) => w.id === saved.id);
+    if (idx !== -1) myWorksCache[idx] = saved;
+    else myWorksCache.unshift(saved);
+  } catch {
+    // No interrumpir flujo local al fallar red
+  }
+}
+
+async function saveCurrentTabToLibrary() {
+  if (!currentWorkspaceSession?.profile) {
+    openWorkspaceModal("account");
+    showWorkspaceFeedback("Inicia sesión o crea una cuenta para guardar trabajos en Mi Biblioteca.");
+    return;
+  }
+  syncActiveTabFromEditor();
+  const tab = getActiveTab();
+  try {
+    const saved = await workspaceStore.saveWork({
+      id: tab?.cloudWorkId || null,
+      title: tab?.name || "sin_titulo.psc",
+      code: code.value,
+      profileName: detectProfileName(languageOptions)
+    });
+    if (tab) {
+      tab.cloudWorkId = saved.id;
+      save();
+    }
+    myWorksCache = [saved, ...myWorksCache.filter((w) => w.id !== saved.id)];
+    setStatus(`Trabajo guardado en Mi Biblioteca (${saved.title})`);
+    if (workspaceModal && !workspaceModal.hidden && activeWorkspaceTab === "library") {
+      showWorkspaceFeedback(`Trabajo "${saved.title}" guardado en tu biblioteca.`, "ok");
+      renderLibraryPanel();
+    }
+  } catch (error) {
+    const msg = error instanceof Error ? error.message : String(error);
+    setStatus(msg, true);
+    if (workspaceModal && !workspaceModal.hidden) showWorkspaceFeedback(msg, "error");
+  }
+}
+
+async function refreshExercisesCatalog() {
+  try {
+    const includeUnpublished = currentWorkspaceSession?.profile?.role === "teacher";
+    const result = await workspaceStore.listExercises({ includeUnpublished });
+    if (Array.isArray(result?.items) && result.items.length) {
+      exercisesCatalogCache = result.items;
+    } else if (!workspaceStore.isCloud) {
+      exercisesCatalogCache = DEFAULT_EXERCISES.slice();
+    } else {
+      exercisesCatalogCache = result?.items || [];
+    }
+    exercisesFromFallback = Boolean(result?.fromFallback);
+  } catch {
+    exercisesCatalogCache = DEFAULT_EXERCISES.slice();
+    exercisesFromFallback = true;
+  }
+  syncActiveExerciseBar();
+}
+
+async function refreshMyWorks() {
+  if (!currentWorkspaceSession?.profile) {
+    myWorksCache = [];
+    return;
+  }
+  myWorksCache = await workspaceStore.listMyWorks();
+}
+
+async function refreshMyAttempts() {
+  if (!currentWorkspaceSession?.profile) {
+    myAttemptsCache = [];
+    return;
+  }
+  myAttemptsCache = await workspaceStore.listMyAttempts({ limit: 120 });
+  syncActiveExerciseBar();
+}
+
+async function refreshTeacherData() {
+  if (currentWorkspaceSession?.profile?.role !== "teacher") return;
+  const [students, attempts, works, exercisesRes] = await Promise.all([
+    workspaceStore.listStudents(),
+    workspaceStore.listAllAttempts({ limit: 300 }),
+    workspaceStore.listAllWorks({ limit: 200 }),
+    workspaceStore.listExercises({ includeUnpublished: true })
+  ]);
+  teacherStudentsCache = Array.isArray(students) ? students : [];
+  teacherAttemptsCache = Array.isArray(attempts) ? attempts : [];
+  teacherWorksCache = Array.isArray(works) ? works : [];
+  if (Array.isArray(exercisesRes?.items)) {
+    exercisesCatalogCache = exercisesRes.items;
+  }
+}
+
+function startExerciseInTab(exercise) {
+  if (!exercise) return;
+  const existing = tabs.find((t) => t.exerciseId === exercise.id);
+  if (existing) {
+    switchToTab(existing.id);
+  } else {
+    let initialCode = exercise.starter_code || getEmptyProgramTemplate();
+    let resumedNote = "";
+    if (currentWorkspaceSession?.profile) {
+      const latestForEx = myAttemptsCache.find((a) => a.exercise_id === exercise.id && a.code);
+      if (latestForEx) {
+        initialCode = latestForEx.code;
+        resumedNote = " (último intento restaurado)";
+      }
+    }
+    const fname = `${exercise.slug || exercise.id}.psc`;
+    openContentInTab(fname, initialCode, `Ejercicio cargado: ${exercise.title}${resumedNote}`, {
+      exerciseId: exercise.id
+    });
+  }
+  graderCases = (exercise.test_cases || []).map((tc, i) => ({
+    name: String(tc?.name || `Caso ${i + 1}`),
+    input: String(tc?.input ?? ""),
+    expected: String(tc?.expected ?? "")
+  }));
+  if (graderIgnoreCase) graderIgnoreCase.checked = Boolean(exercise.ignore_case);
+  saveGraderCases();
+  syncActiveExerciseBar();
+  closeWorkspaceModal();
+}
+
+async function evaluateActiveExercise() {
+  const ex = getActiveExerciseForTab();
+  if (!ex) return;
+  graderCases = (ex.test_cases || []).map((tc, i) => ({
+    name: String(tc?.name || `Caso ${i + 1}`),
+    input: String(tc?.input ?? ""),
+    expected: String(tc?.expected ?? "")
+  }));
+  if (graderIgnoreCase) graderIgnoreCase.checked = Boolean(ex.ignore_case);
+  saveGraderCases();
+  openGraderModal();
+  const evaluation = await runGrader();
+  if (!currentWorkspaceSession?.profile && evaluation?.totalCount > 0) {
+    setStatus(`${graderSummary.textContent} · Inicia sesión para guardar tu entrega`);
+  }
+}
+
+function setAuthMode(mode) {
+  authFormMode = mode === "signup" ? "signup" : "login";
+  const isSignup = authFormMode === "signup";
+  wsModeLoginBtn?.classList.toggle("is-default", !isSignup);
+  wsModeSignupBtn?.classList.toggle("is-default", isSignup);
+  if (wsSignupFields) wsSignupFields.hidden = !isSignup;
+  if (wsAuthSubmitBtn) wsAuthSubmitBtn.textContent = isSignup ? "Crear cuenta" : "Entrar";
+  if (wsAuthPassword) {
+    wsAuthPassword.setAttribute("autocomplete", isSignup ? "new-password" : "current-password");
+  }
+}
+
+function renderAccountPanel() {
+  const profile = currentWorkspaceSession?.profile || null;
+  if (wsAuthGuest) wsAuthGuest.hidden = Boolean(profile);
+  if (wsAuthProfile) wsAuthProfile.hidden = !profile;
+  if (!profile) {
+    setAuthMode(authFormMode);
+    return;
+  }
+  if (wsProfileHeading) wsProfileHeading.textContent = profile.display_name || "Usuario";
+  if (wsProfileEmail) wsProfileEmail.textContent = profile.email || "";
+  if (wsProfileRoleBadge) {
+    const isTeacher = profile.role === "teacher";
+    wsProfileRoleBadge.textContent = isTeacher ? "Docente" : "Estudiante";
+    wsProfileRoleBadge.classList.toggle("is-teacher", isTeacher);
+  }
+  if (wsProfileName) wsProfileName.value = profile.display_name || "";
+  if (wsProfileGroup) wsProfileGroup.value = profile.group_name || "";
+}
+
+function renderLibraryPanel() {
+  if (!wsLibraryList) return;
+  wsLibraryList.innerHTML = "";
+  const profile = currentWorkspaceSession?.profile || null;
+  if (!profile) {
+    if (wsLibraryNote) {
+      wsLibraryNote.textContent = "Inicia sesión en la pestaña Cuenta para guardar y consultar tu biblioteca personal de trabajos.";
+    }
+    const empty = document.createElement("div");
+    empty.className = "ws-empty";
+    empty.textContent = "Sesión no iniciada. Tus pestañas locales siguen guardándose en este navegador.";
+    wsLibraryList.appendChild(empty);
+    return;
+  }
+  if (wsLibraryNote) {
+    wsLibraryNote.textContent = `Trabajos guardados en ${workspaceStore.isCloud ? "la nube (Supabase)" : "este dispositivo"} para ${profile.display_name}.`;
+  }
+  const query = String(wsLibrarySearch?.value || "").trim().toLowerCase();
+  const items = myWorksCache.filter((w) => !query || w.title.toLowerCase().includes(query) || w.code.toLowerCase().includes(query));
+  if (!items.length) {
+    const empty = document.createElement("div");
+    empty.className = "ws-empty";
+    empty.textContent = query ? "No hay trabajos que coincidan con la búsqueda." : "Todavía no guardaste trabajos en Mi Biblioteca. Pulsa \"Guardar archivo actual\".";
+    wsLibraryList.appendChild(empty);
+    return;
+  }
+  for (const work of items) {
+    const card = document.createElement("article");
+    card.className = "ws-card";
+
+    const head = document.createElement("div");
+    head.className = "ws-card-head";
+    const title = document.createElement("strong");
+    title.className = "ws-card-title";
+    title.textContent = work.title;
+    const meta = document.createElement("span");
+    meta.className = "ws-card-meta";
+    meta.textContent = `${work.profile_name || "Flexible"} · ${formatShortDateTime(work.updated_at)}`;
+    head.append(title, meta);
+
+    const actions = document.createElement("div");
+    actions.className = "ws-card-actions";
+
+    const openBtn = document.createElement("button");
+    openBtn.type = "button";
+    openBtn.className = "dialog-btn is-default";
+    openBtn.textContent = "Abrir en editor";
+    openBtn.addEventListener("click", () => {
+      openContentInTab(work.title, work.code, `Trabajo cargado: ${work.title}`, { cloudWorkId: work.id });
+      closeWorkspaceModal();
+    });
+
+    const updateBtn = document.createElement("button");
+    updateBtn.type = "button";
+    updateBtn.className = "dialog-btn";
+    updateBtn.textContent = "Actualizar con código actual";
+    updateBtn.addEventListener("click", async () => {
+      try {
+        const updated = await workspaceStore.saveWork({
+          id: work.id,
+          title: work.title,
+          code: code.value,
+          profileName: detectProfileName(languageOptions)
+        });
+        const idx = myWorksCache.findIndex((w) => w.id === updated.id);
+        if (idx !== -1) myWorksCache[idx] = updated;
+        const tab = getActiveTab();
+        if (tab) {
+          tab.cloudWorkId = updated.id;
+          save();
+        }
+        showWorkspaceFeedback(`"${work.title}" actualizado con el código del editor.`, "ok");
+        renderLibraryPanel();
+      } catch (error) {
+        showWorkspaceFeedback(error instanceof Error ? error.message : String(error), "error");
+      }
+    });
+
+    const delBtn = document.createElement("button");
+    delBtn.type = "button";
+    delBtn.className = "grader-case-remove";
+    delBtn.textContent = "Eliminar";
+    delBtn.addEventListener("click", async () => {
+      try {
+        await workspaceStore.deleteWork(work.id);
+        myWorksCache = myWorksCache.filter((w) => w.id !== work.id);
+        tabs.forEach((t) => {
+          if (t.cloudWorkId === work.id) t.cloudWorkId = null;
+        });
+        save();
+        showWorkspaceFeedback(`Trabajo "${work.title}" eliminado.`);
+        renderLibraryPanel();
+      } catch (error) {
+        showWorkspaceFeedback(error instanceof Error ? error.message : String(error), "error");
+      }
+    });
+
+    actions.append(openBtn, updateBtn, delBtn);
+    card.append(head, actions);
+    wsLibraryList.appendChild(card);
+  }
+}
+
+function populateLevelSelectOptions(selectEl) {
+  if (!selectEl) return;
+  const currentVal = selectEl.value;
+  const levels = new Set(EXERCISE_LEVELS);
+  for (const ex of exercisesCatalogCache) {
+    if (ex.level) levels.add(ex.level);
+  }
+  selectEl.innerHTML = '<option value="">Todos los niveles</option>';
+  for (const lvl of levels) {
+    const opt = document.createElement("option");
+    opt.value = lvl;
+    opt.textContent = lvl;
+    selectEl.appendChild(opt);
+  }
+  if (Array.from(selectEl.options).some((o) => o.value === currentVal)) {
+    selectEl.value = currentVal;
+  }
+}
+
+function renderExercisesPanel() {
+  if (!wsExercisesList) return;
+  populateLevelSelectOptions(wsExercisesLevel);
+  wsExercisesList.innerHTML = "";
+  const isLogged = Boolean(currentWorkspaceSession?.profile);
+  if (wsExercisesNote) {
+    if (exercisesFromFallback) {
+      wsExercisesNote.textContent = "Mostrando ejercicios integrados sin conexión. Conéctate a internet para sincronizar ejercicios de Supabase.";
+    } else if (!isLogged) {
+      wsExercisesNote.textContent = "Puedes resolver y autoevaluar cualquier ejercicio sin iniciar sesión. Si ingresas con tu cuenta, tus entregas quedarán guardadas para el docente.";
+    } else {
+      wsExercisesNote.textContent = "Elige un ejercicio, complétalo en el editor y pulsa \"Evaluar y guardar intento\" para registrar tu entrega.";
+    }
+  }
+  const levelFilter = String(wsExercisesLevel?.value || "");
+  const items = exercisesCatalogCache.filter((ex) => !levelFilter || ex.level === levelFilter);
+  if (!items.length) {
+    const empty = document.createElement("div");
+    empty.className = "ws-empty";
+    empty.textContent = "No hay ejercicios disponibles en este nivel.";
+    wsExercisesList.appendChild(empty);
+    return;
+  }
+  for (const ex of items) {
+    const card = document.createElement("article");
+    card.className = "ws-card";
+
+    const head = document.createElement("div");
+    head.className = "ws-card-head";
+
+    const leftTitle = document.createElement("div");
+    const title = document.createElement("strong");
+    title.className = "ws-card-title";
+    title.textContent = ex.title;
+    const meta = document.createElement("div");
+    meta.className = "ws-card-meta";
+    meta.textContent = `${ex.level} · ${(ex.test_cases || []).length} casos · Perfil sugerido: ${ex.profile_name || "Flexible"}`;
+    leftTitle.append(title, meta);
+
+    const badge = document.createElement("span");
+    const best = isLogged ? getBestAttemptScoreForExercise(ex.id) : null;
+    if (!ex.published) {
+      badge.className = "ws-badge";
+      badge.textContent = "Borrador oculto";
+    } else if (best) {
+      badge.className = `ws-badge ${best.score_percent === 100 ? "is-pass" : "is-fail"}`;
+      badge.textContent = best.score_percent === 100 ? "Aprobado 100% ✓" : `Mejor: ${best.score_percent}%`;
+    } else {
+      badge.className = "ws-badge";
+      badge.textContent = isLogged ? "Pendiente" : "Práctica libre";
+    }
+
+    head.append(leftTitle, badge);
+
+    const desc = document.createElement("p");
+    desc.className = "ws-card-desc";
+    desc.textContent = ex.description || "Sin descripción.";
+
+    const actions = document.createElement("div");
+    actions.className = "ws-card-actions";
+    const solveBtn = document.createElement("button");
+    solveBtn.type = "button";
+    solveBtn.className = "dialog-btn is-default";
+    solveBtn.textContent = best ? "Seguir resolviendo" : "Resolver ejercicio";
+    solveBtn.addEventListener("click", () => startExerciseInTab(ex));
+    actions.appendChild(solveBtn);
+
+    if (currentWorkspaceSession?.profile?.role === "teacher") {
+      const editBtn = document.createElement("button");
+      editBtn.type = "button";
+      editBtn.className = "dialog-btn";
+      editBtn.textContent = "Editar";
+      editBtn.addEventListener("click", () => openExerciseEditorModal(ex));
+      actions.appendChild(editBtn);
+    }
+
+    card.append(head, desc, actions);
+    wsExercisesList.appendChild(card);
+  }
+}
+
+function buildAttemptStatusBadge(attempt) {
+  const span = document.createElement("span");
+  if (attempt.kind === "submission" || attempt.kind === "grader") {
+    const pass = attempt.status === "passed";
+    span.className = `ws-badge ${pass ? "is-pass" : "is-fail"}`;
+    const prefix = attempt.kind === "submission" ? "Entrega" : "Autocorrector";
+    span.textContent = `${prefix}: ${attempt.passed_cases}/${attempt.total_cases} (${attempt.score_percent}%)`;
+  } else if (attempt.status === "error") {
+    span.className = "ws-badge is-fail";
+    span.textContent = "Ejecución con error";
+  } else {
+    span.className = "ws-badge is-run";
+    span.textContent = "Ejecución correcta";
+  }
+  return span;
+}
+
+function renderAttemptsPanel() {
+  if (!wsAttemptsList) return;
+  wsAttemptsList.innerHTML = "";
+  const profile = currentWorkspaceSession?.profile || null;
+  if (!profile) {
+    if (wsAttemptsNote) {
+      wsAttemptsNote.textContent = "Inicia sesión para guardar automáticamente tus ejecuciones, evaluaciones y entregas.";
+    }
+    const empty = document.createElement("div");
+    empty.className = "ws-empty";
+    empty.textContent = "Sin sesión activa.";
+    wsAttemptsList.appendChild(empty);
+    return;
+  }
+  if (wsAttemptsNote) {
+    wsAttemptsNote.textContent = "Cada ejecución y evaluación queda registrada para que puedas restaurar versiones anteriores o que tu docente revise tu progreso.";
+  }
+  const kindFilter = String(wsAttemptsKind?.value || "");
+  const items = myAttemptsCache.filter((a) => !kindFilter || a.kind === kindFilter);
+  if (!items.length) {
+    const empty = document.createElement("div");
+    empty.className = "ws-empty";
+    empty.textContent = "Todavía no hay intentos registrados en esta categoría.";
+    wsAttemptsList.appendChild(empty);
+    return;
+  }
+  for (const att of items) {
+    const card = document.createElement("article");
+    card.className = "ws-card";
+    const head = document.createElement("div");
+    head.className = "ws-card-head";
+
+    const info = document.createElement("div");
+    const title = document.createElement("strong");
+    title.className = "ws-card-title";
+    title.textContent = att.exercise_title ? `${att.exercise_title} (${att.work_title})` : att.work_title;
+    const meta = document.createElement("div");
+    meta.className = "ws-card-meta";
+    meta.textContent = `${formatShortDateTime(att.created_at)} · Perfil ${att.profile_name || "Flexible"}`;
+    info.append(title, meta);
+
+    head.append(info, buildAttemptStatusBadge(att));
+    card.appendChild(head);
+
+    if (att.error_message || att.output_preview) {
+      const preview = document.createElement("p");
+      preview.className = "ws-card-desc";
+      preview.textContent = att.error_message
+        ? `Error: ${att.error_message}`
+        : `Salida: ${att.output_preview.replace(/\s+/g, " ").slice(0, 140)}`;
+      card.appendChild(preview);
+    }
+
+    const actions = document.createElement("div");
+    actions.className = "ws-card-actions";
+    const viewBtn = document.createElement("button");
+    viewBtn.type = "button";
+    viewBtn.className = "dialog-btn";
+    viewBtn.textContent = "Ver código";
+    viewBtn.addEventListener("click", () => openAttemptInspectModal(att));
+
+    const restoreBtn = document.createElement("button");
+    restoreBtn.type = "button";
+    restoreBtn.className = "dialog-btn is-default";
+    restoreBtn.textContent = "Restaurar en editor";
+    restoreBtn.addEventListener("click", () => {
+      openContentInTab(att.work_title || "intento.psc", att.code, "Versión restaurada desde Historial", {
+        exerciseId: att.exercise_id || null
+      });
+      closeWorkspaceModal();
+    });
+
+    actions.append(viewBtn, restoreBtn);
+    card.appendChild(actions);
+    wsAttemptsList.appendChild(card);
+  }
+}
+
+function getFilteredTeacherAttempts() {
+  const sFilter = String(teacherFilterStudent?.value || "");
+  const eFilter = String(teacherFilterExercise?.value || "");
+  const stFilter = String(teacherFilterStatus?.value || "");
+  return teacherAttemptsCache.filter((att) => {
+    if (sFilter && att.user_id !== sFilter) return false;
+    if (eFilter && att.exercise_id !== eFilter) return false;
+    if (stFilter && att.status !== stFilter) return false;
+    return true;
+  });
+}
+
+function syncTeacherFilterSelects() {
+  if (teacherFilterStudent) {
+    const prev = teacherFilterStudent.value;
+    teacherFilterStudent.innerHTML = '<option value="">Todos los estudiantes</option>';
+    const seen = new Map();
+    for (const st of teacherStudentsCache) {
+      seen.set(st.id, `${st.display_name || st.email}${st.group_name ? ` (${st.group_name})` : ""}`);
+    }
+    for (const att of teacherAttemptsCache) {
+      if (att.user_id && !seen.has(att.user_id)) {
+        seen.set(att.user_id, att.student_name || att.student_email || att.user_id);
+      }
+    }
+    for (const [id, label] of seen.entries()) {
+      const opt = document.createElement("option");
+      opt.value = id;
+      opt.textContent = label;
+      teacherFilterStudent.appendChild(opt);
+    }
+    if (Array.from(teacherFilterStudent.options).some((o) => o.value === prev)) {
+      teacherFilterStudent.value = prev;
+    }
+  }
+
+  if (teacherFilterExercise) {
+    const prevEx = teacherFilterExercise.value;
+    teacherFilterExercise.innerHTML = '<option value="">Todos los ejercicios</option>';
+    for (const ex of exercisesCatalogCache) {
+      const opt = document.createElement("option");
+      opt.value = ex.id;
+      opt.textContent = ex.title;
+      teacherFilterExercise.appendChild(opt);
+    }
+    if (Array.from(teacherFilterExercise.options).some((o) => o.value === prevEx)) {
+      teacherFilterExercise.value = prevEx;
+    }
+  }
+}
+
+function renderTeacherPanel() {
+  if (!teacherList) return;
+  teacherSubtabAttempts?.classList.toggle("is-default", teacherSubtab === "attempts");
+  teacherSubtabWorks?.classList.toggle("is-default", teacherSubtab === "works");
+  teacherSubtabExercises?.classList.toggle("is-default", teacherSubtab === "exercises");
+
+  if (teacherFilterExercise) teacherFilterExercise.hidden = teacherSubtab !== "attempts";
+  if (teacherFilterStatus) teacherFilterStatus.hidden = teacherSubtab !== "attempts";
+  if (teacherFilterStudent) teacherFilterStudent.hidden = teacherSubtab === "exercises";
+  if (teacherExportCsvBtn) teacherExportCsvBtn.hidden = teacherSubtab !== "attempts";
+  if (teacherNewExerciseBtn) teacherNewExerciseBtn.hidden = teacherSubtab !== "exercises";
+
+  syncTeacherFilterSelects();
+
+  if (teacherStats) {
+    teacherStats.innerHTML = "";
+    const submissions = teacherAttemptsCache.filter((a) => a.kind === "submission" || a.kind === "grader");
+    const passedSubs = submissions.filter((a) => a.status === "passed");
+    const cards = [
+      { label: "Cuentas registradas", value: String(teacherStudentsCache.length) },
+      { label: "Intentos totales", value: String(teacherAttemptsCache.length) },
+      { label: "Entregas aprobadas", value: String(passedSubs.length) },
+      { label: "Trabajos guardados", value: String(teacherWorksCache.length) }
+    ];
+    for (const c of cards) {
+      const box = document.createElement("div");
+      box.className = "teacher-stat-card";
+      const sp = document.createElement("span");
+      sp.textContent = c.label;
+      const st = document.createElement("strong");
+      st.textContent = c.value;
+      box.append(sp, st);
+      teacherStats.appendChild(box);
+    }
+  }
+
+  teacherList.innerHTML = "";
+  if (teacherSubtab === "attempts") {
+    const items = getFilteredTeacherAttempts();
+    if (!items.length) {
+      const empty = document.createElement("div");
+      empty.className = "ws-empty";
+      empty.textContent = "No hay entregas o intentos que coincidan con los filtros seleccionados.";
+      teacherList.appendChild(empty);
+      return;
+    }
+    for (const att of items) {
+      const card = document.createElement("article");
+      card.className = "ws-card";
+      const head = document.createElement("div");
+      head.className = "ws-card-head";
+
+      const info = document.createElement("div");
+      const title = document.createElement("strong");
+      title.className = "ws-card-title";
+      const groupPart = att.student_group ? ` · ${att.student_group}` : "";
+      title.textContent = `${att.student_name}${groupPart} — ${att.exercise_title || att.work_title}`;
+      const meta = document.createElement("div");
+      meta.className = "ws-card-meta";
+      meta.textContent = `${att.student_email || ""} · ${formatShortDateTime(att.created_at)} · ${att.work_title}`;
+      info.append(title, meta);
+
+      head.append(info, buildAttemptStatusBadge(att));
+      card.appendChild(head);
+
+      const actions = document.createElement("div");
+      actions.className = "ws-card-actions";
+      const viewBtn = document.createElement("button");
+      viewBtn.type = "button";
+      viewBtn.className = "dialog-btn is-default";
+      viewBtn.textContent = "Ver código";
+      viewBtn.addEventListener("click", () => openAttemptInspectModal(att));
+
+      const loadBtn = document.createElement("button");
+      loadBtn.type = "button";
+      loadBtn.className = "dialog-btn";
+      loadBtn.textContent = "Abrir en editor";
+      loadBtn.addEventListener("click", () => {
+        openContentInTab(att.work_title || "entrega.psc", att.code, `Cargado intento de ${att.student_name}`, {
+          exerciseId: att.exercise_id || null
+        });
+        closeWorkspaceModal();
+      });
+
+      actions.append(viewBtn, loadBtn);
+      card.appendChild(actions);
+      teacherList.appendChild(card);
+    }
+    return;
+  }
+
+  if (teacherSubtab === "works") {
+    const sFilter = String(teacherFilterStudent?.value || "");
+    const items = teacherWorksCache.filter((w) => !sFilter || w.user_id === sFilter);
+    if (!items.length) {
+      const empty = document.createElement("div");
+      empty.className = "ws-empty";
+      empty.textContent = "Aún no hay trabajos guardados en bibliotecas de estudiantes.";
+      teacherList.appendChild(empty);
+      return;
+    }
+    for (const work of items) {
+      const card = document.createElement("article");
+      card.className = "ws-card";
+      const head = document.createElement("div");
+      head.className = "ws-card-head";
+
+      const info = document.createElement("div");
+      const title = document.createElement("strong");
+      title.className = "ws-card-title";
+      title.textContent = `${work.student_name}${work.student_group ? ` · ${work.student_group}` : ""} — ${work.title}`;
+      const meta = document.createElement("div");
+      meta.className = "ws-card-meta";
+      meta.textContent = `${work.student_email || ""} · ${work.profile_name || "Flexible"} · ${formatShortDateTime(work.updated_at)}`;
+      info.append(title, meta);
+
+      head.append(info);
+      card.appendChild(head);
+
+      const actions = document.createElement("div");
+      actions.className = "ws-card-actions";
+      const viewBtn = document.createElement("button");
+      viewBtn.type = "button";
+      viewBtn.className = "dialog-btn";
+      viewBtn.textContent = "Ver código";
+      viewBtn.addEventListener("click", () => openAttemptInspectModal({
+        work_title: work.title,
+        student_name: work.student_name,
+        student_email: work.student_email,
+        code: work.code,
+        kind: "run",
+        status: "completed",
+        created_at: work.updated_at,
+        profile_name: work.profile_name
+      }));
+
+      const loadBtn = document.createElement("button");
+      loadBtn.type = "button";
+      loadBtn.className = "dialog-btn is-default";
+      loadBtn.textContent = "Abrir en editor";
+      loadBtn.addEventListener("click", () => {
+        openContentInTab(work.title, work.code, `Trabajo de ${work.student_name} abierto`);
+        closeWorkspaceModal();
+      });
+
+      actions.append(viewBtn, loadBtn);
+      card.appendChild(actions);
+      teacherList.appendChild(card);
+    }
+    return;
+  }
+
+  // Subtab: exercises CRUD
+  if (!exercisesCatalogCache.length) {
+    const empty = document.createElement("div");
+    empty.className = "ws-empty";
+    empty.textContent = "No hay ejercicios en la colección. Pulsa \"+ Nuevo ejercicio\" para crear uno.";
+    teacherList.appendChild(empty);
+    return;
+  }
+  for (const ex of exercisesCatalogCache) {
+    const card = document.createElement("article");
+    card.className = "ws-card";
+    const head = document.createElement("div");
+    head.className = "ws-card-head";
+    const title = document.createElement("strong");
+    title.className = "ws-card-title";
+    title.textContent = ex.title;
+    const badge = document.createElement("span");
+    badge.className = `ws-badge ${ex.published ? "is-pass" : ""}`;
+    badge.textContent = ex.published ? "Publicado" : "Borrador";
+    head.append(title, badge);
+
+    const meta = document.createElement("div");
+    meta.className = "ws-card-meta";
+    meta.textContent = `${ex.level} · ${(ex.test_cases || []).length} casos · Orden ${ex.sort_order}`;
+
+    const actions = document.createElement("div");
+    actions.className = "ws-card-actions";
+    const editBtn = document.createElement("button");
+    editBtn.type = "button";
+    editBtn.className = "dialog-btn is-default";
+    editBtn.textContent = "Editar";
+    editBtn.addEventListener("click", () => openExerciseEditorModal(ex));
+
+    const delBtn = document.createElement("button");
+    delBtn.type = "button";
+    delBtn.className = "grader-case-remove";
+    delBtn.textContent = "Eliminar";
+    delBtn.addEventListener("click", async () => {
+      try {
+        await workspaceStore.deleteExercise(ex.id);
+        exercisesCatalogCache = exercisesCatalogCache.filter((item) => item.id !== ex.id);
+        showWorkspaceFeedback(`Ejercicio "${ex.title}" eliminado.`);
+        renderTeacherPanel();
+        renderExercisesPanel();
+        syncActiveExerciseBar();
+      } catch (error) {
+        showWorkspaceFeedback(error instanceof Error ? error.message : String(error), "error");
+      }
+    });
+
+    actions.append(editBtn, delBtn);
+    card.append(head, meta, actions);
+    teacherList.appendChild(card);
+  }
+}
+
+function renderCloudPanel() {
+  const cfg = getSupabaseConfig();
+  if (wsCloudUrl) wsCloudUrl.value = cfg.url || "";
+  if (wsCloudKey) wsCloudKey.value = cfg.anonKey || "";
+  if (wsCloudStatus) {
+    wsCloudStatus.className = `cloud-banner${workspaceStore.isCloud ? " is-cloud" : ""}`;
+    wsCloudStatus.textContent = workspaceStore.isCloud
+      ? `Conectado en la nube a Supabase (${cfg.url}). Los usuarios, bibliotecas, ejercicios e intentos se sincronizan entre dispositivos.`
+      : "Actualmente PseudoUY funciona en Modo Local (navegador). Todo anda sin servidores, y puedes conectar un proyecto gratuito de Supabase en cualquier momento para sincronizar entre dispositivos.";
+  }
+  if (wsCloudClearBtn) wsCloudClearBtn.disabled = cfg.source !== "localStorage";
+}
+
+function openWorkspaceModal(initialTab = "account") {
+  if (!workspaceModal) return;
+  showWorkspaceFeedback("");
+  workspaceModal.hidden = false;
+  switchWorkspaceTab(initialTab);
+}
+
+function closeWorkspaceModal() {
+  if (!workspaceModal) return;
+  workspaceModal.hidden = true;
+}
+
+async function switchWorkspaceTab(tabName) {
+  activeWorkspaceTab = tabName || "account";
+  workspaceTabs.forEach((btn) => {
+    const active = btn.dataset.wsTab === activeWorkspaceTab;
+    btn.classList.toggle("is-active", active);
+    btn.setAttribute("aria-selected", String(active));
+  });
+  workspacePanels.forEach((panel) => {
+    panel.hidden = panel.dataset.wsPanel !== activeWorkspaceTab;
+  });
+  try {
+    if (activeWorkspaceTab === "account") {
+      renderAccountPanel();
+    } else if (activeWorkspaceTab === "library") {
+      await refreshMyWorks();
+      renderLibraryPanel();
+    } else if (activeWorkspaceTab === "exercises") {
+      await refreshExercisesCatalog();
+      if (currentWorkspaceSession?.profile && !myAttemptsCache.length) {
+        await refreshMyAttempts();
+      }
+      renderExercisesPanel();
+    } else if (activeWorkspaceTab === "attempts") {
+      await refreshMyAttempts();
+      renderAttemptsPanel();
+    } else if (activeWorkspaceTab === "teacher") {
+      await refreshTeacherData();
+      renderTeacherPanel();
+    } else if (activeWorkspaceTab === "cloud") {
+      renderCloudPanel();
+    }
+  } catch (error) {
+    showWorkspaceFeedback(error instanceof Error ? error.message : String(error), "error");
+  }
+}
+
+function openAttemptInspectModal(payload) {
+  if (!attemptInspectModal || !payload) return;
+  inspectedAttemptPayload = payload;
+  if (attemptInspectTitle) {
+    attemptInspectTitle.textContent = payload.exercise_title
+      ? `Entrega: ${payload.exercise_title}`
+      : `Código: ${payload.work_title || "sin_titulo.psc"}`;
+  }
+  if (attemptInspectMeta) {
+    attemptInspectMeta.innerHTML = "";
+    const left = document.createElement("span");
+    left.textContent = `${payload.student_name || "Estudiante"}${payload.student_email ? ` (${payload.student_email})` : ""} · ${formatShortDateTime(payload.created_at)}`;
+    attemptInspectMeta.append(left, buildAttemptStatusBadge(payload));
+  }
+  if (attemptInspectCode) {
+    attemptInspectCode.textContent = payload.code || "";
+  }
+  if (attemptInspectExtra) {
+    attemptInspectExtra.innerHTML = "";
+    if (payload.error_message) {
+      const errBox = document.createElement("pre");
+      errBox.className = "grader-diff";
+      errBox.textContent = payload.error_message;
+      attemptInspectExtra.appendChild(errBox);
+    } else if (payload.output_preview) {
+      const outBox = document.createElement("div");
+      outBox.className = "ws-card-desc";
+      outBox.textContent = `Salida capturada:\n${payload.output_preview}`;
+      attemptInspectExtra.appendChild(outBox);
+    }
+    if (Array.isArray(payload.details) && payload.details.length) {
+      for (const tc of payload.details) {
+        const row = document.createElement("div");
+        row.className = `ws-badge ${tc.passed ? "is-pass" : "is-fail"}`;
+        row.textContent = `${tc.name}: ${tc.passed ? "Pasa" : `Falla (esperado: ${tc.expected} | obtenido: ${tc.actual || tc.error || ""})`}`;
+        attemptInspectExtra.appendChild(row);
+      }
+    }
+  }
+  attemptInspectModal.hidden = false;
+}
+
+function closeAttemptInspectModal() {
+  if (!attemptInspectModal) return;
+  attemptInspectModal.hidden = true;
+  inspectedAttemptPayload = null;
+}
+
+function renderExerciseEditorCases() {
+  if (!exEdCasesList) return;
+  exEdCasesList.innerHTML = "";
+  if (!editingExerciseCases.length) {
+    const empty = document.createElement("div");
+    empty.className = "ws-empty";
+    empty.textContent = "Agrega al menos un caso de prueba para que el autocorrector evalúe el ejercicio.";
+    exEdCasesList.appendChild(empty);
+    return;
+  }
+  editingExerciseCases.forEach((tc, index) => {
+    const card = document.createElement("div");
+    card.className = "grader-case";
+
+    const head = document.createElement("div");
+    head.className = "grader-case-head";
+    const nameInput = document.createElement("input");
+    nameInput.type = "text";
+    nameInput.value = tc.name || `Caso ${index + 1}`;
+    nameInput.placeholder = `Caso ${index + 1}`;
+    nameInput.addEventListener("input", () => {
+      tc.name = nameInput.value;
+    });
+    const removeBtn = document.createElement("button");
+    removeBtn.type = "button";
+    removeBtn.className = "grader-case-remove";
+    removeBtn.textContent = "Quitar";
+    removeBtn.addEventListener("click", () => {
+      editingExerciseCases.splice(index, 1);
+      renderExerciseEditorCases();
+    });
+    head.append(nameInput, removeBtn);
+
+    const grid = document.createElement("div");
+    grid.className = "grader-case-grid";
+    const inLabel = document.createElement("label");
+    inLabel.textContent = "Entradas (una por línea)";
+    const inTa = document.createElement("textarea");
+    inTa.value = tc.input ?? "";
+    inTa.addEventListener("input", () => {
+      tc.input = inTa.value;
+    });
+    inLabel.appendChild(inTa);
+
+    const outLabel = document.createElement("label");
+    outLabel.textContent = "Salida esperada";
+    const outTa = document.createElement("textarea");
+    outTa.value = tc.expected ?? "";
+    outTa.addEventListener("input", () => {
+      tc.expected = outTa.value;
+    });
+    outLabel.appendChild(outTa);
+
+    grid.append(inLabel, outLabel);
+    card.append(head, grid);
+    exEdCasesList.appendChild(card);
+  });
+}
+
+function openExerciseEditorModal(exercise = null) {
+  if (!exerciseEditorModal) return;
+  const isNew = !exercise;
+  if (exerciseEditorTitle) {
+    exerciseEditorTitle.textContent = isNew ? "Nuevo ejercicio" : `Editar ejercicio: ${exercise.title}`;
+  }
+  if (exEdId) exEdId.value = exercise?.id || "";
+  if (exEdTitle) exEdTitle.value = exercise?.title || "";
+  if (exEdLevel) exEdLevel.value = exercise?.level || "Nivel 1 · Básico";
+  if (exEdProfile) exEdProfile.value = exercise?.profile_name || "Flexible";
+  if (exEdOrder) exEdOrder.value = String(exercise?.sort_order ?? 100);
+  if (exEdPublished) exEdPublished.checked = exercise ? exercise.published !== false : true;
+  if (exEdIgnoreCase) exEdIgnoreCase.checked = Boolean(exercise?.ignore_case);
+  if (exEdDescription) exEdDescription.value = exercise?.description || "";
+  if (exEdStarter) exEdStarter.value = exercise?.starter_code || getEmptyProgramTemplate();
+  editingExerciseCases = (exercise?.test_cases || [{ name: "Caso 1", input: "", expected: "" }]).map((tc, i) => ({
+    name: String(tc?.name || `Caso ${i + 1}`),
+    input: String(tc?.input ?? ""),
+    expected: String(tc?.expected ?? "")
+  }));
+  renderExerciseEditorCases();
+  exerciseEditorModal.hidden = false;
+  exEdTitle?.focus();
+}
+
+function closeExerciseEditorModal() {
+  if (!exerciseEditorModal) return;
+  exerciseEditorModal.hidden = true;
+}
+
+async function saveExerciseFromModal() {
+  try {
+    const saved = await workspaceStore.saveExercise({
+      id: exEdId?.value || "",
+      title: exEdTitle?.value || "",
+      level: exEdLevel?.value || "Nivel 1 · Básico",
+      profile_name: exEdProfile?.value || "Flexible",
+      sort_order: Number(exEdOrder?.value || 100),
+      published: Boolean(exEdPublished?.checked),
+      ignore_case: Boolean(exEdIgnoreCase?.checked),
+      description: exEdDescription?.value || "",
+      starter_code: exEdStarter?.value || "",
+      test_cases: editingExerciseCases
+    });
+    const idx = exercisesCatalogCache.findIndex((ex) => ex.id === saved.id);
+    if (idx !== -1) exercisesCatalogCache[idx] = saved;
+    else exercisesCatalogCache.push(saved);
+    exercisesCatalogCache.sort((a, b) => a.sort_order - b.sort_order || a.title.localeCompare(b.title, "es"));
+    closeExerciseEditorModal();
+    syncActiveExerciseBar();
+    showWorkspaceFeedback(`Ejercicio "${saved.title}" guardado correctamente.`, "ok");
+    if (activeWorkspaceTab === "teacher") renderTeacherPanel();
+    if (activeWorkspaceTab === "exercises") renderExercisesPanel();
+  } catch (error) {
+    showWorkspaceFeedback(error instanceof Error ? error.message : String(error), "error");
+  }
+}
+
+async function handleSignOutWorkspace() {
+  await workspaceStore.signOut();
+  currentWorkspaceSession = null;
+  myWorksCache = [];
+  myAttemptsCache = [];
+  teacherAttemptsCache = [];
+  teacherWorksCache = [];
+  teacherStudentsCache = [];
+  teacherSubtab = "attempts";
+  tabs.forEach((t) => {
+    t.cloudWorkId = null;
+  });
+  save();
+  updateAccountUi();
+  await refreshExercisesCatalog();
+  renderAccountPanel();
+  showWorkspaceFeedback("Sesión cerrada.");
+  if (activeWorkspaceTab === "teacher") {
+    switchWorkspaceTab("account");
+  }
+}
+
+async function initWorkspace() {
+  try {
+    currentWorkspaceSession = await workspaceStore.restoreSession();
+  } catch {
+    currentWorkspaceSession = null;
+  }
+  updateAccountUi();
+  await refreshExercisesCatalog();
+  if (currentWorkspaceSession?.profile) {
+    try {
+      await Promise.all([refreshMyWorks(), refreshMyAttempts()]);
+    } catch {
+      // Ignorar fallo inicial de red si está offline
+    }
+  }
+  syncActiveExerciseBar();
 }
 
 populateExamplesSelect();
@@ -2871,6 +4183,18 @@ document.addEventListener("keydown", (event) => {
   if (event.key === "Escape") {
     menus.forEach((menu) => { menu.open = false; });
     closeAutocomplete();
+    if (exerciseEditorModal && !exerciseEditorModal.hidden) {
+      closeExerciseEditorModal();
+      return;
+    }
+    if (attemptInspectModal && !attemptInspectModal.hidden) {
+      closeAttemptInspectModal();
+      return;
+    }
+    if (workspaceModal && !workspaceModal.hidden) {
+      closeWorkspaceModal();
+      return;
+    }
     if (shareModal && !shareModal.hidden) {
       closeShareModal();
       return;
@@ -2997,6 +4321,243 @@ fileInput.addEventListener("change", async () => {
   }
 });
 
+toolbarExercisesBtn?.addEventListener("click", () => openWorkspaceModal("exercises"));
+toolbarAccountBtn?.addEventListener("click", () => openWorkspaceModal("account"));
+menuAccount?.addEventListener("click", () => openWorkspaceModal("account"));
+menuLibrary?.addEventListener("click", () => openWorkspaceModal("library"));
+menuExercises?.addEventListener("click", () => openWorkspaceModal("exercises"));
+menuAttempts?.addEventListener("click", () => openWorkspaceModal("attempts"));
+menuSaveCloud?.addEventListener("click", saveCurrentTabToLibrary);
+menuTeacher?.addEventListener("click", () => openWorkspaceModal("teacher"));
+menuCloudConfig?.addEventListener("click", () => openWorkspaceModal("cloud"));
+menuLogout?.addEventListener("click", handleSignOutWorkspace);
+
+exerciseToggleDescBtn?.addEventListener("click", () => {
+  if (!activeExerciseDesc) return;
+  activeExerciseDesc.hidden = !activeExerciseDesc.hidden;
+});
+exerciseSubmitBtn?.addEventListener("click", evaluateActiveExercise);
+exerciseBarClose?.addEventListener("click", () => {
+  const tab = getActiveTab();
+  if (tab) {
+    tab.exerciseId = null;
+    save();
+  }
+  syncActiveExerciseBar();
+});
+
+document.querySelector("#close-workspace-modal")?.addEventListener("click", closeWorkspaceModal);
+document.querySelector("#done-workspace-modal")?.addEventListener("click", closeWorkspaceModal);
+workspaceModal?.addEventListener("click", (event) => {
+  if (event.target === workspaceModal) closeWorkspaceModal();
+});
+workspaceTabs.forEach((btn) => {
+  btn.addEventListener("click", () => {
+    showWorkspaceFeedback("");
+    switchWorkspaceTab(btn.dataset.wsTab);
+  });
+});
+
+wsModeLoginBtn?.addEventListener("click", () => {
+  showWorkspaceFeedback("");
+  setAuthMode("login");
+});
+wsModeSignupBtn?.addEventListener("click", () => {
+  showWorkspaceFeedback("");
+  setAuthMode("signup");
+});
+
+wsAuthForm?.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  showWorkspaceFeedback("");
+  const email = String(wsAuthEmail?.value || "").trim();
+  const password = String(wsAuthPassword?.value || "");
+  if (wsAuthSubmitBtn) wsAuthSubmitBtn.disabled = true;
+  try {
+    if (authFormMode === "signup") {
+      const displayName = String(wsAuthName?.value || "").trim();
+      const groupName = String(wsAuthGroup?.value || "").trim();
+      const role = (!workspaceStore.isCloud && wsAuthLocalTeacher?.checked) ? "teacher" : "student";
+      const res = await workspaceStore.signUp({ email, password, displayName, groupName, role });
+      if (res.needsEmailConfirmation) {
+        showWorkspaceFeedback("Cuenta creada. Revisa tu correo para confirmar antes de iniciar sesión.", "ok");
+        setAuthMode("login");
+        return;
+      }
+      currentWorkspaceSession = { user: res.user, profile: res.profile };
+    } else {
+      currentWorkspaceSession = await workspaceStore.signIn({ email, password });
+    }
+    if (wsAuthPassword) wsAuthPassword.value = "";
+    updateAccountUi();
+    await refreshExercisesCatalog();
+    await Promise.all([refreshMyWorks(), refreshMyAttempts()]);
+    syncActiveExerciseBar();
+    renderAccountPanel();
+    showWorkspaceFeedback(`Sesión iniciada como ${currentWorkspaceSession?.profile?.display_name || email}.`, "ok");
+    setStatus(`Conectado como ${currentWorkspaceSession?.profile?.display_name || email}`);
+  } catch (error) {
+    showWorkspaceFeedback(error instanceof Error ? error.message : String(error), "error");
+  } finally {
+    if (wsAuthSubmitBtn) wsAuthSubmitBtn.disabled = false;
+  }
+});
+
+wsProfileForm?.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  showWorkspaceFeedback("");
+  try {
+    const updated = await workspaceStore.updateProfile({
+      displayName: wsProfileName?.value || "",
+      groupName: wsProfileGroup?.value || ""
+    });
+    if (currentWorkspaceSession) currentWorkspaceSession.profile = updated;
+    updateAccountUi();
+    renderAccountPanel();
+    showWorkspaceFeedback("Perfil actualizado correctamente.", "ok");
+  } catch (error) {
+    showWorkspaceFeedback(error instanceof Error ? error.message : String(error), "error");
+  }
+});
+
+wsAuthLogoutBtn?.addEventListener("click", handleSignOutWorkspace);
+document.querySelector("#ws-quick-library")?.addEventListener("click", () => switchWorkspaceTab("library"));
+document.querySelector("#ws-quick-exercises")?.addEventListener("click", () => switchWorkspaceTab("exercises"));
+wsQuickTeacherBtn?.addEventListener("click", () => switchWorkspaceTab("teacher"));
+
+wsLibrarySearch?.addEventListener("input", renderLibraryPanel);
+wsLibrarySaveBtn?.addEventListener("click", saveCurrentTabToLibrary);
+
+wsExercisesLevel?.addEventListener("change", renderExercisesPanel);
+wsExercisesRefreshBtn?.addEventListener("click", async () => {
+  await refreshExercisesCatalog();
+  renderExercisesPanel();
+  showWorkspaceFeedback("Colección de ejercicios actualizada.", "ok");
+});
+wsExercisesNewBtn?.addEventListener("click", () => openExerciseEditorModal(null));
+
+wsAttemptsKind?.addEventListener("change", renderAttemptsPanel);
+wsAttemptsRefreshBtn?.addEventListener("click", async () => {
+  await refreshMyAttempts();
+  renderAttemptsPanel();
+});
+
+teacherSubtabAttempts?.addEventListener("click", () => {
+  teacherSubtab = "attempts";
+  renderTeacherPanel();
+});
+teacherSubtabWorks?.addEventListener("click", () => {
+  teacherSubtab = "works";
+  renderTeacherPanel();
+});
+teacherSubtabExercises?.addEventListener("click", () => {
+  teacherSubtab = "exercises";
+  renderTeacherPanel();
+});
+teacherRefreshBtn?.addEventListener("click", async () => {
+  try {
+    await refreshTeacherData();
+    renderTeacherPanel();
+    showWorkspaceFeedback("Datos del aula actualizados.", "ok");
+  } catch (error) {
+    showWorkspaceFeedback(error instanceof Error ? error.message : String(error), "error");
+  }
+});
+teacherFilterStudent?.addEventListener("change", renderTeacherPanel);
+teacherFilterExercise?.addEventListener("change", renderTeacherPanel);
+teacherFilterStatus?.addEventListener("change", renderTeacherPanel);
+teacherExportCsvBtn?.addEventListener("click", () => {
+  const rows = getFilteredTeacherAttempts();
+  const csv = buildAttemptsCsv(rows);
+  downloadBlob(csv, "entregas_pseudouy.csv", "text/csv;charset=utf-8");
+  setStatus(`Exportadas ${rows.length} entregas en entregas_pseudouy.csv`);
+});
+teacherNewExerciseBtn?.addEventListener("click", () => openExerciseEditorModal(null));
+
+wsCloudForm?.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  showWorkspaceFeedback("");
+  const candidate = {
+    url: String(wsCloudUrl?.value || "").trim().replace(/\/+$/g, ""),
+    anonKey: String(wsCloudKey?.value || "").trim()
+  };
+  try {
+    if (!candidate.url || !candidate.anonKey) {
+      throw new Error("Completa ambos campos: Supabase Project URL y Anon Key.");
+    }
+    const probeStore = createWorkspaceStore({ config: candidate });
+    if (!probeStore.isCloud) {
+      throw new Error("URL de Supabase inválida. Usa https://tuproyecto.supabase.co");
+    }
+    await probeStore.testConnection();
+    saveSupabaseConfig(candidate);
+    workspaceStore = probeStore;
+    currentWorkspaceSession = null;
+    myWorksCache = [];
+    myAttemptsCache = [];
+    teacherAttemptsCache = [];
+    teacherWorksCache = [];
+    teacherStudentsCache = [];
+    teacherSubtab = "attempts";
+    await initWorkspace();
+    renderCloudPanel();
+    showWorkspaceFeedback("Conexión con Supabase verificada y activada.", "ok");
+  } catch (error) {
+    showWorkspaceFeedback(error instanceof Error ? error.message : String(error), "error");
+  }
+});
+
+wsCloudClearBtn?.addEventListener("click", async () => {
+  clearSupabaseConfig();
+  workspaceStore = createWorkspaceStore({ config: getSupabaseConfig() });
+  currentWorkspaceSession = null;
+  myWorksCache = [];
+  myAttemptsCache = [];
+  teacherAttemptsCache = [];
+  teacherWorksCache = [];
+  teacherStudentsCache = [];
+  teacherSubtab = "attempts";
+  await initWorkspace();
+  renderCloudPanel();
+  showWorkspaceFeedback("Modo local restaurado.");
+});
+
+document.querySelector("#close-attempt-inspect")?.addEventListener("click", closeAttemptInspectModal);
+document.querySelector("#cancel-attempt-inspect")?.addEventListener("click", closeAttemptInspectModal);
+attemptInspectModal?.addEventListener("click", (event) => {
+  if (event.target === attemptInspectModal) closeAttemptInspectModal();
+});
+loadAttemptIntoEditorBtn?.addEventListener("click", () => {
+  if (!inspectedAttemptPayload) return;
+  const payload = inspectedAttemptPayload;
+  openContentInTab(
+    payload.work_title || "revision.psc",
+    payload.code || "",
+    `Código cargado desde inspección (${payload.student_name || "Estudiante"})`,
+    { exerciseId: payload.exercise_id || null }
+  );
+  closeAttemptInspectModal();
+  closeWorkspaceModal();
+});
+
+document.querySelector("#close-exercise-editor")?.addEventListener("click", closeExerciseEditorModal);
+document.querySelector("#cancel-exercise-editor")?.addEventListener("click", closeExerciseEditorModal);
+exerciseEditorModal?.addEventListener("click", (event) => {
+  if (event.target === exerciseEditorModal) closeExerciseEditorModal();
+});
+document.querySelector("#ex-ed-use-current")?.addEventListener("click", () => {
+  if (exEdStarter) exEdStarter.value = code.value;
+});
+document.querySelector("#ex-ed-add-case")?.addEventListener("click", () => {
+  editingExerciseCases.push({ name: `Caso ${editingExerciseCases.length + 1}`, input: "", expected: "" });
+  renderExerciseEditorCases();
+});
+document.querySelector("#save-exercise-btn")?.addEventListener("click", saveExerciseFromModal);
+document.querySelector("#exercise-editor-form")?.addEventListener("submit", (event) => {
+  event.preventDefault();
+  saveExerciseFromModal();
+});
+
 window.addEventListener("beforeinstallprompt", (event) => {
   event.preventDefault();
   deferredInstallPrompt = event;
@@ -3025,3 +4586,5 @@ if ("serviceWorker" in navigator) {
 
 workArea.classList.add("is-stepping");
 openSplash(true);
+initWorkspace();
+
