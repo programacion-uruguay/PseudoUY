@@ -6,9 +6,12 @@
     <meta name="theme-color" content="#e9eef6">
     <meta name="description" content="PseudoUY — Editor web para aprender pseudocódigo.">
     <title>PseudoUY</title>
-    <link rel="preload" as="image" href="./assets/splash.jpg?v=20261206e">
-    <link rel="stylesheet" href="./styles.css?v=20261206e">
-    <script type="module" src="./app.mjs?v=20261206e"></script>
+    <link rel="manifest" href="./manifest.webmanifest">
+    <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
+    <link rel="apple-touch-icon" href="./assets/icon-192.png">
+    <link rel="preload" as="image" href="./assets/splash.jpg?v=20261206f">
+    <link rel="stylesheet" href="./styles.css?v=20261206f">
+    <script type="module" src="./app.mjs?v=20261206f"></script>
   </head>
   <body>
     <div class="application">
@@ -62,8 +65,19 @@
                 <button type="button" id="menu-export-txt"><span class="menu-label">Texto plano (.txt)</span></button>
                 <button type="button" id="menu-export-html"><span class="menu-label">Página HTML (.html)</span></button>
                 <button type="button" id="menu-export-svg"><span class="menu-label">Diagrama de Flujo (.svg)</span></button>
+                <hr class="menu-separator">
+                <button type="button" id="menu-export-py"><span class="menu-label">Python (.py)</span></button>
+                <button type="button" id="menu-export-js"><span class="menu-label">JavaScript (.js)</span></button>
+                <button type="button" id="menu-export-c"><span class="menu-label">C (.c)</span></button>
+                <button type="button" id="menu-export-cpp"><span class="menu-label">C++ (.cpp)</span></button>
+                <button type="button" id="menu-export-java"><span class="menu-label">Java (.java)</span></button>
+                <button type="button" id="menu-export-cs"><span class="menu-label">C# (.cs)</span></button>
               </div>
             </div>
+            <button type="button" id="menu-share">
+              <svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5.5" r="2.6" fill="#2563eb"/><circle cx="6" cy="12" r="2.6" fill="#16a34a"/><circle cx="18" cy="18.5" r="2.6" fill="#2563eb"/><path d="M8.4 10.8l7.2-4.1M8.4 13.2l7.2 4.1" stroke="#334155" stroke-width="1.7" stroke-linecap="round"/></svg>
+              <span class="menu-label">Compartir enlace / QR...</span>
+            </button>
             <button type="button" id="menu-close">
               <svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h9l4 4v14H5z" fill="#fffce0" stroke="#8b7d42" stroke-width="1.3"/><path d="M14 3v4h4" fill="#e5d78c" stroke="#8b7d42" stroke-width="1.1"/><path d="M8 9l8 8M16 9l-8 8" stroke="#dc2626" stroke-width="2.4" stroke-linecap="round"/></svg>
               <span class="menu-label">Cerrar...</span>
@@ -91,6 +105,8 @@
             <hr class="menu-separator">
             <button type="button" id="select-all"><span>Seleccionar todo</span><kbd>Ctrl+A</kbd></button>
             <button type="button" id="menu-indent"><span>Corregir indentado</span><kbd>Ctrl+I</kbd></button>
+            <button type="button" id="menu-toggle-comment"><span>Comentar / Descomentar</span><kbd>Ctrl+/</kbd></button>
+            <button type="button" id="menu-autocomplete"><span>Autocompletar</span><kbd>Ctrl+Espacio</kbd></button>
             <hr class="menu-separator">
             <button type="button" id="menu-find"><span>Buscar...</span><kbd>Ctrl+F</kbd></button>
             <button type="button" id="menu-find-next"><span>Buscar siguiente</span><kbd>F3</kbd></button>
@@ -102,11 +118,15 @@
           <div class="menu-items">
             <button type="button" id="menu-language-options"><span>Opciones del Lenguaje...</span><kbd id="menu-profile-badge">Flexible</kbd></button>
             <button type="button" id="menu-profile-flexible" aria-pressed="true"><span>Perfil Flexible</span><kbd class="menu-check">✓</kbd></button>
+            <button type="button" id="menu-profile-secundaria" aria-pressed="false"><span>Perfil Secundaria / UTU</span><kbd class="menu-check">✓</kbd></button>
+            <button type="button" id="menu-profile-facultad" aria-pressed="false"><span>Perfil Facultad</span><kbd class="menu-check">✓</kbd></button>
             <button type="button" id="menu-profile-strict" aria-pressed="false"><span>Perfil Estricto</span><kbd class="menu-check">✓</kbd></button>
             <hr class="menu-separator">
             <label class="font-size-setting">Tamaño de letra <input id="font-size" type="range" min="12" max="22" value="15"></label>
             <hr class="menu-separator">
             <button type="button" id="menu-errors" aria-pressed="true"><span>Mostrar mensajes de error</span><kbd class="menu-check">✓</kbd></button>
+            <hr class="menu-separator" id="install-pwa-separator" hidden>
+            <button type="button" id="menu-install-pwa" hidden><span>Instalar PseudoUY (App offline)</span></button>
           </div>
         </details>
         <details class="menu">
@@ -135,6 +155,16 @@
               <span class="menu-icon-spacer" id="predefined-input-dot" aria-hidden="true"></span>
               <span class="menu-label">Predefinir Entrada...</span>
               <kbd>Ctrl+F9</kbd>
+            </button>
+            <hr class="menu-separator">
+            <button type="button" id="menu-grader">
+              <svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2.5" fill="#ecfdf5" stroke="#16a34a" stroke-width="1.5"/><path d="M8 12.2l2.6 2.7l5.4-5.7" fill="none" stroke="#15803d" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span class="menu-label">Autocorrector (Casos de prueba)...</span>
+              <kbd>Ctrl+Shift+F9</kbd>
+            </button>
+            <button type="button" id="menu-clear-breakpoints">
+              <span class="menu-icon-spacer" aria-hidden="true"></span>
+              <span class="menu-label">Quitar puntos de interrupción</span>
             </button>
           </div>
         </details>
@@ -218,14 +248,11 @@
         </button>
 
         <span class="toolbar-spacer"></span>
+        <button type="button" class="toolbar-install-btn" id="toolbar-install-pwa" title="Instalar PseudoUY como aplicación sin conexión" hidden>Instalar App</button>
         <button type="button" class="profile-pill" id="toolbar-profile-btn" title="Abrir Opciones del Lenguaje" aria-label="Perfil del lenguaje actual">Perfil: Flexible</button>
         <label class="examples-label" for="examples">Ejemplos</label>
         <select id="examples" aria-label="Cargar un ejemplo">
           <option value="">Seleccionar...</option>
-          <option value="variables">Variables</option>
-          <option value="condicional">Condicionales</option>
-          <option value="bucles">Bucles</option>
-          <option value="arreglos">Arreglos</option>
         </select>
       </div>
 
@@ -245,9 +272,9 @@
 
         <section class="editor-column is-floating" aria-label="Editor de pseudocódigo">
           <div class="document-tab" id="editor-titlebar">
-            <span class="document-dot"></span><span id="file-name">sin_titulo.psc</span>
+            <div class="tab-strip" id="tab-strip" role="tablist" aria-label="Archivos abiertos"></div>
+            <button type="button" id="new-tab-btn" title="Nueva pestaña (Ctrl+N)" aria-label="Nueva pestaña">+</button>
             <button type="button" id="editor-float-toggle" aria-label="Acoplar editor" title="Acoplar editor">▱</button>
-            <button type="button" id="close-tab" aria-label="Cerrar archivo" title="Cerrar archivo">×</button>
           </div>
           <form class="find-bar" id="find-bar" hidden>
             <input id="find-query" type="search" placeholder="Buscar en el algoritmo..." aria-label="Buscar texto en el algoritmo" autocomplete="off">
@@ -261,6 +288,7 @@
             <div class="code-editor">
               <pre id="code-highlight" aria-hidden="true"></pre>
               <textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Código PseudoUY" aria-describedby="editor-hint"></textarea>
+              <div class="autocomplete-popup" id="autocomplete-popup" role="listbox" aria-label="Sugerencias de autocompletado" hidden></div>
             </div>
           </div>
           <div class="editor-hint" id="editor-hint">Pseudocódigo en español · se guarda automáticamente en este dispositivo</div>
@@ -343,6 +371,7 @@
         <span class="status-spacer"></span>
         <span id="save-status">Cambios guardados</span>
         <button type="button" class="status-profile" id="profile-status" title="Abrir Opciones del Lenguaje">Perfil: Flexible</button>
+        <span class="offline-status" id="offline-status">En línea</span>
         <span class="status-version">Intérprete educativo</span>
       </footer>
     </div>
@@ -370,6 +399,10 @@
           <button type="button" id="close-language-options" aria-label="Cerrar opciones del lenguaje">×</button>
         </div>
         <div class="options-body">
+          <div class="profile-preset-bar">
+            <label for="profile-preset-select">Perfil institucional:</label>
+            <select id="profile-preset-select" aria-label="Cargar perfil institucional"></select>
+          </div>
           <div class="options-list" id="language-options-list" role="group" aria-labelledby="language-options-title"></div>
         </div>
         <div class="options-footer">
@@ -427,9 +460,69 @@
       </div>
     </div>
 
+    <div class="modal-backdrop" id="share-modal" hidden role="dialog" aria-modal="true" aria-labelledby="share-modal-title">
+      <div class="options-dialog share-dialog">
+        <div class="options-header">
+          <span id="share-modal-title">Compartir enlace y código QR</span>
+          <button type="button" id="close-share-modal" aria-label="Cerrar compartir">×</button>
+        </div>
+        <div class="options-body share-body">
+          <p class="predefined-input-help">Comparte este algoritmo con un enlace directo o escaneando el código QR (generado 100% sin conexión).</p>
+          <div class="share-qr-box" id="share-qr-container"></div>
+          <p class="share-qr-note" id="share-qr-note" hidden></p>
+          <div class="share-url-row">
+            <input id="share-url-input" type="text" readonly aria-label="Enlace compartible">
+            <button type="button" class="dialog-btn" id="copy-share-url"><span>Copiar enlace</span></button>
+          </div>
+        </div>
+        <div class="options-footer">
+          <div class="options-footer-group">
+            <button type="button" class="dialog-btn" id="download-share-qr"><span>Descargar QR (.svg)</span></button>
+          </div>
+          <div class="options-footer-group">
+            <button type="button" class="dialog-btn is-default" id="done-share-modal"><span>Cerrar</span></button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-backdrop" id="grader-modal" hidden role="dialog" aria-modal="true" aria-labelledby="grader-modal-title">
+      <div class="options-dialog grader-dialog">
+        <div class="options-header">
+          <span id="grader-modal-title">Autocorrector por casos de prueba</span>
+          <button type="button" id="close-grader-modal" aria-label="Cerrar autocorrector">×</button>
+        </div>
+        <div class="options-body grader-body">
+          <div class="grader-toolbar">
+            <button type="button" class="dialog-btn" id="grader-add-case"><span>+ Agregar caso</span></button>
+            <select id="grader-template-select" aria-label="Cargar plantilla de pruebas">
+              <option value="">Cargar plantilla...</option>
+            </select>
+            <button type="button" class="dialog-btn" id="grader-import-btn"><span>Importar JSON</span></button>
+            <input id="grader-file-input" type="file" accept=".json,application/json" hidden>
+            <button type="button" class="dialog-btn" id="grader-export-btn"><span>Exportar JSON</span></button>
+            <label class="option grader-ignore-case"><input id="grader-ignore-case" type="checkbox"><span>Ignorar mayús./minús.</span></label>
+          </div>
+          <div class="grader-cases-list" id="grader-cases-list"></div>
+          <div class="grader-summary" id="grader-summary">Configura casos de prueba y pulsa Ejecutar pruebas.</div>
+        </div>
+        <div class="options-footer">
+          <div class="options-footer-group">
+            <button type="button" class="dialog-btn" id="cancel-grader-modal"><span>Cerrar</span></button>
+          </div>
+          <div class="options-footer-group">
+            <button type="button" class="dialog-btn is-default" id="run-grader-btn">
+              <svg class="dialog-btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4.5 4.5L19 7" fill="none" stroke="#16a34a" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span>Ejecutar pruebas</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <div class="splash-backdrop" id="splash-screen" role="dialog" aria-modal="true" aria-label="Bienvenida a PseudoUY">
       <div class="splash-card">
-        <img class="splash-image" src="./assets/splash.jpg?v=20261206e" alt="PseudoUY — Aprender a Programar... ¡es más fácil!" width="1024" height="682">
+        <img class="splash-image" src="./assets/splash.jpg?v=20261206f" alt="PseudoUY — Aprender a Programar... ¡es más fácil!" width="1024" height="682">
         <div class="splash-progress" aria-hidden="true"><div class="splash-progress-bar" id="splash-progress-bar"></div></div>
         <div class="splash-footer">
           <span id="splash-status">Iniciando PseudoUY...</span>

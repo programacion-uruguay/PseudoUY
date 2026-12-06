@@ -1,0 +1,32 @@
+{
+  "name": "PseudoUY — Editor de Pseudocódigo",
+  "short_name": "PseudoUY",
+  "description": "Editor e intérprete educativo de pseudocódigo en español, listo para usar sin conexión.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#173ac0",
+  "background_color": "#e9eef6",
+  "lang": "es",
+  "icons": [
+    {
+      "src": "./assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./assets/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

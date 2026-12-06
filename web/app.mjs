@@ -1,47 +1,25 @@
-import { createProgramStepper, checkSyntax, parseProgram } from "./interpreter.mjs?v=20261206e";
-import { autoIndentCode, buildFlowchartSvg } from "./editor-tools.mjs?v=20261206e";
+import { createProgramStepper, checkSyntax, parseProgram } from "./interpreter.mjs?v=20261206f";
+import {
+  autoIndentCode,
+  buildFlowchartSvg,
+  toggleBlockComment,
+  computeAutoCloseEdit,
+  getAutocompleteSuggestions
+} from "./editor-tools.mjs?v=20261206f";
 import {
   LANGUAGE_OPTION_DEFINITIONS,
   DEFAULT_LANGUAGE_OPTIONS,
   STRICT_LANGUAGE_OPTIONS,
+  SECUNDARIA_UTU_LANGUAGE_OPTIONS,
+  FACULTAD_LANGUAGE_OPTIONS,
+  INSTITUTIONAL_PROFILES,
   normalizeLanguageOptions,
   detectProfileName
-} from "./language-options.mjs?v=20261206e";
-
-const examples = {
-  variables: `Algoritmo Variables
-  Definir precio, cantidad Como Real
-  precio <- 12.5
-  cantidad <- 4
-  Escribir "Total:", precio * cantidad
-FinAlgoritmo`,
-  condicional: `Algoritmo ClasificarNumero
-  Definir numero Como Entero
-  Leer numero
-  Si numero MOD 2 = 0 Entonces
-    Escribir numero, "es par"
-  Sino
-    Escribir numero, "es impar"
-  FinSi
-FinAlgoritmo`,
-  bucles: `Algoritmo TablaDeMultiplicar
-  Definir numero, i Como Entero
-  Leer numero
-  Para i <- 1 Hasta 10 Hacer
-    Escribir numero, "x", i, "=", numero * i
-  FinPara
-FinAlgoritmo`,
-  arreglos: `Algoritmo PromedioDeNotas
-  Definir i, suma Como Entero
-  Dimension notas[5]
-  suma <- 0
-  Para i <- 1 Hasta 5 Hacer
-    Leer notas[i]
-    suma <- suma + notas[i]
-  FinPara
-  Escribir "Promedio:", suma / 5
-FinAlgoritmo`
-};
+} from "./language-options.mjs?v=20261206f";
+import { EXPORT_LANGUAGES, transpileProgram } from "./transpiler.mjs?v=20261206f";
+import { encodeSharePayload, decodeSharePayload, generateQrSvg } from "./qr.mjs?v=20261206f";
+import { EXAMPLE_LEVELS, EXAMPLES_BY_ID } from "./examples.mjs?v=20261206f";
+import { evaluateTestCases, DEFAULT_TEST_SUITES } from "./grader.mjs?v=20261206f";
 
 const DEFAULT_HINT = "Pseudocódigo en español · se guarda automáticamente en este dispositivo";
 const MAX_HISTORY = 200;
@@ -65,7 +43,11 @@ const runButton = document.querySelector("#run");
 const status = document.querySelector("#status");
 const statusIndicator = document.querySelector("#status-indicator");
 const profileStatus = document.querySelector("#profile-status");
-const fileName = document.querySelector("#file-name");
+const offlineStatus = document.querySelector("#offline-status");
+const tabStrip = document.querySelector("#tab-strip");
+const newTabBtn = document.querySelector("#new-tab-btn");
+const autocompletePopup = document.querySelector("#autocomplete-popup");
+const examplesSelect = document.querySelector("#examples");
 const lineNumbers = document.querySelector("#line-numbers");
 const saveStatus = document.querySelector("#save-status");
 const workArea = document.querySelector(".work-area");
@@ -90,8 +72,14 @@ const toolbarErrors = document.querySelector("#toolbar-errors");
 const menuErrors = document.querySelector("#menu-errors");
 const menuProfileBadge = document.querySelector("#menu-profile-badge");
 const menuProfileFlexible = document.querySelector("#menu-profile-flexible");
+const menuProfileSecundaria = document.querySelector("#menu-profile-secundaria");
+const menuProfileFacultad = document.querySelector("#menu-profile-facultad");
 const menuProfileStrict = document.querySelector("#menu-profile-strict");
+const profilePresetSelect = document.querySelector("#profile-preset-select");
 const toolbarProfileBtn = document.querySelector("#toolbar-profile-btn");
+const toolbarInstallPwa = document.querySelector("#toolbar-install-pwa");
+const menuInstallPwa = document.querySelector("#menu-install-pwa");
+const installPwaSeparator = document.querySelector("#install-pwa-separator");
 const toolbarStepRun = document.querySelector("#toolbar-step-run");
 const findBar = document.querySelector("#find-bar");
 const findQuery = document.querySelector("#find-query");
@@ -106,6 +94,17 @@ const predefinedInputModal = document.querySelector("#predefined-input-modal");
 const predefinedInputText = document.querySelector("#predefined-input-text");
 const predefinedInputEnabled = document.querySelector("#predefined-input-enabled");
 const predefinedInputDot = document.querySelector("#predefined-input-dot");
+const shareModal = document.querySelector("#share-modal");
+const shareQrContainer = document.querySelector("#share-qr-container");
+const shareQrNote = document.querySelector("#share-qr-note");
+const shareUrlInput = document.querySelector("#share-url-input");
+const downloadShareQrBtn = document.querySelector("#download-share-qr");
+const graderModal = document.querySelector("#grader-modal");
+const graderTemplateSelect = document.querySelector("#grader-template-select");
+const graderFileInput = document.querySelector("#grader-file-input");
+const graderIgnoreCase = document.querySelector("#grader-ignore-case");
+const graderCasesList = document.querySelector("#grader-cases-list");
+const graderSummary = document.querySelector("#grader-summary");
 const menuExportSubmenu = document.querySelector("#menu-export-submenu");
 const menuExportTrigger = document.querySelector("#menu-export-trigger");
 const recentFilesList = document.querySelector("#recent-files-list");
@@ -136,6 +135,8 @@ const menuAbout = document.querySelector("#menu-about");
 const MAX_RECENT_FILES = 5;
 const RECENT_FILES_KEY = "pseint-web-recent";
 const PREDEFINED_INPUT_KEY = "pseint-web-predefined-input";
+const TABS_STORAGE_KEY = "pseint-web-tabs";
+const GRADER_STORAGE_KEY = "pseint-web-grader-cases";
 let saveTimer;
 let syntaxTimer;
 let programStepper;
@@ -158,6 +159,422 @@ let predefinedInputConfig = loadPredefinedInputConfig();
 let predefinedInputQueue = [];
 let splashTimers = [];
 let splashHideTimer;
+let tabCounter = 0;
+let tabs = [];
+let activeTabId = "";
+let acItems = [];
+let acIndex = 0;
+let lastShareSvg = "";
+let graderCases = loadGraderCases();
+let deferredInstallPrompt = null;
+
+function loadGraderCases() {
+  try {
+    const raw = localStorage.getItem(GRADER_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length) {
+        return parsed.map((tc, i) => ({
+          name: String(tc?.name || `Caso ${i + 1}`),
+          input: String(tc?.input ?? ""),
+          expected: String(tc?.expected ?? "")
+        }));
+      }
+    }
+  } catch {
+    // Ignorar error de lectura
+  }
+  return DEFAULT_TEST_SUITES.condicional.cases.map((tc) => ({ ...tc }));
+}
+
+function createTabObject(name = "sin_titulo.psc", content = getEmptyProgramTemplate(), breakpoints = []) {
+  return {
+    id: `tab-${++tabCounter}`,
+    name: String(name || "sin_titulo.psc"),
+    content: String(content ?? ""),
+    undoStack: [],
+    redoStack: [],
+    currentSnapshot: null,
+    breakpoints: new Set((breakpoints || []).filter((n) => Number.isInteger(n) && n > 0))
+  };
+}
+
+function getActiveTab() {
+  return tabs.find((tab) => tab.id === activeTabId) || tabs[0];
+}
+
+function getActiveFileName() {
+  return getActiveTab()?.name || "sin_titulo.psc";
+}
+
+function setActiveFileName(nextName) {
+  const tab = getActiveTab();
+  if (!tab) return;
+  tab.name = String(nextName || "sin_titulo.psc");
+  renderTabStrip();
+}
+
+function syncActiveTabFromEditor() {
+  const tab = getActiveTab();
+  if (!tab) return;
+  tab.content = code.value;
+  tab.undoStack = undoStack;
+  tab.redoStack = redoStack;
+  tab.currentSnapshot = currentSnapshot;
+}
+
+function renderTabStrip() {
+  if (!tabStrip) return;
+  tabStrip.innerHTML = "";
+  for (const tab of tabs) {
+    const isActive = tab.id === activeTabId;
+    const item = document.createElement("div");
+    item.className = `editor-tab${isActive ? " is-active" : ""}`;
+    item.setAttribute("role", "tab");
+    item.setAttribute("aria-selected", String(isActive));
+    item.dataset.tabId = tab.id;
+    item.tabIndex = isActive ? 0 : -1;
+
+    const dot = document.createElement("span");
+    dot.className = "document-dot";
+    dot.setAttribute("aria-hidden", "true");
+
+    const nameSpan = document.createElement("span");
+    nameSpan.className = "tab-name";
+    nameSpan.textContent = tab.name;
+    nameSpan.title = tab.name;
+    if (isActive) nameSpan.id = "file-name";
+
+    const closeBtn = document.createElement("button");
+    closeBtn.type = "button";
+    closeBtn.className = "tab-close";
+    closeBtn.textContent = "×";
+    closeBtn.title = `Cerrar ${tab.name}`;
+    closeBtn.setAttribute("aria-label", `Cerrar ${tab.name}`);
+    closeBtn.addEventListener("click", (event) => {
+      event.stopPropagation();
+      closeTabById(tab.id);
+    });
+
+    item.addEventListener("click", () => {
+      if (tab.id !== activeTabId) switchToTab(tab.id);
+    });
+    item.append(dot, nameSpan, closeBtn);
+    tabStrip.appendChild(item);
+  }
+}
+
+function applyTabToEditor(tab) {
+  activeTabId = tab.id;
+  code.value = tab.content;
+  undoStack = tab.undoStack;
+  redoStack = tab.redoStack;
+  currentSnapshot = tab.currentSnapshot || captureSnapshot();
+  tab.currentSnapshot = currentSnapshot;
+  renderTabStrip();
+  updateLineNumbers(true);
+  syncUndoRedoButtons();
+  if (activeLeftDrawer === "variables") renderLeftDrawer();
+}
+
+function switchToTab(tabId) {
+  const next = tabs.find((tab) => tab.id === tabId);
+  if (!next) return;
+  syncActiveTabFromEditor();
+  discardStepSession();
+  closeAutocomplete();
+  applyTabToEditor(next);
+  save();
+  setStatus(`Pestaña activa: ${next.name}`);
+  code.focus();
+}
+
+function openNewTab(name = null, initialContent = null, statusMsg = "Nueva pestaña") {
+  syncActiveTabFromEditor();
+  discardStepSession();
+  closeAutocomplete();
+  let finalName = name;
+  if (!finalName) {
+    const existing = new Set(tabs.map((t) => t.name));
+    if (!existing.has("sin_titulo.psc")) {
+      finalName = "sin_titulo.psc";
+    } else {
+      let n = 2;
+      while (existing.has(`sin_titulo_${n}.psc`)) n += 1;
+      finalName = `sin_titulo_${n}.psc`;
+    }
+  }
+  const content = initialContent ?? getEmptyProgramTemplate();
+  const nextTab = createTabObject(finalName, content);
+  tabs.push(nextTab);
+  applyTabToEditor(nextTab);
+  save();
+  setStatus(statusMsg);
+  code.focus();
+}
+
+function openContentInTab(name, content, statusMsg = "Archivo cargado") {
+  syncActiveTabFromEditor();
+  const matching = tabs.find((t) => t.name === name && t.content === content);
+  if (matching) {
+    switchToTab(matching.id);
+    recordRecentFile(name, content);
+    setStatus(statusMsg);
+    return;
+  }
+  const active = getActiveTab();
+  const isCleanBlank = active &&
+    active.name === "sin_titulo.psc" &&
+    active.content.trim() === getEmptyProgramTemplate().trim() &&
+    active.undoStack.length === 0;
+  if (isCleanBlank) {
+    discardStepSession();
+    closeAutocomplete();
+    active.name = name;
+    active.content = content;
+    active.undoStack = [];
+    active.redoStack = [];
+    active.currentSnapshot = null;
+    active.breakpoints = new Set();
+    applyTabToEditor(active);
+    save();
+    setStatus(statusMsg);
+    code.focus();
+  } else {
+    openNewTab(name, content, statusMsg);
+  }
+  recordRecentFile(name, content);
+}
+
+function closeTabById(tabId) {
+  const index = tabs.findIndex((t) => t.id === tabId);
+  if (index === -1) return;
+  syncActiveTabFromEditor();
+  const closing = tabs[index];
+  if (closing.content.trim() && closing.content.trim() !== getEmptyProgramTemplate().trim()) {
+    recordRecentFile(closing.name || "sin_titulo.psc", closing.content);
+  }
+  if (tabs.length === 1) {
+    discardStepSession();
+    closeAutocomplete();
+    const fresh = createTabObject("sin_titulo.psc", getEmptyProgramTemplate());
+    tabs = [fresh];
+    applyTabToEditor(fresh);
+    save();
+    setStatus("Archivo cerrado");
+    code.focus();
+    return;
+  }
+  tabs.splice(index, 1);
+  if (tabId === activeTabId) {
+    discardStepSession();
+    closeAutocomplete();
+    const fallback = tabs[Math.min(index, tabs.length - 1)];
+    applyTabToEditor(fallback);
+  } else {
+    renderTabStrip();
+  }
+  save();
+  setStatus(`Cerrado: ${closing.name}`);
+}
+
+function clearActiveBreakpoints() {
+  const tab = getActiveTab();
+  if (!tab) return;
+  tab.breakpoints.clear();
+  syncLineBreakpoints();
+  save();
+  setStatus("Puntos de interrupción eliminados");
+}
+
+function loadTabsState() {
+  let loadedTabs = [];
+  let savedActiveId = "";
+  try {
+    const raw = localStorage.getItem(TABS_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed?.tabs) && parsed.tabs.length) {
+        loadedTabs = parsed.tabs.map((entry) => createTabObject(
+          entry?.name || "sin_titulo.psc",
+          typeof entry?.content === "string" ? entry.content : getEmptyProgramTemplate(),
+          Array.isArray(entry?.breakpoints) ? entry.breakpoints : []
+        ));
+        const activeIdx = parsed.tabs.findIndex((t) => t.id === parsed.activeTabId);
+        savedActiveId = loadedTabs[Math.max(0, activeIdx)]?.id || "";
+      }
+    }
+  } catch {
+    // Ignorar error de almacenamiento local
+  }
+  if (!loadedTabs.length) {
+    let fallbackCode = getEmptyProgramTemplate();
+    try {
+      fallbackCode = localStorage.getItem("pseint-web-code") || fallbackCode;
+    } catch {
+      saveStatus.textContent = "El almacenamiento local no está disponible";
+    }
+    const single = createTabObject("sin_titulo.psc", fallbackCode);
+    loadedTabs = [single];
+    savedActiveId = single.id;
+  }
+  tabs = loadedTabs;
+  const active = tabs.find((t) => t.id === savedActiveId) || tabs[0];
+  applyTabToEditor(active);
+}
+
+function loadSharedHashIfPresent() {
+  const shared = decodeSharePayload(window.location.hash);
+  if (!shared) return;
+  openContentInTab(shared.name, shared.content, `Algoritmo compartido cargado (${shared.name})`);
+}
+
+function populateExamplesSelect() {
+  if (!examplesSelect) return;
+  examplesSelect.innerHTML = '<option value="">Seleccionar...</option>';
+  for (const group of EXAMPLE_LEVELS) {
+    const optGroup = document.createElement("optgroup");
+    optGroup.label = group.level;
+    for (const item of group.items) {
+      const opt = document.createElement("option");
+      opt.value = item.id;
+      opt.textContent = item.label;
+      optGroup.appendChild(opt);
+    }
+    examplesSelect.appendChild(optGroup);
+  }
+}
+
+function populateGraderTemplates() {
+  if (!graderTemplateSelect) return;
+  graderTemplateSelect.innerHTML = '<option value="">Cargar plantilla...</option>';
+  for (const [id, suite] of Object.entries(DEFAULT_TEST_SUITES)) {
+    const opt = document.createElement("option");
+    opt.value = id;
+    opt.textContent = suite.label;
+    graderTemplateSelect.appendChild(opt);
+  }
+}
+
+function closeAutocomplete() {
+  if (!autocompletePopup) return;
+  autocompletePopup.hidden = true;
+  autocompletePopup.innerHTML = "";
+  acItems = [];
+  acIndex = 0;
+}
+
+function positionAutocompletePopup() {
+  if (!autocompletePopup) return;
+  const before = code.value.slice(0, code.selectionStart ?? 0);
+  const lines = before.split("\n");
+  const row = lines.length - 1;
+  const col = lines.at(-1).length;
+  const style = getComputedStyle(code);
+  const lineH = Number.parseFloat(style.lineHeight) || 22;
+  const charW = (Number.parseFloat(style.fontSize) || 15) * 0.6;
+  const top = Math.min(Math.max(12, code.clientHeight - 48), Math.max(8, 7 + (row + 1) * lineH - code.scrollTop));
+  const left = Math.min(Math.max(10, code.clientWidth - 235), Math.max(10, 10 + col * charW - code.scrollLeft));
+  autocompletePopup.style.top = `${top}px`;
+  autocompletePopup.style.left = `${left}px`;
+}
+
+function applyAutocompleteItem(item) {
+  if (!item) return;
+  const cursorPos = code.selectionStart ?? 0;
+  const start = Math.max(0, cursorPos - (item.prefixLength || 0));
+  const end = code.selectionEnd ?? cursorPos;
+  code.setRangeText(item.insertText, start, end, "end");
+  const nextCursor = Math.max(start, start + item.insertText.length - (item.cursorBack || 0));
+  code.setSelectionRange(nextCursor, nextCursor);
+  closeAutocomplete();
+  onCodeModified({ recordHistory: true, immediateSyntax: false });
+  code.focus();
+}
+
+function renderAutocompletePopup() {
+  if (!autocompletePopup || !acItems.length) {
+    closeAutocomplete();
+    return;
+  }
+  const kindLabels = { var: "Var", keyword: "Cmd", type: "Tipo", func: "Fn" };
+  autocompletePopup.innerHTML = "";
+  acItems.forEach((item, index) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = `autocomplete-item${index === acIndex ? " is-selected" : ""}`;
+    btn.setAttribute("role", "option");
+    btn.setAttribute("aria-selected", String(index === acIndex));
+
+    const kindSpan = document.createElement("span");
+    kindSpan.className = `ac-kind is-${item.kind}`;
+    kindSpan.textContent = kindLabels[item.kind] || item.kind;
+
+    const labelSpan = document.createElement("span");
+    labelSpan.className = "ac-label";
+    labelSpan.textContent = item.label;
+
+    const detailSpan = document.createElement("span");
+    detailSpan.className = "ac-detail";
+    detailSpan.textContent = item.detail || "";
+
+    btn.append(kindSpan, labelSpan, detailSpan);
+    btn.addEventListener("mousedown", (event) => {
+      event.preventDefault();
+      applyAutocompleteItem(item);
+    });
+    autocompletePopup.appendChild(btn);
+  });
+  positionAutocompletePopup();
+  autocompletePopup.hidden = false;
+  autocompletePopup.querySelector(".is-selected")?.scrollIntoView({ block: "nearest" });
+}
+
+function triggerAutocomplete(force = false) {
+  const vars = Array.from(extractDeclaredVariables(code.value).values()).map((entry) => entry.name);
+  acItems = getAutocompleteSuggestions(code.value, code.selectionStart ?? 0, vars, { force });
+  acIndex = 0;
+  renderAutocompletePopup();
+}
+
+function maybeAutoTriggerAutocomplete() {
+  const before = code.value.slice(0, code.selectionStart ?? 0);
+  if (/[\p{L}_][\p{L}\p{N}_]{1,}$/u.test(before)) {
+    triggerAutocomplete(false);
+  } else {
+    closeAutocomplete();
+  }
+}
+
+function handleToggleComment() {
+  const res = toggleBlockComment(code.value, code.selectionStart ?? 0, code.selectionEnd ?? 0);
+  code.value = res.value;
+  code.focus();
+  code.setSelectionRange(res.selectionStart, res.selectionEnd);
+  onCodeModified({ recordHistory: true, immediateSyntax: true });
+  setStatus("Comentario alternado");
+}
+
+function updateOfflineIndicator() {
+  if (!offlineStatus) return;
+  const online = navigator.onLine !== false;
+  offlineStatus.textContent = online ? "En línea" : "Sin conexión";
+  offlineStatus.classList.toggle("is-offline", !online);
+}
+
+async function promptInstallPwa() {
+  if (!deferredInstallPrompt) return;
+  deferredInstallPrompt.prompt();
+  try {
+    await deferredInstallPrompt.userChoice;
+  } catch {
+    // Ignorar cancelación del usuario
+  }
+  deferredInstallPrompt = null;
+  toolbarInstallPwa?.setAttribute("hidden", "");
+  menuInstallPwa?.setAttribute("hidden", "");
+  installPwaSeparator?.setAttribute("hidden", "");
+}
 
 function clearSplashTimers() {
   splashTimers.forEach((timerId) => clearTimeout(timerId));
@@ -255,17 +672,8 @@ function recordRecentFile(name, content) {
 }
 
 function openRecentFile(entry) {
-  discardStepSession();
-  code.value = entry.content;
-  fileName.textContent = entry.name;
-  updateLineNumbers(true);
-  resetHistory();
-  if (activeLeftDrawer === "variables") renderLeftDrawer();
-  recordRecentFile(entry.name, entry.content);
-  save();
+  openContentInTab(entry.name, entry.content, `Archivo reciente cargado (${entry.name})`);
   menus.forEach((menu) => { menu.open = false; });
-  setStatus(`Archivo reciente cargado (${entry.name})`);
-  code.focus();
 }
 
 function renderRecentFiles() {
@@ -495,9 +903,29 @@ function scheduleSyntaxCheck() {
   syntaxTimer = setTimeout(() => updateSyntaxFeedback(false), 180);
 }
 
+function syncLineBreakpoints() {
+  const tab = getActiveTab();
+  const spans = lineNumbers.querySelectorAll("span[data-line]");
+  const maxLine = spans.length;
+  if (tab) {
+    for (const line of Array.from(tab.breakpoints)) {
+      if (line > maxLine) tab.breakpoints.delete(line);
+    }
+  }
+  spans.forEach((span) => {
+    const line = Number(span.dataset.line);
+    span.classList.toggle("has-breakpoint", Boolean(tab?.breakpoints?.has(line)));
+  });
+}
+
 function updateLineNumbers(immediateSyntax = false) {
   const count = code.value.split("\n").length;
-  lineNumbers.innerHTML = Array.from({ length: count }, (_, index) => `<span data-line="${index + 1}">${index + 1}</span>`).join("");
+  const activeBreakpoints = getActiveTab()?.breakpoints;
+  lineNumbers.innerHTML = Array.from({ length: count }, (_, index) => {
+    const line = index + 1;
+    const bpClass = activeBreakpoints?.has(line) ? ' class="has-breakpoint"' : "";
+    return `<span data-line="${line}"${bpClass}>${line}</span>`;
+  }).join("");
   lineNumbers.scrollTop = code.scrollTop;
   renderCodeHighlight();
   if (immediateSyntax) {
@@ -793,7 +1221,7 @@ function constrainFloatingWindow(element) {
 function makeWindowDraggable(element, titlebar) {
   let drag;
   titlebar.addEventListener("pointerdown", (event) => {
-    if (!element.classList.contains("is-floating") || event.button !== 0 || event.target.closest("button")) return;
+    if (!element.classList.contains("is-floating") || event.button !== 0 || event.target.closest("button, .editor-tab")) return;
     const rect = element.getBoundingClientRect();
     element.style.right = "auto";
     element.style.bottom = "auto";
@@ -851,17 +1279,42 @@ function updateConsoleOutput(emptyMessage = "La consola está lista.") {
   stepResult.scrollTop = stepResult.scrollHeight;
 }
 
+function shouldPauseAtBreakpoint(event) {
+  if (!event || event.type === "read") return false;
+  const tab = getActiveTab();
+  return Boolean(tab?.breakpoints?.has(event.line));
+}
+
+function pauseOnBreakpoint(line) {
+  autoEvaluating = false;
+  autoEvaluationId += 1;
+  traceCurrentRun = true;
+  if (pendingStep) renderStepState(pendingStep);
+  firstStepButton.disabled = false;
+  evaluateButton.disabled = pendingStep?.type === "read";
+  setEvaluateLabel("Continuar");
+  setStatus(`Pausado en punto de interrupción · línea ${line}`);
+}
+
 async function runNormally() {
   traceCurrentRun = false;
   runButton.disabled = true;
   runButton.innerHTML = '<span aria-hidden="true">▶</span><span class="button-label">Ejecutando...</span>';
   try {
     await startStepSession(false);
+    if (programStepper && shouldPauseAtBreakpoint(pendingStep)) {
+      pauseOnBreakpoint(pendingStep.line);
+      return;
+    }
     let executedSteps = 0;
     while (programStepper) {
       const state = programStepper.state;
       const previousOutput = state.output;
       await advanceOneStep();
+      if (programStepper && shouldPauseAtBreakpoint(pendingStep)) {
+        pauseOnBreakpoint(pendingStep.line);
+        break;
+      }
       executedSteps += 1;
       if (!programStepper || state.output !== previousOutput || executedSteps % 200 === 0) {
         await new Promise((resolve) => setTimeout(resolve, 0));
@@ -1169,7 +1622,13 @@ async function evaluateSteps() {
   try {
     while (autoEvaluating && evaluationId === autoEvaluationId && programStepper) {
       await new Promise((resolve) => setTimeout(resolve, delays[Number(speedInput.value) - 1]));
-      if (autoEvaluating && evaluationId === autoEvaluationId && programStepper) await advanceOneStep();
+      if (autoEvaluating && evaluationId === autoEvaluationId && programStepper) {
+        await advanceOneStep();
+        if (programStepper && shouldPauseAtBreakpoint(pendingStep)) {
+          pauseOnBreakpoint(pendingStep.line);
+          break;
+        }
+      }
     }
   } finally {
     if (evaluationId === autoEvaluationId) {
@@ -1293,7 +1752,7 @@ function redo() {
 }
 
 function getBaseFileName() {
-  const raw = (fileName.textContent || "sin_titulo.psc").trim();
+  const raw = (getActiveFileName() || "sin_titulo.psc").trim();
   const base = raw.replace(/\.psc$/i, "");
   return base || "sin_titulo";
 }
@@ -1308,25 +1767,26 @@ function downloadBlob(content, filename, mimeType = "text/plain;charset=utf-8") 
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-function downloadCode(name = fileName.textContent) {
+function downloadCode(name = getActiveFileName()) {
   const normalized = /\.psc$/i.test(name) ? name : `${name}.psc`;
   downloadBlob(code.value, normalized, "text/plain;charset=utf-8");
 }
 
 function saveAndDownload() {
   save();
-  recordRecentFile(fileName.textContent || "sin_titulo.psc", code.value);
-  downloadCode(fileName.textContent);
-  setStatus(`Archivo guardado (${fileName.textContent})`);
+  const activeName = getActiveFileName() || "sin_titulo.psc";
+  recordRecentFile(activeName, code.value);
+  downloadCode(activeName);
+  setStatus(`Archivo guardado (${activeName})`);
 }
 
 function saveAs() {
-  const suggested = fileName.textContent || "mi_algoritmo.psc";
+  const suggested = getActiveFileName() || "mi_algoritmo.psc";
   const entered = window.prompt("Guardar algoritmo como (.psc):", suggested);
   if (!entered || !entered.trim()) return;
   const trimmed = entered.trim();
   const finalName = /\.psc$/i.test(trimmed) ? trimmed : `${trimmed}.psc`;
-  fileName.textContent = finalName;
+  setActiveFileName(finalName);
   save();
   recordRecentFile(finalName, code.value);
   downloadCode(finalName);
@@ -1373,8 +1833,7 @@ function exportAsHtml() {
 function exportAsSvg() {
   try {
     const ast = parseProgram(code.value, languageOptions);
-    const titleMatch = code.value.match(/^\s*(?:Algoritmo|Proceso)\s+([^\s;]+)/im);
-    const title = titleMatch?.[1] || getBaseFileName();
+    const title = getAlgorithmTitle();
     const svg = buildFlowchartSvg(ast, title, languageOptions);
     const base = getBaseFileName();
     downloadBlob(svg, `${base}.svg`, "image/svg+xml;charset=utf-8");
@@ -1382,6 +1841,26 @@ function exportAsSvg() {
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     setStatus(`No se pudo exportar el diagrama: ${message}`, true);
+    updateSyntaxFeedback(false);
+  }
+}
+
+function exportToLanguage(langId) {
+  const meta = EXPORT_LANGUAGES.find((entry) => entry.id === langId);
+  if (!meta) return;
+  try {
+    const ast = parseProgram(code.value, languageOptions);
+    const title = getAlgorithmTitle();
+    const translated = transpileProgram(ast, langId, { title, options: languageOptions });
+    const base = getBaseFileName();
+    const outName = langId === "java"
+      ? `${title.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9_]/g, "") || "Programa"}.${meta.ext}`
+      : `${base}.${meta.ext}`;
+    downloadBlob(translated, outName, meta.mime);
+    setStatus(`Exportado a ${meta.label} (${outName})`);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    setStatus(`No se pudo exportar a ${meta.label}: ${message}`, true);
     updateSyntaxFeedback(false);
   }
 }
@@ -1562,11 +2041,15 @@ function findStep(direction = 1) {
   findCount.textContent = `${matchIndex + 1} / ${matches.length}`;
 }
 
+function getAlgorithmTitle() {
+  const titleMatch = code.value.match(/^\s*(?:Algoritmo|Proceso)\s+([^\s;]+)/im);
+  return titleMatch?.[1] || getActiveFileName().replace(/\.psc$/i, "") || "Algoritmo";
+}
+
 function openFlowchartModal() {
   try {
     const ast = parseProgram(code.value, languageOptions);
-    const titleMatch = code.value.match(/^\s*(?:Algoritmo|Proceso)\s+([^\s;]+)/im);
-    const title = titleMatch?.[1] || fileName.textContent.replace(/\.psc$/i, "") || "Algoritmo";
+    const title = getAlgorithmTitle();
     flowchartTitle.textContent = `${languageOptions.useNassiShneiderman ? "Diagrama Nassi-Shneiderman" : "Diagrama de flujo"} · ${title}`;
     flowchartCanvas.innerHTML = buildFlowchartSvg(ast, title, languageOptions);
     flowchartModal.hidden = false;
@@ -1609,18 +2092,44 @@ function applyEditorOptionPreferences() {
 
   const profileName = detectProfileName(languageOptions);
   const isStrict = profileName === "Estricto";
+  const isUtu = profileName === "Secundaria / UTU";
+  const isFacultad = profileName === "Facultad";
   const isCustom = profileName === "Personalizado";
-  profileStatus.textContent = `Perfil: ${profileName}`;
-  profileStatus.classList.toggle("is-strict", isStrict);
-  profileStatus.classList.toggle("is-custom", isCustom);
-  if (toolbarProfileBtn) {
-    toolbarProfileBtn.textContent = `Perfil: ${profileName}`;
-    toolbarProfileBtn.classList.toggle("is-strict", isStrict);
-    toolbarProfileBtn.classList.toggle("is-custom", isCustom);
+  for (const el of [profileStatus, toolbarProfileBtn].filter(Boolean)) {
+    el.textContent = `Perfil: ${profileName}`;
+    el.classList.toggle("is-strict", isStrict);
+    el.classList.toggle("is-utu", isUtu);
+    el.classList.toggle("is-facultad", isFacultad);
+    el.classList.toggle("is-custom", isCustom);
   }
   if (menuProfileBadge) menuProfileBadge.textContent = profileName;
-  if (menuProfileFlexible) menuProfileFlexible.setAttribute("aria-pressed", String(profileName === "Flexible"));
-  if (menuProfileStrict) menuProfileStrict.setAttribute("aria-pressed", String(isStrict));
+  menuProfileFlexible?.setAttribute("aria-pressed", String(profileName === "Flexible"));
+  menuProfileSecundaria?.setAttribute("aria-pressed", String(isUtu));
+  menuProfileFacultad?.setAttribute("aria-pressed", String(isFacultad));
+  menuProfileStrict?.setAttribute("aria-pressed", String(isStrict));
+}
+
+function populateProfilePresetSelect() {
+  if (!profilePresetSelect) return;
+  profilePresetSelect.innerHTML = "";
+  const customOpt = document.createElement("option");
+  customOpt.value = "";
+  customOpt.textContent = "Personalizado (manual)";
+  profilePresetSelect.appendChild(customOpt);
+  for (const preset of INSTITUTIONAL_PROFILES) {
+    const opt = document.createElement("option");
+    opt.value = preset.id;
+    opt.textContent = preset.name;
+    opt.title = preset.description;
+    profilePresetSelect.appendChild(opt);
+  }
+}
+
+function syncPresetSelectFromDraft() {
+  if (!profilePresetSelect) return;
+  const draftName = detectProfileName(collectDraftOptions());
+  const matched = INSTITUTIONAL_PROFILES.find((p) => p.name === draftName);
+  profilePresetSelect.value = matched ? matched.id : "";
 }
 
 function renderLanguageOptionsList(options) {
@@ -1653,7 +2162,12 @@ function renderLanguageOptionsList(options) {
     preferEntry.row.classList.toggle("is-disabled", !allowed);
   };
 
-  checkboxByKey.get("allowRepeatWhile")?.checkbox.addEventListener("change", syncRepeatWhileDependency);
+  checkboxByKey.forEach(({ checkbox }) => {
+    checkbox.addEventListener("change", () => {
+      syncRepeatWhileDependency();
+      syncPresetSelectFromDraft();
+    });
+  });
   syncRepeatWhileDependency();
 }
 
@@ -1679,7 +2193,9 @@ function saveLanguageOptions(nextOptions, message) {
 }
 
 function openLanguageOptionsModal() {
+  populateProfilePresetSelect();
   renderLanguageOptionsList(languageOptions);
+  syncPresetSelectFromDraft();
   languageOptionsModal.hidden = false;
   languageOptionsList.querySelector('input[type="checkbox"]')?.focus();
 }
@@ -1706,6 +2222,178 @@ function closePredefinedInputModal() {
   code.focus();
 }
 
+function openShareModal() {
+  if (!shareModal) return;
+  const activeName = getActiveFileName();
+  const hash = encodeSharePayload(activeName, code.value);
+  const baseHref = window.location.href.split("#")[0];
+  const shareUrl = `${baseHref}${hash}`;
+  shareUrlInput.value = shareUrl;
+  shareQrContainer.innerHTML = "";
+  shareQrNote.hidden = true;
+  lastShareSvg = "";
+  if (downloadShareQrBtn) downloadShareQrBtn.disabled = false;
+  try {
+    lastShareSvg = generateQrSvg(shareUrl, { size: 220, margin: 4 });
+    shareQrContainer.innerHTML = lastShareSvg;
+  } catch (error) {
+    if (downloadShareQrBtn) downloadShareQrBtn.disabled = true;
+    shareQrNote.textContent = error instanceof Error ? error.message : String(error);
+    shareQrNote.hidden = false;
+  }
+  shareModal.hidden = false;
+  shareUrlInput.select();
+}
+
+function closeShareModal() {
+  if (!shareModal || shareModal.hidden) return;
+  shareModal.hidden = true;
+  code.focus();
+}
+
+async function copyShareUrl() {
+  const url = shareUrlInput?.value || "";
+  if (!url) return;
+  try {
+    await navigator.clipboard.writeText(url);
+    setStatus("Enlace compartible copiado al portapapeles");
+  } catch {
+    shareUrlInput.select();
+    setStatus("Enlace seleccionado; usa Ctrl+C para copiarlo.");
+  }
+}
+
+function downloadShareQrSvg() {
+  if (!lastShareSvg) return;
+  const target = `qr_${getBaseFileName()}.svg`;
+  downloadBlob(lastShareSvg, target, "image/svg+xml;charset=utf-8");
+  setStatus(`Código QR descargado (${target})`);
+}
+
+function saveGraderCases() {
+  try {
+    localStorage.setItem(GRADER_STORAGE_KEY, JSON.stringify(graderCases));
+  } catch {
+    // Ignorar error de almacenamiento local
+  }
+}
+
+function renderGraderCases(lastResults = null) {
+  if (!graderCasesList) return;
+  graderCasesList.innerHTML = "";
+  if (!graderCases.length) {
+    const empty = document.createElement("p");
+    empty.className = "drawer-empty";
+    empty.textContent = 'No hay casos configurados. Pulsa "+ Agregar caso" o carga una plantilla.';
+    graderCasesList.appendChild(empty);
+    return;
+  }
+
+  graderCases.forEach((tc, index) => {
+    const card = document.createElement("div");
+    card.className = "grader-case";
+
+    const head = document.createElement("div");
+    head.className = "grader-case-head";
+    const nameInput = document.createElement("input");
+    nameInput.type = "text";
+    nameInput.value = tc.name || `Caso ${index + 1}`;
+    nameInput.setAttribute("aria-label", `Nombre del caso ${index + 1}`);
+    nameInput.addEventListener("input", () => {
+      graderCases[index].name = nameInput.value;
+      saveGraderCases();
+    });
+    head.appendChild(nameInput);
+
+    const result = lastResults?.[index];
+    if (result) {
+      const badge = document.createElement("span");
+      badge.className = `grader-badge ${result.passed ? "is-pass" : "is-fail"}`;
+      badge.textContent = result.passed ? "Pasa" : "Falla";
+      head.appendChild(badge);
+    }
+
+    const removeBtn = document.createElement("button");
+    removeBtn.type = "button";
+    removeBtn.className = "grader-case-remove";
+    removeBtn.textContent = "Quitar";
+    removeBtn.addEventListener("click", () => {
+      graderCases.splice(index, 1);
+      saveGraderCases();
+      renderGraderCases();
+    });
+    head.appendChild(removeBtn);
+
+    const grid = document.createElement("div");
+    grid.className = "grader-case-grid";
+
+    const inLabel = document.createElement("label");
+    inLabel.textContent = "Entradas (una por línea)";
+    const inArea = document.createElement("textarea");
+    inArea.value = tc.input;
+    inArea.spellcheck = false;
+    inArea.addEventListener("input", () => {
+      graderCases[index].input = inArea.value;
+      saveGraderCases();
+    });
+    inLabel.appendChild(inArea);
+
+    const expLabel = document.createElement("label");
+    expLabel.textContent = "Salida esperada";
+    const expArea = document.createElement("textarea");
+    expArea.value = tc.expected;
+    expArea.spellcheck = false;
+    expArea.addEventListener("input", () => {
+      graderCases[index].expected = expArea.value;
+      saveGraderCases();
+    });
+    expLabel.appendChild(expArea);
+
+    grid.append(inLabel, expLabel);
+    card.append(head, grid);
+
+    if (result && !result.passed) {
+      const diff = document.createElement("pre");
+      diff.className = "grader-diff";
+      diff.textContent = result.error
+        ? `Error: ${result.error}`
+        : `Esperado:\n${result.expected || "(vacío)"}\n\nObtenido:\n${result.actual || "(vacío)"}`;
+      card.appendChild(diff);
+    }
+
+    graderCasesList.appendChild(card);
+  });
+}
+
+function openGraderModal() {
+  if (!graderModal) return;
+  renderGraderCases();
+  graderSummary.className = "grader-summary";
+  graderSummary.textContent = "Configura casos de prueba y pulsa Ejecutar pruebas.";
+  graderModal.hidden = false;
+  document.querySelector("#run-grader-btn")?.focus();
+}
+
+function closeGraderModal() {
+  if (!graderModal || graderModal.hidden) return;
+  graderModal.hidden = true;
+  code.focus();
+}
+
+function runGrader() {
+  const evaluation = evaluateTestCases(code.value, graderCases, languageOptions, {
+    trimLines: true,
+    ignoreCase: Boolean(graderIgnoreCase?.checked)
+  });
+  renderGraderCases(evaluation.results);
+  const allPass = evaluation.totalCount > 0 && evaluation.passedCount === evaluation.totalCount;
+  graderSummary.className = `grader-summary ${allPass ? "is-pass" : "is-fail"}`;
+  graderSummary.textContent = evaluation.totalCount
+    ? `Resultado: ${evaluation.passedCount} / ${evaluation.totalCount} pruebas aprobadas (${evaluation.scorePercent}%)`
+    : "Agrega al menos un caso de prueba para evaluar.";
+  setStatus(graderSummary.textContent, !allPass && evaluation.totalCount > 0);
+}
+
 function saveDraftProfileToFile() {
   const current = collectDraftOptions();
   downloadBlob(`${JSON.stringify(current, null, 2)}\n`, "perfil_pseudouy.json", "application/json;charset=utf-8");
@@ -1713,24 +2401,11 @@ function saveDraftProfileToFile() {
 }
 
 function newFile() {
-  discardStepSession();
-  code.value = getEmptyProgramTemplate();
-  fileName.textContent = "sin_titulo.psc";
-  updateLineNumbers(true);
-  resetHistory();
-  if (activeLeftDrawer === "variables") renderLeftDrawer();
-  save();
-  setStatus("Nuevo algoritmo");
-  code.focus();
+  openNewTab();
 }
 
 function closeCurrentFile() {
-  const currentContent = code.value;
-  if (currentContent.trim() && currentContent.trim() !== getEmptyProgramTemplate().trim()) {
-    recordRecentFile(fileName.textContent || "sin_titulo.psc", currentContent);
-  }
-  newFile();
-  setStatus("Archivo cerrado");
+  closeTabById(activeTabId);
 }
 
 function exitSession() {
@@ -1741,46 +2416,112 @@ function exitSession() {
   closeFlowchartModal();
   closeLanguageOptionsModal();
   closePredefinedInputModal();
+  closeShareModal();
+  closeGraderModal();
   document.querySelector("#ayuda").hidden = true;
   setStatus("Sesión guardada. Puedes cerrar esta pestaña del navegador.");
 }
 
 function save() {
+  syncActiveTabFromEditor();
   try {
     localStorage.setItem("pseint-web-code", code.value);
+    const serialized = {
+      activeTabId,
+      tabs: tabs.map((tab) => ({
+        id: tab.id,
+        name: tab.name,
+        content: tab.content,
+        breakpoints: Array.from(tab.breakpoints).sort((a, b) => a - b)
+      }))
+    };
+    localStorage.setItem(TABS_STORAGE_KEY, JSON.stringify(serialized));
     saveStatus.textContent = "Cambios guardados";
   } catch {
     saveStatus.textContent = "No se pudo guardar en este dispositivo";
   }
 }
 
-try {
-  code.value = localStorage.getItem("pseint-web-code") || getEmptyProgramTemplate();
-} catch {
-  code.value = getEmptyProgramTemplate();
-  saveStatus.textContent = "El almacenamiento local no está disponible";
-}
+populateExamplesSelect();
+populateGraderTemplates();
+loadTabsState();
 applyEditorOptionPreferences();
+loadSharedHashIfPresent();
 renderRecentFiles();
 syncPredefinedInputIndicator();
-updateLineNumbers(true);
-resetHistory();
+updateOfflineIndicator();
 setStatus(`Bienvenido a PseudoUY (perfil ${detectProfileName(languageOptions)})`);
 
-code.addEventListener("input", () => onCodeModified({ recordHistory: true, immediateSyntax: false }));
+code.addEventListener("input", () => {
+  onCodeModified({ recordHistory: true, immediateSyntax: false });
+  maybeAutoTriggerAutocomplete();
+});
 code.addEventListener("scroll", () => {
   lineNumbers.scrollTop = code.scrollTop;
   codeHighlight.scrollTop = code.scrollTop;
   codeHighlight.scrollLeft = code.scrollLeft;
+  if (autocompletePopup && !autocompletePopup.hidden) closeAutocomplete();
+});
+code.addEventListener("blur", () => {
+  setTimeout(() => {
+    if (document.activeElement && autocompletePopup?.contains(document.activeElement)) return;
+    closeAutocomplete();
+  }, 120);
 });
 code.addEventListener("keydown", (event) => {
+  if (autocompletePopup && !autocompletePopup.hidden && acItems.length) {
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      acIndex = (acIndex + 1) % acItems.length;
+      renderAutocompletePopup();
+      return;
+    }
+    if (event.key === "ArrowUp") {
+      event.preventDefault();
+      acIndex = (acIndex - 1 + acItems.length) % acItems.length;
+      renderAutocompletePopup();
+      return;
+    }
+    if (event.key === "Enter" || event.key === "Tab") {
+      event.preventDefault();
+      applyAutocompleteItem(acItems[acIndex]);
+      return;
+    }
+    if (event.key === "Escape") {
+      event.preventDefault();
+      closeAutocomplete();
+      return;
+    }
+  }
+  if ((event.ctrlKey || event.metaKey) && !event.altKey && (event.code === "Space" || event.key === " ")) {
+    event.preventDefault();
+    triggerAutocomplete(true);
+    return;
+  }
+  if ((event.ctrlKey || event.metaKey) && !event.altKey && (event.key === "/" || event.code === "Slash")) {
+    event.preventDefault();
+    handleToggleComment();
+    return;
+  }
   if (event.key === "Tab") {
     event.preventDefault();
     const start = code.selectionStart;
     const end = code.selectionEnd;
     code.setRangeText("  ", start, end, "end");
-    code.dispatchEvent(new Event("input"));
+    onCodeModified({ recordHistory: true, immediateSyntax: false });
     return;
+  }
+  if (event.key === "Enter" && !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey) {
+    if (code.selectionStart === code.selectionEnd) {
+      const edit = computeAutoCloseEdit(code.value, code.selectionStart ?? 0, languageOptions);
+      if (edit) {
+        event.preventDefault();
+        code.value = edit.value;
+        code.setSelectionRange(edit.cursor, edit.cursor);
+        onCodeModified({ recordHistory: true, immediateSyntax: false });
+        return;
+      }
+    }
   }
   if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
     event.preventDefault();
@@ -1799,6 +2540,24 @@ code.addEventListener("keydown", (event) => {
   }
 });
 
+lineNumbers.addEventListener("click", (event) => {
+  const span = event.target.closest("span[data-line]");
+  if (!span) return;
+  const line = Number(span.dataset.line);
+  const tab = getActiveTab();
+  if (!tab || !Number.isFinite(line)) return;
+  if (tab.breakpoints.has(line)) {
+    tab.breakpoints.delete(line);
+    span.classList.remove("has-breakpoint");
+    setStatus(`Punto de interrupción quitado en línea ${line}`);
+  } else {
+    tab.breakpoints.add(line);
+    span.classList.add("has-breakpoint");
+    setStatus(`Punto de interrupción agregado en línea ${line}`);
+  }
+  save();
+});
+
 runButton.addEventListener("click", runFromControls);
 document.querySelector("#toolbar-run").addEventListener("click", runFromControls);
 document.querySelector("#menu-run").addEventListener("click", runFromControls);
@@ -1809,6 +2568,8 @@ document.querySelector("#menu-step-run").addEventListener("click", startAutomati
 document.querySelector("#menu-explained-run").addEventListener("click", startExplainedStepping);
 document.querySelector("#menu-check-syntax").addEventListener("click", verifySyntaxNow);
 document.querySelector("#menu-predefine-input").addEventListener("click", openPredefinedInputModal);
+document.querySelector("#menu-grader")?.addEventListener("click", openGraderModal);
+document.querySelector("#menu-clear-breakpoints")?.addEventListener("click", clearActiveBreakpoints);
 explainSteps?.addEventListener("change", () => {
   if (!stepExplanation) return;
   if (traceCurrentRun && explainSteps.checked && pendingStep) {
@@ -1827,11 +2588,23 @@ flowchartModal.addEventListener("click", (event) => {
 document.querySelector("#menu-language-options").addEventListener("click", openLanguageOptionsModal);
 toolbarProfileBtn?.addEventListener("click", openLanguageOptionsModal);
 profileStatus?.addEventListener("click", openLanguageOptionsModal);
-document.querySelector("#menu-profile-flexible").addEventListener("click", () => {
+menuProfileFlexible?.addEventListener("click", () => {
   saveLanguageOptions(DEFAULT_LANGUAGE_OPTIONS, "Perfil Flexible activado");
 });
-document.querySelector("#menu-profile-strict").addEventListener("click", () => {
+menuProfileSecundaria?.addEventListener("click", () => {
+  saveLanguageOptions(SECUNDARIA_UTU_LANGUAGE_OPTIONS, "Perfil Secundaria / UTU activado");
+});
+menuProfileFacultad?.addEventListener("click", () => {
+  saveLanguageOptions(FACULTAD_LANGUAGE_OPTIONS, "Perfil Facultad activado");
+});
+menuProfileStrict?.addEventListener("click", () => {
   saveLanguageOptions(STRICT_LANGUAGE_OPTIONS, "Perfil Estricto activado");
+});
+profilePresetSelect?.addEventListener("change", () => {
+  const preset = INSTITUTIONAL_PROFILES.find((p) => p.id === profilePresetSelect.value);
+  if (!preset) return;
+  renderLanguageOptionsList(preset.options);
+  setStatus(`Vista previa de perfil ${preset.name}; pulsa Aceptar para aplicar.`);
 });
 document.querySelector("#close-language-options").addEventListener("click", closeLanguageOptionsModal);
 document.querySelector("#cancel-language-options").addEventListener("click", closeLanguageOptionsModal);
@@ -1860,6 +2633,66 @@ document.querySelector("#accept-predefined-input").addEventListener("click", () 
 predefinedInputModal?.addEventListener("click", (event) => {
   if (event.target === predefinedInputModal) closePredefinedInputModal();
 });
+
+document.querySelector("#close-share-modal")?.addEventListener("click", closeShareModal);
+document.querySelector("#done-share-modal")?.addEventListener("click", closeShareModal);
+shareModal?.addEventListener("click", (event) => {
+  if (event.target === shareModal) closeShareModal();
+});
+document.querySelector("#copy-share-url")?.addEventListener("click", copyShareUrl);
+downloadShareQrBtn?.addEventListener("click", downloadShareQrSvg);
+
+document.querySelector("#close-grader-modal")?.addEventListener("click", closeGraderModal);
+document.querySelector("#cancel-grader-modal")?.addEventListener("click", closeGraderModal);
+graderModal?.addEventListener("click", (event) => {
+  if (event.target === graderModal) closeGraderModal();
+});
+document.querySelector("#grader-add-case")?.addEventListener("click", () => {
+  graderCases.push({
+    name: `Caso ${graderCases.length + 1}`,
+    input: "",
+    expected: ""
+  });
+  saveGraderCases();
+  renderGraderCases();
+});
+graderTemplateSelect?.addEventListener("change", () => {
+  const suite = DEFAULT_TEST_SUITES[graderTemplateSelect.value];
+  if (!suite) return;
+  graderCases = suite.cases.map((tc) => ({ ...tc }));
+  saveGraderCases();
+  renderGraderCases();
+  graderSummary.className = "grader-summary";
+  graderSummary.textContent = `Plantilla cargada: ${suite.label}`;
+  graderTemplateSelect.value = "";
+});
+document.querySelector("#grader-import-btn")?.addEventListener("click", () => graderFileInput?.click());
+graderFileInput?.addEventListener("change", async () => {
+  const file = graderFileInput.files?.[0];
+  if (!file) return;
+  try {
+    const parsed = JSON.parse(await file.text());
+    if (!Array.isArray(parsed)) throw new Error("El archivo debe ser una lista JSON de casos.");
+    graderCases = parsed.map((tc, i) => ({
+      name: String(tc?.name || `Caso ${i + 1}`),
+      input: String(tc?.input ?? ""),
+      expected: String(tc?.expected ?? "")
+    }));
+    saveGraderCases();
+    renderGraderCases();
+    setStatus(`Importados ${graderCases.length} casos de prueba`);
+  } catch (error) {
+    setStatus(`No se pudieron importar los casos: ${error.message}`, true);
+  } finally {
+    graderFileInput.value = "";
+  }
+});
+document.querySelector("#grader-export-btn")?.addEventListener("click", () => {
+  downloadBlob(`${JSON.stringify(graderCases, null, 2)}\n`, `pruebas_${getBaseFileName()}.json`, "application/json;charset=utf-8");
+  setStatus("Casos de prueba exportados en JSON");
+});
+document.querySelector("#run-grader-btn")?.addEventListener("click", runGrader);
+
 document.querySelector("#load-profile-btn").addEventListener("click", () => profileFileInput.click());
 document.querySelector("#save-profile-btn").addEventListener("click", saveDraftProfileToFile);
 profileFileInput.addEventListener("change", async () => {
@@ -1868,6 +2701,10 @@ profileFileInput.addEventListener("change", async () => {
   try {
     const parsed = JSON.parse(await file.text());
     renderLanguageOptionsList(normalizeLanguageOptions(parsed));
+    if (profilePresetSelect) {
+      const matched = INSTITUTIONAL_PROFILES.find((p) => p.name === detectProfileName(parsed));
+      profilePresetSelect.value = matched ? matched.id : "";
+    }
     setStatus("Perfil cargado en el diálogo; pulsa Aceptar para aplicar.");
   } catch (error) {
     setStatus(`No se pudo cargar el perfil: ${error.message}`, true);
@@ -1890,10 +2727,11 @@ speedInput.addEventListener("input", () => {
 const fileInput = document.querySelector("#file-input");
 document.querySelector("#new-file").addEventListener("click", newFile);
 document.querySelector("#toolbar-new").addEventListener("click", newFile);
-document.querySelector("#close-tab").addEventListener("click", closeCurrentFile);
+newTabBtn?.addEventListener("click", () => openNewTab());
 document.querySelector("#menu-close").addEventListener("click", closeCurrentFile);
 document.querySelector("#menu-exit").addEventListener("click", exitSession);
 document.querySelector("#menu-print").addEventListener("click", printAlgorithm);
+document.querySelector("#menu-share")?.addEventListener("click", openShareModal);
 menuExportTrigger?.addEventListener("click", (event) => {
   event.stopPropagation();
   const isOpen = menuExportSubmenu.classList.toggle("is-open");
@@ -1911,6 +2749,12 @@ document.querySelector("#menu-export-txt").addEventListener("click", () => {
 });
 document.querySelector("#menu-export-html").addEventListener("click", exportAsHtml);
 document.querySelector("#menu-export-svg").addEventListener("click", exportAsSvg);
+document.querySelector("#menu-export-py")?.addEventListener("click", () => exportToLanguage("python"));
+document.querySelector("#menu-export-js")?.addEventListener("click", () => exportToLanguage("javascript"));
+document.querySelector("#menu-export-c")?.addEventListener("click", () => exportToLanguage("c"));
+document.querySelector("#menu-export-cpp")?.addEventListener("click", () => exportToLanguage("cpp"));
+document.querySelector("#menu-export-java")?.addEventListener("click", () => exportToLanguage("java"));
+document.querySelector("#menu-export-cs")?.addEventListener("click", () => exportToLanguage("csharp"));
 document.querySelector("#open-file").addEventListener("click", () => fileInput.click());
 document.querySelector("#menu-open").addEventListener("click", () => fileInput.click());
 document.querySelector("#download").addEventListener("click", saveAndDownload);
@@ -1934,6 +2778,11 @@ document.querySelector("#select-all").addEventListener("click", () => {
 });
 document.querySelector("#toolbar-indent").addEventListener("click", applyAutoIndent);
 document.querySelector("#menu-indent").addEventListener("click", applyAutoIndent);
+document.querySelector("#menu-toggle-comment")?.addEventListener("click", handleToggleComment);
+document.querySelector("#menu-autocomplete")?.addEventListener("click", () => {
+  code.focus();
+  triggerAutocomplete(true);
+});
 toolbarErrors.addEventListener("click", toggleSyntaxErrors);
 menuErrors.addEventListener("click", toggleSyntaxErrors);
 
@@ -2021,6 +2870,15 @@ document.addEventListener("keydown", (event) => {
   }
   if (event.key === "Escape") {
     menus.forEach((menu) => { menu.open = false; });
+    closeAutocomplete();
+    if (shareModal && !shareModal.hidden) {
+      closeShareModal();
+      return;
+    }
+    if (graderModal && !graderModal.hidden) {
+      closeGraderModal();
+      return;
+    }
     if (predefinedInputModal && !predefinedInputModal.hidden) {
       closePredefinedInputModal();
       return;
@@ -2062,7 +2920,8 @@ document.addEventListener("keydown", (event) => {
   }
   if (event.key === "F9") {
     event.preventDefault();
-    if (event.ctrlKey || event.metaKey) openPredefinedInputModal();
+    if ((event.ctrlKey || event.metaKey) && event.shiftKey) openGraderModal();
+    else if (event.ctrlKey || event.metaKey) openPredefinedInputModal();
     else if (event.shiftKey) verifySyntaxNow();
     else runFromControls();
     return;
@@ -2119,17 +2978,10 @@ document.querySelector("#console-input-form").addEventListener("submit", (event)
   resolveReadValue(readValue.value);
 });
 document.querySelector("#cancel-console-input").addEventListener("click", () => resolveReadValue(null));
-document.querySelector("#examples").addEventListener("change", (event) => {
-  if (!event.target.value) return;
-  discardStepSession();
-  code.value = examples[event.target.value];
-  fileName.textContent = `${event.target.value}.psc`;
-  updateLineNumbers(true);
-  resetHistory();
-  if (activeLeftDrawer === "variables") renderLeftDrawer();
-  recordRecentFile(fileName.textContent, code.value);
-  save();
-  setStatus("Ejemplo cargado");
+examplesSelect.addEventListener("change", (event) => {
+  const id = event.target.value;
+  if (!id || !EXAMPLES_BY_ID[id]) return;
+  openContentInTab(`${id}.psc`, EXAMPLES_BY_ID[id].code, `Ejemplo cargado: ${EXAMPLES_BY_ID[id].label}`);
   event.target.value = "";
 });
 fileInput.addEventListener("change", async () => {
@@ -2137,20 +2989,39 @@ fileInput.addEventListener("change", async () => {
   if (!file) return;
   try {
     const content = await file.text();
-    discardStepSession();
-    code.value = content;
-    fileName.textContent = file.name;
-    updateLineNumbers(true);
-    resetHistory();
-    if (activeLeftDrawer === "variables") renderLeftDrawer();
-    recordRecentFile(file.name, content);
-    save();
-    setStatus("Archivo cargado");
+    openContentInTab(file.name, content, "Archivo cargado");
   } catch (error) {
     setStatus(`No se pudo abrir el archivo: ${error.message}`, true);
   } finally {
     fileInput.value = "";
   }
 });
+
+window.addEventListener("beforeinstallprompt", (event) => {
+  event.preventDefault();
+  deferredInstallPrompt = event;
+  toolbarInstallPwa?.removeAttribute("hidden");
+  menuInstallPwa?.removeAttribute("hidden");
+  installPwaSeparator?.removeAttribute("hidden");
+});
+window.addEventListener("appinstalled", () => {
+  deferredInstallPrompt = null;
+  toolbarInstallPwa?.setAttribute("hidden", "");
+  menuInstallPwa?.setAttribute("hidden", "");
+  installPwaSeparator?.setAttribute("hidden", "");
+  setStatus("PseudoUY instalado como aplicación offline");
+});
+toolbarInstallPwa?.addEventListener("click", promptInstallPwa);
+menuInstallPwa?.addEventListener("click", promptInstallPwa);
+window.addEventListener("online", updateOfflineIndicator);
+window.addEventListener("offline", updateOfflineIndicator);
+window.addEventListener("hashchange", loadSharedHashIfPresent);
+
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(() => {
+    // Ignorar si el contexto no permite registrar Service Worker
+  });
+}
+
 workArea.classList.add("is-stepping");
 openSplash(true);

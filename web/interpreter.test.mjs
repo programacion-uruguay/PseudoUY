@@ -6,14 +6,27 @@ import {
   parseProgram,
   runProgram
 } from "./interpreter.mjs";
-import { autoIndentCode, buildFlowchartSvg } from "./editor-tools.mjs";
+import {
+  autoIndentCode,
+  buildFlowchartSvg,
+  computeAutoCloseEdit,
+  getAutocompleteSuggestions,
+  toggleBlockComment
+} from "./editor-tools.mjs";
 import {
   DEFAULT_LANGUAGE_OPTIONS,
+  FACULTAD_LANGUAGE_OPTIONS,
+  INSTITUTIONAL_PROFILES,
   LANGUAGE_OPTION_DEFINITIONS,
+  SECUNDARIA_UTU_LANGUAGE_OPTIONS,
   STRICT_LANGUAGE_OPTIONS,
   detectProfileName,
   normalizeLanguageOptions
 } from "./language-options.mjs";
+import { EXPORT_LANGUAGES, transpileProgram } from "./transpiler.mjs";
+import { decodeSharePayload, encodeSharePayload, generateQrMatrix, generateQrSvg } from "./qr.mjs";
+import { EXAMPLE_LEVELS } from "./examples.mjs";
+import { DEFAULT_TEST_SUITES, evaluateTestCases } from "./grader.mjs";
 
 test("ejecuta variables, operaciones y condicionales", () => {
   const result = runProgram(`Algoritmo prueba
@@ -617,6 +630,98 @@ FinAlgoritmo`);
   assert.match(nsSvg, /Diagrama Nassi-Shneiderman/);
   assert.match(nsSvg, /Entrada/);
   assert.match(nsSvg, /Salida/);
+});
+
+test("institutional profiles detect and configure all 4 presets plus custom", () => {
+  assert.equal(INSTITUTIONAL_PROFILES.length, 4);
+  assert.equal(detectProfileName(SECUNDARIA_UTU_LANGUAGE_OPTIONS), "Secundaria / UTU");
+  assert.equal(detectProfileName(FACULTAD_LANGUAGE_OPTIONS), "Facultad");
+  assert.equal(
+    detectProfileName({
+      ...FACULTAD_LANGUAGE_OPTIONS,
+      requireSemicolon: !FACULTAD_LANGUAGE_OPTIONS.requireSemicolon,
+    }),
+    "Personalizado",
+  );
+});
+
+test("editor helpers toggle comments, auto-close blocks, and suggest completions", () => {
+  const src = "Algoritmo Demo\n  Escribir 1\n  Escribir 2\nFinAlgoritmo";
+  const commented = toggleBlockComment(src, src.indexOf("Escribir 1"), src.indexOf("Escribir 2") + 4);
+  assert.match(commented.value, /\/\/ Escribir 1\n\s+\/\/ Escribir 2/);
+  const uncommented = toggleBlockComment(commented.value, commented.selectionStart, commented.selectionEnd);
+  assert.equal(uncommented.value, src);
+
+  const beforeClose = "Algoritmo A\n  Si x > 0 Entonces";
+  const closed = computeAutoCloseEdit(beforeClose, beforeClose.length);
+  assert.ok(closed);
+  assert.match(closed.value, /FinSi/);
+
+  const partial = "Algoritmo A\n  Definir puntaje Como Entero\n  Es";
+  const suggestions = getAutocompleteSuggestions(partial, partial.length, ["puntaje"]);
+  assert.ok(suggestions.some((item) => item.label === "Escribir"));
+});
+
+test("transpiler exports valid code for all 6 target languages", () => {
+  assert.equal(EXPORT_LANGUAGES.length, 6);
+  const src = `
+Algoritmo Saludo
+  Definir n Como Entero
+  Leer n
+  Si n > 0 Entonces
+    Escribir n
+  FinSi
+FinAlgoritmo
+`.trim();
+  const ast = parseProgram(src);
+  for (const lang of EXPORT_LANGUAGES) {
+    const out = transpileProgram(ast, lang.id, { title: "Saludo" });
+    assert.ok(typeof out === "string" && out.trim().length > 20, `Empty output for ${lang.id}`);
+  }
+});
+
+test("offline QR encoder and URL hash codec roundtrip code payloads", () => {
+  const originalName = "prueba.psc";
+  const originalCode = "Algoritmo Prueba\n  Escribir \"Hola\"\nFinAlgoritmo";
+  const hash = encodeSharePayload(originalName, originalCode);
+  assert.ok(hash.startsWith("#code="));
+  const decoded = decodeSharePayload(hash);
+  assert.deepEqual(decoded, { name: originalName, content: originalCode });
+
+  const qr = generateQrMatrix("https://programacion-uruguay.github.io/PseudoUY/" + hash);
+  assert.ok(qr.version >= 1 && qr.size >= 21);
+  assert.equal(qr.modules.length, qr.size);
+
+  const svg = generateQrSvg("HELLO WORLD");
+  assert.match(svg, /<svg[\s\S]*<path[\s\S]*<\/svg>/);
+});
+
+test("leveled examples define 4 groups and 14 syntactically valid programs", () => {
+  assert.equal(EXAMPLE_LEVELS.length, 4);
+  const allExamples = EXAMPLE_LEVELS.flatMap((group) => group.items);
+  assert.equal(allExamples.length, 14);
+  for (const example of allExamples) {
+    const result = checkSyntax(example.code);
+    assert.equal(result, null, `Syntax error in example ${example.id}: ${result?.message}`);
+  }
+});
+
+test("autocorrector evaluates test suites and reports pass/fail accurately", () => {
+  assert.ok(DEFAULT_TEST_SUITES.condicional);
+  assert.ok(DEFAULT_TEST_SUITES.bucles);
+  assert.ok(DEFAULT_TEST_SUITES.arreglos);
+
+  const condGroup = EXAMPLE_LEVELS.flatMap((g) => g.items).find((e) => e.id === "condicional");
+  assert.ok(condGroup);
+  const suiteCases = DEFAULT_TEST_SUITES.condicional.cases;
+  const passSummary = evaluateTestCases(condGroup.code, suiteCases);
+  assert.equal(passSummary.scorePercent, 100);
+  assert.equal(passSummary.passedCount, passSummary.totalCount);
+
+  const brokenCode = condGroup.code.replace(/es par/gi, "OtraCosa");
+  const failSummary = evaluateTestCases(brokenCode, suiteCases);
+  assert.ok(failSummary.scorePercent < 100);
+  assert.ok(failSummary.results.some((r) => !r.passed));
 });
 
 

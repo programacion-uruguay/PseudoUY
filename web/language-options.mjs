@@ -146,6 +146,64 @@ export const STRICT_LANGUAGE_OPTIONS = Object.freeze({
   protectForCounter: true
 });
 
+export const SECUNDARIA_UTU_LANGUAGE_OPTIONS = Object.freeze({
+  ...DEFAULT_LANGUAGE_OPTIONS,
+  forbidUninitialized: true,
+  requireVariableDefinitions: true,
+  allowEqualsAssignment: false,
+  requireSemicolon: false,
+  zeroBasedIndex: false,
+  allowWordOperators: true,
+  allowAccentsInIdentifiers: true,
+  flexibleSyntax: true,
+  allowColloquialConditions: false
+});
+
+export const FACULTAD_LANGUAGE_OPTIONS = Object.freeze({
+  ...DEFAULT_LANGUAGE_OPTIONS,
+  forbidUninitialized: true,
+  requireVariableDefinitions: true,
+  requireSemicolon: true,
+  zeroBasedIndex: true,
+  allowEqualsAssignment: false,
+  allowRedimension: false,
+  flexibleSyntax: false,
+  allowColloquialConditions: false,
+  allowAccentsInIdentifiers: false,
+  allowImplicitNegativeStep: false,
+  allowRepeatWhile: false,
+  enableForEach: false,
+  allowWordOperators: true,
+  allowFunctions: true
+});
+
+export const INSTITUTIONAL_PROFILES = Object.freeze([
+  {
+    id: "flexible",
+    name: "Flexible",
+    description: "Perfil educativo flexible ideal para dar los primeros pasos.",
+    options: DEFAULT_LANGUAGE_OPTIONS
+  },
+  {
+    id: "secundaria-utu",
+    name: "Secundaria / UTU",
+    description: "Exige Definir variables, inicializar antes de usar y asignar con <- (índices desde 1).",
+    options: SECUNDARIA_UTU_LANGUAGE_OPTIONS
+  },
+  {
+    id: "facultad",
+    name: "Facultad",
+    description: "Sintaxis estricta universitaria: punto y coma (;), índices base 0, tipos obligatorios y sin tildes.",
+    options: FACULTAD_LANGUAGE_OPTIONS
+  },
+  {
+    id: "estricto",
+    name: "Estricto",
+    description: "Perfil clásico estricto de PSeInt (sin palabras clave flexibles, con ; y símbolos &&, |, ~).",
+    options: STRICT_LANGUAGE_OPTIONS
+  }
+]);
+
 export function normalizeLanguageOptions(raw = {}) {
   const source = raw && typeof raw === "object" ? raw : {};
   const result = {};
@@ -163,5 +221,7 @@ export function detectProfileName(options) {
   const matches = (preset) => LANGUAGE_OPTION_DEFINITIONS.every((def) => normalized[def.key] === preset[def.key]);
   if (matches(DEFAULT_LANGUAGE_OPTIONS)) return "Flexible";
   if (matches(STRICT_LANGUAGE_OPTIONS)) return "Estricto";
+  if (matches(SECUNDARIA_UTU_LANGUAGE_OPTIONS)) return "Secundaria / UTU";
+  if (matches(FACULTAD_LANGUAGE_OPTIONS)) return "Facultad";
   return "Personalizado";
 }

@@ -710,3 +710,210 @@ export function buildFlowchartSvg(statements, title = "Algoritmo", options = {})
   }
   return buildClassicalFlowchartSvg(statements, title, useAltIo);
 }
+
+export function toggleBlockComment(source, selStart = 0, selEnd = selStart) {
+  const text = String(source ?? "");
+  const start = Math.max(0, Math.min(selStart, selEnd, text.length));
+  const end = Math.max(start, Math.min(Math.max(selStart, selEnd), text.length));
+
+  const blockStart = start === 0 ? 0 : text.lastIndexOf("\n", start - 1) + 1;
+  const effectiveEnd = end > start && text[end - 1] === "\n" ? end - 1 : end;
+  let blockEnd = text.indexOf("\n", effectiveEnd);
+  if (blockEnd === -1) blockEnd = text.length;
+
+  const lines = text.slice(blockStart, blockEnd).split("\n");
+  const nonEmpty = lines.filter((line) => line.trim().length > 0);
+  const allCommented = nonEmpty.length > 0 && nonEmpty.every((line) => /^\s*\/\//.test(line));
+
+  let updatedLines;
+  if (allCommented) {
+    updatedLines = lines.map((line) => line.replace(/^(\s*)\/\/ ?/, "$1"));
+  } else if (nonEmpty.length === 0) {
+    updatedLines = lines.map((line) => `${line}// `);
+  } else {
+    const minIndent = Math.min(...nonEmpty.map((line) => line.match(/^\s*/)[0].length));
+    updatedLines = lines.map((line) => {
+      if (!line.trim()) return line;
+      return `${line.slice(0, minIndent)}// ${line.slice(minIndent)}`;
+    });
+  }
+
+  const replacement = updatedLines.join("\n");
+  const value = `${text.slice(0, blockStart)}${replacement}${text.slice(blockEnd)}`;
+  if (start === end && lines.length === 1) {
+    const delta = replacement.length - (blockEnd - blockStart);
+    const nextCursor = Math.max(blockStart, start + delta);
+    return { value, selectionStart: nextCursor, selectionEnd: nextCursor };
+  }
+  return {
+    value,
+    selectionStart: blockStart,
+    selectionEnd: blockStart + replacement.length
+  };
+}
+
+function countPairBalance(source, openPattern, closePattern) {
+  const cleaned = normalizeWords(stripCommentsAndStrings(source));
+  let openCount = 0;
+  let closeCount = 0;
+  for (const line of cleaned.split("\n")) {
+    const code = line.trim();
+    if (!code) continue;
+    if (openPattern.test(code)) openCount += 1;
+    if (closePattern.test(code)) closeCount += 1;
+  }
+  return { openCount, closeCount };
+}
+
+export function computeAutoCloseEdit(source, cursorPos, languageOptions = {}) {
+  const text = String(source ?? "");
+  const pos = Math.max(0, Math.min(cursorPos, text.length));
+  const lineStart = pos === 0 ? 0 : text.lastIndexOf("\n", pos - 1) + 1;
+  const lineEndRaw = text.indexOf("\n", pos);
+  const lineEnd = lineEndRaw === -1 ? text.length : lineEndRaw;
+
+  const beforeOnLine = text.slice(lineStart, pos);
+  const afterOnLine = text.slice(pos, lineEnd);
+  if (afterOnLine.trim() && !/^\s*\/\//.test(afterOnLine)) return null;
+
+  const indent = beforeOnLine.match(/^\s*/)[0];
+  const codeOnly = normalizeWords(stripCommentsAndStrings(beforeOnLine)).trim();
+  const blockPairs = [
+    { open: /^ALGORITMO\b/, close: /^FIN\s*ALGORITMO\b/, label: "FinAlgoritmo" },
+    { open: /^PROCESO\b/, close: /^FIN\s*PROCESO\b/, label: "FinProceso" },
+    { open: /^FUNCION\b/, close: /^FIN\s*FUNCION\b/, label: "FinFuncion" },
+    { open: /^SUBPROCESO\b/, close: /^FIN\s*SUBPROCESO\b/, label: "FinSubProceso" },
+    { open: /^SI\b.*\bENTONCES\b/, close: /^FIN\s*SI\b/, label: "FinSi" },
+    { open: /^PARA\b.*\bHACER\b/, close: /^FIN\s*PARA\b/, label: "FinPara" },
+    { open: /^MIENTRAS\b.*\bHACER\b/, close: /^FIN\s*MIENTRAS\b/, label: "FinMientras" },
+    { open: /^SEGUN\b.*\bHACER\b/, close: /^FIN\s*SEGUN\b/, label: "FinSegun" },
+    {
+      open: /^REPETIR\b$/,
+      close: /^(?:HASTA|MIENTRAS)\s+QUE\b|^FIN\s*REPETIR\b/,
+      label: languageOptions?.allowRepeatWhile && languageOptions?.preferRepeatWhile ? "Mientras Que " : "Hasta Que "
+    }
+  ];
+
+  for (const pair of blockPairs) {
+    if (pair.open.test(codeOnly)) {
+      const innerIndent = `${indent}  `;
+      const { openCount, closeCount } = countPairBalance(text, pair.open, pair.close);
+      if (openCount > closeCount) {
+        const inserted = `\n${innerIndent}\n${indent}${pair.label}`;
+        const value = `${text.slice(0, pos)}${inserted}${text.slice(pos)}`;
+        return { value, cursor: pos + 1 + innerIndent.length };
+      }
+      const inserted = `\n${innerIndent}`;
+      const value = `${text.slice(0, pos)}${inserted}${text.slice(pos)}`;
+      return { value, cursor: pos + inserted.length };
+    }
+  }
+
+  if (/^(?:SINO|SI\s*NO|DE\s+OTRO\s+MODO\s*:|CASO\b.*:|[^:=<>←]+:)$/.test(codeOnly)) {
+    const inserted = `\n${indent}  `;
+    return {
+      value: `${text.slice(0, pos)}${inserted}${text.slice(pos)}`,
+      cursor: pos + inserted.length
+    };
+  }
+
+  if (indent.length > 0) {
+    const inserted = `\n${indent}`;
+    return {
+      value: `${text.slice(0, pos)}${inserted}${text.slice(pos)}`,
+      cursor: pos + inserted.length
+    };
+  }
+
+  return null;
+}
+
+const AUTOCOMPLETE_CATALOG = [
+  { label: "Algoritmo", insertText: "Algoritmo ", kind: "keyword", detail: "Inicio del programa" },
+  { label: "FinAlgoritmo", insertText: "FinAlgoritmo", kind: "keyword", detail: "Cierre del programa" },
+  { label: "Definir", insertText: "Definir ", kind: "keyword", detail: "Declarar variable y tipo" },
+  { label: "Como", insertText: "Como ", kind: "keyword", detail: "Indicar tipo en Definir" },
+  { label: "Dimension", insertText: "Dimension ", kind: "keyword", detail: "Declarar arreglo" },
+  { label: "Redimensionar", insertText: "Redimensionar ", kind: "keyword", detail: "Redimensionar arreglo" },
+  { label: "Escribir", insertText: "Escribir ", kind: "keyword", detail: "Mostrar resultado" },
+  { label: "Escribir Sin Saltar", insertText: "Escribir Sin Saltar ", kind: "keyword", detail: "Mostrar sin salto de línea" },
+  { label: "Leer", insertText: "Leer ", kind: "keyword", detail: "Leer dato de entrada" },
+  { label: "Si", insertText: "Si  Entonces", cursorBack: 9, kind: "keyword", detail: "Condicional Si ... Entonces" },
+  { label: "Entonces", insertText: "Entonces", kind: "keyword", detail: "Rama verdadera de Si" },
+  { label: "Sino", insertText: "Sino", kind: "keyword", detail: "Rama alternativa de Si" },
+  { label: "FinSi", insertText: "FinSi", kind: "keyword", detail: "Cierre de Si" },
+  { label: "Segun", insertText: "Segun  Hacer", cursorBack: 6, kind: "keyword", detail: "Selección múltiple" },
+  { label: "De Otro Modo:", insertText: "De Otro Modo:", kind: "keyword", detail: "Caso por defecto en Según" },
+  { label: "FinSegun", insertText: "FinSegun", kind: "keyword", detail: "Cierre de Según" },
+  { label: "Mientras", insertText: "Mientras  Hacer", cursorBack: 6, kind: "keyword", detail: "Ciclo Mientras ... Hacer" },
+  { label: "FinMientras", insertText: "FinMientras", kind: "keyword", detail: "Cierre de Mientras" },
+  { label: "Repetir", insertText: "Repetir", kind: "keyword", detail: "Inicio de ciclo Repetir" },
+  { label: "Hasta Que", insertText: "Hasta Que ", kind: "keyword", detail: "Condición de salida Repetir" },
+  { label: "Para", insertText: "Para i <- 1 Hasta 10 Hacer", cursorBack: 0, kind: "keyword", detail: "Ciclo Para con contador" },
+  { label: "Para Cada", insertText: "Para Cada item De lista Hacer", kind: "keyword", detail: "Recorrer elementos de arreglo" },
+  { label: "Con Paso", insertText: "Con Paso ", kind: "keyword", detail: "Paso del ciclo Para" },
+  { label: "FinPara", insertText: "FinPara", kind: "keyword", detail: "Cierre de Para" },
+  { label: "Funcion", insertText: "Funcion ", kind: "keyword", detail: "Definir función" },
+  { label: "FinFuncion", insertText: "FinFuncion", kind: "keyword", detail: "Cierre de función" },
+  { label: "SubProceso", insertText: "SubProceso ", kind: "keyword", detail: "Definir subproceso" },
+  { label: "FinSubProceso", insertText: "FinSubProceso", kind: "keyword", detail: "Cierre de subproceso" },
+  { label: "Entero", insertText: "Entero", kind: "type", detail: "Tipo entero" },
+  { label: "Real", insertText: "Real", kind: "type", detail: "Tipo decimal" },
+  { label: "Logico", insertText: "Logico", kind: "type", detail: "Tipo booleano" },
+  { label: "Cadena", insertText: "Cadena", kind: "type", detail: "Tipo texto" },
+  { label: "Caracter", insertText: "Caracter", kind: "type", detail: "Tipo carácter" },
+  { label: "Verdadero", insertText: "Verdadero", kind: "keyword", detail: "Valor lógico verdadero" },
+  { label: "Falso", insertText: "Falso", kind: "keyword", detail: "Valor lógico falso" },
+  { label: "Abs()", insertText: "Abs()", cursorBack: 1, kind: "func", detail: "Valor absoluto" },
+  { label: "Raiz()", insertText: "Raiz()", cursorBack: 1, kind: "func", detail: "Raíz cuadrada" },
+  { label: "Trunc()", insertText: "Trunc()", cursorBack: 1, kind: "func", detail: "Parte entera" },
+  { label: "Redon()", insertText: "Redon()", cursorBack: 1, kind: "func", detail: "Redondear" },
+  { label: "Azar()", insertText: "Azar()", cursorBack: 1, kind: "func", detail: "Aleatorio entero [0..n-1]" },
+  { label: "Longitud()", insertText: "Longitud()", cursorBack: 1, kind: "func", detail: "Largo de cadena" },
+  { label: "Subcadena()", insertText: "Subcadena()", cursorBack: 1, kind: "func", detail: "Subcadena(txt, ini, fin)" },
+  { label: "Mayusculas()", insertText: "Mayusculas()", cursorBack: 1, kind: "func", detail: "Convertir a mayúsculas" },
+  { label: "Minusculas()", insertText: "Minusculas()", cursorBack: 1, kind: "func", detail: "Convertir a minúsculas" },
+  { label: "Concatenar()", insertText: "Concatenar()", cursorBack: 1, kind: "func", detail: "Unir dos textos" },
+  { label: "ConvertirANumero()", insertText: "ConvertirANumero()", cursorBack: 1, kind: "func", detail: "Texto a número" },
+  { label: "ConvertirATexto()", insertText: "ConvertirATexto()", cursorBack: 1, kind: "func", detail: "Número a texto" }
+];
+
+export function getAutocompleteSuggestions(source, cursorPos, extraVariables = [], { force = false } = {}) {
+  const before = String(source ?? "").slice(0, Math.max(0, cursorPos));
+  const match = before.match(/[\p{L}_][\p{L}\p{N}_]*$/u);
+  const prefix = match?.[0] || "";
+  if (!prefix && !force) return [];
+
+  const normalizedPrefix = normalizeWords(prefix);
+  const candidates = [];
+  const seen = new Set();
+
+  const pushCandidate = (item) => {
+    const key = normalizeWords(item.label);
+    if (seen.has(key)) return;
+    seen.add(key);
+    candidates.push(item);
+  };
+
+  for (const varName of extraVariables || []) {
+    if (varName && typeof varName === "string") {
+      pushCandidate({ label: varName, insertText: varName, cursorBack: 0, kind: "var", detail: "Variable declarada" });
+    }
+  }
+  for (const item of AUTOCOMPLETE_CATALOG) pushCandidate(item);
+
+  if (!normalizedPrefix) {
+    return candidates.slice(0, 10).map((item) => ({ ...item, prefixLength: 0 }));
+  }
+
+  const starts = [];
+  const contains = [];
+  for (const item of candidates) {
+    const normLabel = normalizeWords(item.label);
+    if (normLabel === normalizedPrefix) continue;
+    if (normLabel.startsWith(normalizedPrefix)) starts.push(item);
+    else if (normLabel.includes(normalizedPrefix)) contains.push(item);
+  }
+
+  return [...starts, ...contains].slice(0, 10).map((item) => ({ ...item, prefixLength: prefix.length }));
+}
