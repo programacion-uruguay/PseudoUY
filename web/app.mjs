@@ -1,12 +1,12 @@
-import { createProgramStepper, checkSyntax, parseProgram } from "./interpreter.mjs";
-import { autoIndentCode, buildFlowchartSvg } from "./editor-tools.mjs";
+import { createProgramStepper, checkSyntax, parseProgram } from "./interpreter.mjs?v=20261206c";
+import { autoIndentCode, buildFlowchartSvg } from "./editor-tools.mjs?v=20261206c";
 import {
   LANGUAGE_OPTION_DEFINITIONS,
   DEFAULT_LANGUAGE_OPTIONS,
   STRICT_LANGUAGE_OPTIONS,
   normalizeLanguageOptions,
   detectProfileName
-} from "./language-options.mjs";
+} from "./language-options.mjs?v=20261206c";
 
 const examples = {
   variables: `Algoritmo Variables
@@ -88,6 +88,10 @@ const menuUndo = document.querySelector("#menu-undo");
 const menuRedo = document.querySelector("#menu-redo");
 const toolbarErrors = document.querySelector("#toolbar-errors");
 const menuErrors = document.querySelector("#menu-errors");
+const menuProfileBadge = document.querySelector("#menu-profile-badge");
+const menuProfileFlexible = document.querySelector("#menu-profile-flexible");
+const menuProfileStrict = document.querySelector("#menu-profile-strict");
+const toolbarProfileBtn = document.querySelector("#toolbar-profile-btn");
 const toolbarStepRun = document.querySelector("#toolbar-step-run");
 const findBar = document.querySelector("#find-bar");
 const findQuery = document.querySelector("#find-query");
@@ -98,6 +102,15 @@ const flowchartCanvas = document.querySelector("#flowchart-canvas");
 const languageOptionsModal = document.querySelector("#language-options-modal");
 const languageOptionsList = document.querySelector("#language-options-list");
 const profileFileInput = document.querySelector("#profile-file-input");
+const predefinedInputModal = document.querySelector("#predefined-input-modal");
+const predefinedInputText = document.querySelector("#predefined-input-text");
+const predefinedInputEnabled = document.querySelector("#predefined-input-enabled");
+const predefinedInputDot = document.querySelector("#predefined-input-dot");
+const menuExportSubmenu = document.querySelector("#menu-export-submenu");
+const menuExportTrigger = document.querySelector("#menu-export-trigger");
+const recentFilesList = document.querySelector("#recent-files-list");
+const explainSteps = document.querySelector("#explain-steps");
+const stepExplanation = document.querySelector("#step-explanation");
 const firstStepButton = document.querySelector("#first-step");
 const evaluateButton = document.querySelector("#evaluate");
 const speedInput = document.querySelector("#speed");
@@ -116,6 +129,9 @@ const consoleInputForm = document.querySelector("#console-input-form");
 const inputPrompt = document.querySelector("#input-prompt");
 const readValue = document.querySelector("#read-value");
 const menus = Array.from(document.querySelectorAll(".menubar details.menu"));
+const MAX_RECENT_FILES = 5;
+const RECENT_FILES_KEY = "pseint-web-recent";
+const PREDEFINED_INPUT_KEY = "pseint-web-predefined-input";
 let saveTimer;
 let syntaxTimer;
 let programStepper;
@@ -133,6 +149,9 @@ let undoStack = [];
 let redoStack = [];
 let currentSnapshot = null;
 let languageOptions = loadLanguageOptions();
+let recentFiles = loadRecentFiles();
+let predefinedInputConfig = loadPredefinedInputConfig();
+let predefinedInputQueue = [];
 
 function loadLanguageOptions() {
   try {
@@ -142,6 +161,116 @@ function loadLanguageOptions() {
   } catch {
     return normalizeLanguageOptions(DEFAULT_LANGUAGE_OPTIONS);
   }
+}
+
+function loadRecentFiles() {
+  try {
+    const raw = localStorage.getItem(RECENT_FILES_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter((entry) => entry && typeof entry.name === "string" && typeof entry.content === "string")
+      .slice(0, MAX_RECENT_FILES);
+  } catch {
+    return [];
+  }
+}
+
+function saveRecentFiles() {
+  try {
+    localStorage.setItem(RECENT_FILES_KEY, JSON.stringify(recentFiles));
+  } catch {
+    // Ignorar error de almacenamiento local
+  }
+}
+
+function recordRecentFile(name, content) {
+  if (!name || typeof content !== "string") return;
+  recentFiles = [{ name, content }, ...recentFiles.filter((entry) => entry.name !== name)].slice(0, MAX_RECENT_FILES);
+  saveRecentFiles();
+  renderRecentFiles();
+}
+
+function openRecentFile(entry) {
+  discardStepSession();
+  code.value = entry.content;
+  fileName.textContent = entry.name;
+  updateLineNumbers(true);
+  resetHistory();
+  if (activeLeftDrawer === "variables") renderLeftDrawer();
+  recordRecentFile(entry.name, entry.content);
+  save();
+  menus.forEach((menu) => { menu.open = false; });
+  setStatus(`Archivo reciente cargado (${entry.name})`);
+  code.focus();
+}
+
+function renderRecentFiles() {
+  if (!recentFilesList) return;
+  recentFilesList.innerHTML = "";
+  if (!recentFiles.length) {
+    const empty = document.createElement("div");
+    empty.className = "menu-empty";
+    empty.textContent = "Sin archivos recientes";
+    recentFilesList.appendChild(empty);
+    return;
+  }
+  for (const entry of recentFiles) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "recent-file-item";
+    btn.title = entry.name;
+    const spacer = document.createElement("span");
+    spacer.className = "menu-icon-spacer";
+    spacer.setAttribute("aria-hidden", "true");
+    const label = document.createElement("span");
+    label.className = "menu-label";
+    label.textContent = entry.name;
+    btn.append(spacer, label);
+    btn.addEventListener("click", () => openRecentFile(entry));
+    recentFilesList.appendChild(btn);
+  }
+}
+
+function loadPredefinedInputConfig() {
+  try {
+    const raw = localStorage.getItem(PREDEFINED_INPUT_KEY);
+    if (!raw) return { enabled: false, text: "" };
+    const parsed = JSON.parse(raw);
+    return {
+      enabled: Boolean(parsed?.enabled),
+      text: typeof parsed?.text === "string" ? parsed.text : ""
+    };
+  } catch {
+    return { enabled: false, text: "" };
+  }
+}
+
+function savePredefinedInputConfig(nextConfig) {
+  predefinedInputConfig = {
+    enabled: Boolean(nextConfig?.enabled),
+    text: typeof nextConfig?.text === "string" ? nextConfig.text : ""
+  };
+  try {
+    localStorage.setItem(PREDEFINED_INPUT_KEY, JSON.stringify(predefinedInputConfig));
+  } catch {
+    // Ignorar error de almacenamiento local
+  }
+  syncPredefinedInputIndicator();
+}
+
+function syncPredefinedInputIndicator() {
+  if (!predefinedInputDot) return;
+  predefinedInputDot.classList.toggle(
+    "is-active",
+    Boolean(predefinedInputConfig.enabled && predefinedInputConfig.text.length > 0)
+  );
+}
+
+function buildPredefinedInputQueue() {
+  if (!predefinedInputConfig.enabled || !predefinedInputConfig.text) return [];
+  return predefinedInputConfig.text.replace(/\r\n/g, "\n").replace(/\n$/, "").split("\n");
 }
 
 const BOOLEAN_WORDS = new Set(["VERDADERO", "FALSO"]);
@@ -262,6 +391,40 @@ function updateSyntaxFeedback(reportToStatus = false) {
   }
   editorHint.textContent = DEFAULT_HINT;
   if (reportToStatus) setStatus("Sin errores de sintaxis");
+  return null;
+}
+
+function scrollToLine(lineNumber) {
+  const lineHeight = Number.parseFloat(getComputedStyle(code).lineHeight) || 22;
+  const lineTop = Math.max(0, (lineNumber - 1) * lineHeight);
+  if (lineTop < code.scrollTop || lineTop + lineHeight > code.scrollTop + code.clientHeight) {
+    code.scrollTop = Math.max(0, lineTop - lineHeight * 2);
+  }
+  lineNumbers.scrollTop = code.scrollTop;
+  codeHighlight.scrollTop = code.scrollTop;
+}
+
+function verifySyntaxNow() {
+  lineNumbers.querySelectorAll(".has-error").forEach((el) => el.classList.remove("has-error"));
+  editorHint.classList.remove("has-error");
+  const error = checkSyntax(code.value, languageOptions);
+  if (error) {
+    const errorLine = lineNumbers.querySelector(`[data-line="${error.line}"]`);
+    if (errorLine) errorLine.classList.add("has-error");
+    scrollToLine(error.line);
+    editorHint.textContent = error.message;
+    editorHint.classList.add("has-error");
+    stepResult.textContent = error.message;
+    stepResult.classList.add("console-error");
+    setStatus(error.message, true);
+    return error;
+  }
+  editorHint.textContent = DEFAULT_HINT;
+  if (stepResult.classList.contains("console-error")) {
+    stepResult.classList.remove("console-error");
+    stepResult.textContent = consoleTranscript || "Sintaxis correcta: no se encontraron errores.";
+  }
+  setStatus("Sintaxis correcta: no se encontraron errores.");
   return null;
 }
 
@@ -648,6 +811,52 @@ async function runNormally() {
   }
 }
 
+function buildStepExplanation(event) {
+  if (!event) return "";
+  const sourceLine = code.value.split("\n")[event.line - 1]?.trim() || "";
+  const snippet = sourceLine ? ` (${sourceLine})` : "";
+  if (event.type === "read") {
+    if (predefinedInputQueue.length > 0) {
+      return `Lee el siguiente dato de la entrada predefinida y lo guarda en "${event.target}".`;
+    }
+    return `Solicita un dato al usuario y lo guarda en "${event.target}".`;
+  }
+  switch (event.action) {
+    case "noop":
+      return `Comienza la ejecución del algoritmo${snippet}.`;
+    case "end":
+      return `Alcanza el final del bloque principal${snippet}.`;
+    case "define":
+      return `Declara variables y reserva su tipo de dato${snippet}.`;
+    case "dimension":
+      return `Crea e inicializa las dimensiones del arreglo${snippet}.`;
+    case "redimension":
+      return `Cambia el tamaño del arreglo existente${snippet}.`;
+    case "assign":
+      return `Calcula la expresión de la derecha y guarda el resultado en la variable${snippet}.`;
+    case "callStatement":
+      return `Evalúa los argumentos y entra a ejecutar el subproceso${snippet}.`;
+    case "write":
+      return `Evalúa las expresiones y muestra su resultado en la consola${snippet}.`;
+    case "if":
+      return `Evalúa la condición lógica; si es Verdadero ejecuta la rama Entonces, y si es Falso toma Sino${snippet}.`;
+    case "switch":
+      return `Evalúa la expresión de control y busca la rama coincidente en Según${snippet}.`;
+    case "while":
+      return `Evalúa la condición del ciclo Mientras; repite el bloque solo mientras sea Verdadero${snippet}.`;
+    case "repeat":
+      return "Inicia una nueva iteración del bloque Repetir.";
+    case "repeat-condition":
+      return `Evalúa la condición de salida al final del ciclo Repetir${snippet}.`;
+    case "for":
+      return `Actualiza el contador del ciclo Para y comprueba si continúa dentro del rango${snippet}.`;
+    case "foreach":
+      return `Toma el siguiente elemento de la colección en Para Cada${snippet}.`;
+    default:
+      return `Ejecuta la instrucción de esta línea${snippet}.`;
+  }
+}
+
 function renderStepState(event) {
   const state = programStepper.state;
   stepOutput.hidden = false;
@@ -675,6 +884,14 @@ function renderStepState(event) {
     for: "Avanzar ciclo Para",
     foreach: "Recorrer Para Cada"
   })[event.action] || "Ejecutar instrucción";
+  if (stepExplanation) {
+    if (traceCurrentRun && explainSteps?.checked) {
+      stepExplanation.textContent = buildStepExplanation(event);
+      stepExplanation.hidden = false;
+    } else {
+      stepExplanation.hidden = true;
+    }
+  }
   if (traceCurrentRun) {
     if (event.type === "read") {
       if (!autoEvaluating) {
@@ -710,6 +927,14 @@ function finishStepSession() {
   const finalLine = programStepper?.state.line;
   currentLine.textContent = finalLine ? `Finalizado · línea ${finalLine}` : "Finalizado";
   stepDescription.textContent = "Algoritmo completado";
+  if (stepExplanation) {
+    if (traceCurrentRun && explainSteps?.checked) {
+      stepExplanation.textContent = "El algoritmo finalizó correctamente.";
+      stepExplanation.hidden = false;
+    } else {
+      stepExplanation.hidden = true;
+    }
+  }
   programStepper = undefined;
   pendingStep = undefined;
   autoEvaluating = false;
@@ -730,6 +955,10 @@ function failStepSession(error) {
   stepResult.classList.add("console-error");
   consoleInputForm.hidden = true;
   stepDescription.textContent = "Error de ejecución";
+  if (stepExplanation) {
+    stepExplanation.hidden = true;
+    stepExplanation.textContent = "";
+  }
   currentLine.textContent = line ? `Error · línea ${line}` : "Error";
   if (line && traceCurrentRun && showTrace.checked) markCurrentLine(Number(line));
   programStepper = undefined;
@@ -777,7 +1006,15 @@ async function showStepResult(result) {
   pendingStep = result.value;
   renderStepState(pendingStep);
   if (pendingStep.type === "read") {
-    const value = await requestReadValue(pendingStep);
+    let value;
+    if (predefinedInputQueue.length > 0) {
+      value = predefinedInputQueue.shift();
+      consoleTranscript += `> ${value}\n`;
+      stepResult.textContent = consoleTranscript;
+      stepResult.scrollTop = stepResult.scrollHeight;
+    } else {
+      value = await requestReadValue(pendingStep);
+    }
     if (!programStepper) return;
     if (value === null) {
       discardStepSession();
@@ -796,7 +1033,12 @@ function discardStepSession() {
   setEvaluateLabel("Continuar");
   programStepper = undefined;
   pendingStep = undefined;
+  predefinedInputQueue = [];
   stepOutput.hidden = true;
+  if (stepExplanation) {
+    stepExplanation.hidden = true;
+    stepExplanation.textContent = "";
+  }
   clearCurrentLine();
   if (pendingInputResolve) resolveReadValue(null);
   if (activeLeftDrawer === "variables") renderLeftDrawer();
@@ -806,6 +1048,7 @@ async function startStepSession(trace = true) {
   setSidePanel("steps");
   discardStepSession();
   traceCurrentRun = trace;
+  predefinedInputQueue = buildPredefinedInputQueue();
   firstStepButton.disabled = !trace;
   evaluateButton.disabled = !trace;
   workArea.classList.add("is-stepping");
@@ -885,6 +1128,21 @@ async function startAutomaticStepping() {
     if (programStepper) {
       setStatus("Recorriendo automáticamente; usa Continuar para pausar o reanudar.");
       await evaluateSteps();
+    }
+  } finally {
+    startingRun = false;
+  }
+}
+
+async function startExplainedStepping() {
+  if (startingRun || autoEvaluating) return;
+  startingRun = true;
+  try {
+    if (explainSteps) explainSteps.checked = true;
+    showTrace.checked = true;
+    await startStepSession(true);
+    if (programStepper) {
+      setStatus(`Ejecución explicada · línea ${pendingStep?.line ?? 1}. Usa Siguiente paso o Continuar.`);
     }
   } finally {
     startingRun = false;
@@ -972,19 +1230,30 @@ function redo() {
   setStatus("Rehacer aplicado");
 }
 
-function downloadCode(name = fileName.textContent) {
-  const normalized = name.endsWith(".psc") ? name : `${name}.psc`;
-  const blob = new Blob([code.value], { type: "text/plain;charset=utf-8" });
+function getBaseFileName() {
+  const raw = (fileName.textContent || "sin_titulo.psc").trim();
+  const base = raw.replace(/\.psc$/i, "");
+  return base || "sin_titulo";
+}
+
+function downloadBlob(content, filename, mimeType = "text/plain;charset=utf-8") {
+  const blob = new Blob([content], { type: mimeType });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
-  link.download = normalized;
+  link.download = filename;
   link.click();
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function downloadCode(name = fileName.textContent) {
+  const normalized = /\.psc$/i.test(name) ? name : `${name}.psc`;
+  downloadBlob(code.value, normalized, "text/plain;charset=utf-8");
 }
 
 function saveAndDownload() {
   save();
+  recordRecentFile(fileName.textContent || "sin_titulo.psc", code.value);
   downloadCode(fileName.textContent);
   setStatus(`Archivo guardado (${fileName.textContent})`);
 }
@@ -997,8 +1266,62 @@ function saveAs() {
   const finalName = /\.psc$/i.test(trimmed) ? trimmed : `${trimmed}.psc`;
   fileName.textContent = finalName;
   save();
+  recordRecentFile(finalName, code.value);
   downloadCode(finalName);
   setStatus(`Archivo guardado como ${finalName}`);
+}
+
+function printAlgorithm() {
+  renderCodeHighlight();
+  setStatus("Preparando impresión...");
+  window.print();
+}
+
+function exportAsHtml() {
+  renderCodeHighlight();
+  const base = getBaseFileName();
+  const htmlDocument = `<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>${escapeHtml(base)} - PSeInt Web</title>
+  <style>
+    body { margin: 24px; font-family: Consolas, "Cascadia Code", monospace; background: #fff; color: #26364d; }
+    h1 { margin: 0 0 12px; font: 600 16px/1.3 "Segoe UI", Tahoma, sans-serif; color: #1e293b; }
+    pre { margin: 0; padding: 14px; border: 1px solid #cbd5e1; border-radius: 6px; background: #f8fafc; font: 600 14px/1.55 Consolas, "Cascadia Code", monospace; overflow-x: auto; white-space: pre; }
+    .syntax-keyword { color: #743bb5; font-weight: 700; }
+    .syntax-type { color: #087c86; font-weight: 700; }
+    .syntax-function { color: #2364a0; font-weight: 700; }
+    .syntax-string { color: #26753d; }
+    .syntax-number { color: #bd5a19; }
+    .syntax-boolean { color: #b03978; font-weight: 700; }
+    .syntax-operator { color: #a44a20; font-weight: 700; }
+    .syntax-comment { color: #7d8794; font-style: italic; font-weight: 400; }
+  </style>
+</head>
+<body>
+  <h1>${escapeHtml(base)}</h1>
+  <pre>${codeHighlight.innerHTML}</pre>
+</body>
+</html>\n`;
+  downloadBlob(htmlDocument, `${base}.html`, "text/html;charset=utf-8");
+  setStatus(`Exportado a ${base}.html`);
+}
+
+function exportAsSvg() {
+  try {
+    const ast = parseProgram(code.value, languageOptions);
+    const titleMatch = code.value.match(/^\s*(?:Algoritmo|Proceso)\s+([^\s;]+)/im);
+    const title = titleMatch?.[1] || getBaseFileName();
+    const svg = buildFlowchartSvg(ast, title, languageOptions);
+    const base = getBaseFileName();
+    downloadBlob(svg, `${base}.svg`, "image/svg+xml;charset=utf-8");
+    setStatus(`Diagrama exportado a ${base}.svg`);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    setStatus(`No se pudo exportar el diagrama: ${message}`, true);
+    updateSyntaxFeedback(false);
+  }
 }
 
 async function copySelection() {
@@ -1222,7 +1545,20 @@ function applyEditorOptionPreferences() {
     commandSnippets.repetir = { text: "Repetir\n    \nHasta Que condicion\n", placeholder: "condicion" };
   }
 
-  profileStatus.textContent = `Perfil: ${detectProfileName(languageOptions)}`;
+  const profileName = detectProfileName(languageOptions);
+  const isStrict = profileName === "Estricto";
+  const isCustom = profileName === "Personalizado";
+  profileStatus.textContent = `Perfil: ${profileName}`;
+  profileStatus.classList.toggle("is-strict", isStrict);
+  profileStatus.classList.toggle("is-custom", isCustom);
+  if (toolbarProfileBtn) {
+    toolbarProfileBtn.textContent = `Perfil: ${profileName}`;
+    toolbarProfileBtn.classList.toggle("is-strict", isStrict);
+    toolbarProfileBtn.classList.toggle("is-custom", isCustom);
+  }
+  if (menuProfileBadge) menuProfileBadge.textContent = profileName;
+  if (menuProfileFlexible) menuProfileFlexible.setAttribute("aria-pressed", String(profileName === "Flexible"));
+  if (menuProfileStrict) menuProfileStrict.setAttribute("aria-pressed", String(isStrict));
 }
 
 function renderLanguageOptionsList(options) {
@@ -1268,6 +1604,7 @@ function collectDraftOptions() {
 }
 
 function saveLanguageOptions(nextOptions, message) {
+  if (programStepper) discardStepSession();
   languageOptions = normalizeLanguageOptions(nextOptions);
   try {
     localStorage.setItem("pseint-web-options", JSON.stringify(languageOptions));
@@ -1291,15 +1628,25 @@ function closeLanguageOptionsModal() {
   code.focus();
 }
 
+function openPredefinedInputModal() {
+  if (!predefinedInputModal) return;
+  predefinedInputText.value = predefinedInputConfig.text;
+  predefinedInputEnabled.checked = predefinedInputConfig.text
+    ? predefinedInputConfig.enabled
+    : true;
+  predefinedInputModal.hidden = false;
+  predefinedInputText.focus();
+}
+
+function closePredefinedInputModal() {
+  if (!predefinedInputModal || predefinedInputModal.hidden) return;
+  predefinedInputModal.hidden = true;
+  code.focus();
+}
+
 function saveDraftProfileToFile() {
   const current = collectDraftOptions();
-  const blob = new Blob([`${JSON.stringify(current, null, 2)}\n`], { type: "application/json;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = "perfil_pseint.json";
-  link.click();
-  URL.revokeObjectURL(url);
+  downloadBlob(`${JSON.stringify(current, null, 2)}\n`, "perfil_pseint.json", "application/json;charset=utf-8");
   setStatus("Perfil guardado en perfil_pseint.json");
 }
 
@@ -1313,6 +1660,27 @@ function newFile() {
   save();
   setStatus("Nuevo algoritmo");
   code.focus();
+}
+
+function closeCurrentFile() {
+  const currentContent = code.value;
+  if (currentContent.trim() && currentContent.trim() !== getEmptyProgramTemplate().trim()) {
+    recordRecentFile(fileName.textContent || "sin_titulo.psc", currentContent);
+  }
+  newFile();
+  setStatus("Archivo cerrado");
+}
+
+function exitSession() {
+  save();
+  discardStepSession();
+  closeFindBar();
+  closeLeftDrawer();
+  closeFlowchartModal();
+  closeLanguageOptionsModal();
+  closePredefinedInputModal();
+  document.querySelector("#ayuda").hidden = true;
+  setStatus("Sesión guardada. Puedes cerrar esta pestaña del navegador.");
 }
 
 function save() {
@@ -1331,8 +1699,11 @@ try {
   saveStatus.textContent = "El almacenamiento local no está disponible";
 }
 applyEditorOptionPreferences();
+renderRecentFiles();
+syncPredefinedInputIndicator();
 updateLineNumbers(true);
 resetHistory();
+setStatus(`Bienvenido a PSeInt Web (perfil ${detectProfileName(languageOptions)})`);
 
 code.addEventListener("input", () => onCodeModified({ recordHistory: true, immediateSyntax: false }));
 code.addEventListener("scroll", () => {
@@ -1373,6 +1744,18 @@ firstStepButton.addEventListener("click", advanceOneStep);
 evaluateButton.addEventListener("click", evaluateSteps);
 toolbarStepRun.addEventListener("click", startAutomaticStepping);
 document.querySelector("#menu-step-run").addEventListener("click", startAutomaticStepping);
+document.querySelector("#menu-explained-run").addEventListener("click", startExplainedStepping);
+document.querySelector("#menu-check-syntax").addEventListener("click", verifySyntaxNow);
+document.querySelector("#menu-predefine-input").addEventListener("click", openPredefinedInputModal);
+explainSteps?.addEventListener("change", () => {
+  if (!stepExplanation) return;
+  if (traceCurrentRun && explainSteps.checked && pendingStep) {
+    stepExplanation.textContent = buildStepExplanation(pendingStep);
+    stepExplanation.hidden = false;
+  } else {
+    stepExplanation.hidden = true;
+  }
+});
 document.querySelector("#toolbar-flowchart").addEventListener("click", openFlowchartModal);
 document.querySelector("#menu-flowchart").addEventListener("click", openFlowchartModal);
 document.querySelector("#close-flowchart").addEventListener("click", closeFlowchartModal);
@@ -1380,6 +1763,8 @@ flowchartModal.addEventListener("click", (event) => {
   if (event.target === flowchartModal) closeFlowchartModal();
 });
 document.querySelector("#menu-language-options").addEventListener("click", openLanguageOptionsModal);
+toolbarProfileBtn?.addEventListener("click", openLanguageOptionsModal);
+profileStatus?.addEventListener("click", openLanguageOptionsModal);
 document.querySelector("#menu-profile-flexible").addEventListener("click", () => {
   saveLanguageOptions(DEFAULT_LANGUAGE_OPTIONS, "Perfil Flexible activado");
 });
@@ -1395,6 +1780,23 @@ document.querySelector("#accept-language-options").addEventListener("click", () 
 });
 languageOptionsModal.addEventListener("click", (event) => {
   if (event.target === languageOptionsModal) closeLanguageOptionsModal();
+});
+document.querySelector("#close-predefined-input").addEventListener("click", closePredefinedInputModal);
+document.querySelector("#cancel-predefined-input").addEventListener("click", closePredefinedInputModal);
+document.querySelector("#clear-predefined-input").addEventListener("click", () => {
+  predefinedInputText.value = "";
+  predefinedInputEnabled.checked = false;
+  predefinedInputText.focus();
+});
+document.querySelector("#accept-predefined-input").addEventListener("click", () => {
+  const nextText = predefinedInputText.value;
+  const nextEnabled = predefinedInputEnabled.checked && nextText.length > 0;
+  savePredefinedInputConfig({ enabled: nextEnabled, text: nextText });
+  closePredefinedInputModal();
+  setStatus(nextEnabled ? "Entrada predefinida activada" : "Entrada predefinida desactivada");
+});
+predefinedInputModal?.addEventListener("click", (event) => {
+  if (event.target === predefinedInputModal) closePredefinedInputModal();
 });
 document.querySelector("#load-profile-btn").addEventListener("click", () => profileFileInput.click());
 document.querySelector("#save-profile-btn").addEventListener("click", saveDraftProfileToFile);
@@ -1426,8 +1828,27 @@ speedInput.addEventListener("input", () => {
 const fileInput = document.querySelector("#file-input");
 document.querySelector("#new-file").addEventListener("click", newFile);
 document.querySelector("#toolbar-new").addEventListener("click", newFile);
-document.querySelector("#close-tab").addEventListener("click", newFile);
-document.querySelector("#menu-close").addEventListener("click", newFile);
+document.querySelector("#close-tab").addEventListener("click", closeCurrentFile);
+document.querySelector("#menu-close").addEventListener("click", closeCurrentFile);
+document.querySelector("#menu-exit").addEventListener("click", exitSession);
+document.querySelector("#menu-print").addEventListener("click", printAlgorithm);
+menuExportTrigger?.addEventListener("click", (event) => {
+  event.stopPropagation();
+  const isOpen = menuExportSubmenu.classList.toggle("is-open");
+  menuExportTrigger.setAttribute("aria-expanded", String(isOpen));
+});
+document.querySelector("#menu-export-psc").addEventListener("click", () => {
+  const target = `${getBaseFileName()}.psc`;
+  downloadBlob(code.value, target, "text/plain;charset=utf-8");
+  setStatus(`Exportado a ${target}`);
+});
+document.querySelector("#menu-export-txt").addEventListener("click", () => {
+  const target = `${getBaseFileName()}.txt`;
+  downloadBlob(code.value, target, "text/plain;charset=utf-8");
+  setStatus(`Exportado a ${target}`);
+});
+document.querySelector("#menu-export-html").addEventListener("click", exportAsHtml);
+document.querySelector("#menu-export-svg").addEventListener("click", exportAsSvg);
 document.querySelector("#open-file").addEventListener("click", () => fileInput.click());
 document.querySelector("#menu-open").addEventListener("click", () => fileInput.click());
 document.querySelector("#download").addEventListener("click", saveAndDownload);
@@ -1503,13 +1924,26 @@ document.querySelectorAll(".command-item").forEach((button) => {
 });
 menus.forEach((menu) => {
   menu.addEventListener("toggle", () => {
-    if (!menu.open) return;
+    if (!menu.open) {
+      if (menuExportSubmenu) {
+        menuExportSubmenu.classList.remove("is-open");
+        menuExportTrigger?.setAttribute("aria-expanded", "false");
+      }
+      return;
+    }
     menus.forEach((other) => {
       if (other !== menu) other.open = false;
     });
   });
   menu.querySelector(".menu-items")?.addEventListener("click", (event) => {
-    if (event.target.closest("button, a")) menu.open = false;
+    if (event.target.closest("#menu-export-trigger")) return;
+    if (event.target.closest("button, a")) {
+      menu.open = false;
+      if (menuExportSubmenu) {
+        menuExportSubmenu.classList.remove("is-open");
+        menuExportTrigger?.setAttribute("aria-expanded", "false");
+      }
+    }
   });
 });
 document.addEventListener("click", (event) => {
@@ -1520,6 +1954,10 @@ document.addEventListener("click", (event) => {
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape") {
     menus.forEach((menu) => { menu.open = false; });
+    if (predefinedInputModal && !predefinedInputModal.hidden) {
+      closePredefinedInputModal();
+      return;
+    }
     if (!languageOptionsModal.hidden) {
       closeLanguageOptionsModal();
       return;
@@ -1545,9 +1983,21 @@ document.addEventListener("keydown", (event) => {
     findStep(event.shiftKey ? -1 : 1);
     return;
   }
+  if (event.key === "F5" && !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey) {
+    event.preventDefault();
+    startAutomaticStepping();
+    return;
+  }
+  if (event.key === "F7" && !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey) {
+    event.preventDefault();
+    openFlowchartModal();
+    return;
+  }
   if (event.key === "F9") {
     event.preventDefault();
-    runFromControls();
+    if (event.ctrlKey || event.metaKey) openPredefinedInputModal();
+    else if (event.shiftKey) verifySyntaxNow();
+    else runFromControls();
     return;
   }
   if ((event.ctrlKey || event.metaKey) && !event.altKey) {
@@ -1558,6 +2008,12 @@ document.addEventListener("keydown", (event) => {
     } else if (lower === "s") {
       event.preventDefault();
       saveAndDownload();
+    } else if (lower === "p") {
+      event.preventDefault();
+      printAlgorithm();
+    } else if (lower === "w") {
+      event.preventDefault();
+      closeCurrentFile();
     } else if (lower === "o") {
       event.preventDefault();
       fileInput.click();
@@ -1598,6 +2054,7 @@ document.querySelector("#examples").addEventListener("change", (event) => {
   updateLineNumbers(true);
   resetHistory();
   if (activeLeftDrawer === "variables") renderLeftDrawer();
+  recordRecentFile(fileName.textContent, code.value);
   save();
   setStatus("Ejemplo cargado");
   event.target.value = "";
@@ -1613,6 +2070,7 @@ fileInput.addEventListener("change", async () => {
     updateLineNumbers(true);
     resetHistory();
     if (activeLeftDrawer === "variables") renderLeftDrawer();
+    recordRecentFile(file.name, content);
     save();
     setStatus("Archivo cargado");
   } catch (error) {
