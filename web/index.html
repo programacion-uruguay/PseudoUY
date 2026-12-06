@@ -4,15 +4,15 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#e9eef6">
-    <meta name="description" content="Editor web para aprender pseudocódigo estilo PSeInt.">
-    <title>PSeInt Web</title>
-    <link rel="stylesheet" href="./styles.css?v=20261206c">
-    <script type="module" src="./app.mjs?v=20261206c"></script>
+    <meta name="description" content="PseudoUY — Editor web para aprender pseudocódigo.">
+    <title>PseudoUY</title>
+    <link rel="stylesheet" href="./styles.css?v=20261206d">
+    <script type="module" src="./app.mjs?v=20261206d"></script>
   </head>
   <body>
     <div class="application">
       <header class="titlebar">
-        <div class="window-title"><span class="app-icon" aria-hidden="true">P</span><span>PSeInt Web</span></div>
+        <div class="window-title"><span class="app-icon" aria-hidden="true">P</span><span>PseudoUY</span></div>
         <div class="window-controls" aria-hidden="true"><span>—</span><span>□</span><span>×</span></div>
       </header>
 
@@ -57,7 +57,7 @@
                 <span class="menu-arrow" aria-hidden="true">›</span>
               </button>
               <div class="submenu-items" role="menu">
-                <button type="button" id="menu-export-psc"><span class="menu-label">Código PSeInt (.psc)</span></button>
+                <button type="button" id="menu-export-psc"><span class="menu-label">Código PseudoUY (.psc)</span></button>
                 <button type="button" id="menu-export-txt"><span class="menu-label">Texto plano (.txt)</span></button>
                 <button type="button" id="menu-export-html"><span class="menu-label">Página HTML (.html)</span></button>
                 <button type="button" id="menu-export-svg"><span class="menu-label">Diagrama de Flujo (.svg)</span></button>
@@ -257,7 +257,7 @@
             <div class="line-numbers" id="line-numbers" aria-hidden="true"></div>
             <div class="code-editor">
               <pre id="code-highlight" aria-hidden="true"></pre>
-              <textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Código PSeInt" aria-describedby="editor-hint"></textarea>
+              <textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Código PseudoUY" aria-describedby="editor-hint"></textarea>
             </div>
           </div>
           <div class="editor-hint" id="editor-hint">Pseudocódigo en español · se guarda automáticamente en este dispositivo</div>
@@ -336,7 +336,7 @@
 
       <footer class="statusbar">
         <span class="status-indicator" id="status-indicator"></span>
-        <span id="status">Bienvenido a PSeInt Web (perfil Flexible)</span>
+        <span id="status">Bienvenido a PseudoUY (perfil Flexible)</span>
         <span class="status-spacer"></span>
         <span id="save-status">Cambios guardados</span>
         <button type="button" class="status-profile" id="profile-status" title="Abrir Opciones del Lenguaje">Perfil: Flexible</button>
@@ -347,7 +347,7 @@
     <section class="help-section" id="ayuda" aria-label="Guía rápida" hidden>
       <div class="help-heading"><h2>Guía rápida</h2><button type="button" id="close-help">Cerrar</button></div>
       <p>Escribe un algoritmo y pulsa <b>Comenzar</b>. La consola muestra la salida y te pide cada dato al llegar a <code>Leer</code>.</p>
-      <p>Esta versión implementa un subconjunto educativo de PSeInt. El código se ejecuta localmente en tu navegador.</p>
+      <p>Esta versión de PseudoUY implementa un intérprete educativo de pseudocódigo. El código se ejecuta localmente en tu navegador.</p>
     </section>
 
     <div class="modal-backdrop" id="flowchart-modal" hidden role="dialog" aria-modal="true" aria-labelledby="flowchart-title">

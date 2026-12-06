@@ -1,4 +1,4 @@
-# PSeInt Web
+# PseudoUY
 
 Aplicación web estática para escribir y ejecutar pseudocódigo en el navegador.
 

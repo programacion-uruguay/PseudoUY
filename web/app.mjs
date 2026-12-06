@@ -1,12 +1,12 @@
-import { createProgramStepper, checkSyntax, parseProgram } from "./interpreter.mjs?v=20261206c";
-import { autoIndentCode, buildFlowchartSvg } from "./editor-tools.mjs?v=20261206c";
+import { createProgramStepper, checkSyntax, parseProgram } from "./interpreter.mjs?v=20261206d";
+import { autoIndentCode, buildFlowchartSvg } from "./editor-tools.mjs?v=20261206d";
 import {
   LANGUAGE_OPTION_DEFINITIONS,
   DEFAULT_LANGUAGE_OPTIONS,
   STRICT_LANGUAGE_OPTIONS,
   normalizeLanguageOptions,
   detectProfileName
-} from "./language-options.mjs?v=20261206c";
+} from "./language-options.mjs?v=20261206d";
 
 const examples = {
   variables: `Algoritmo Variables
@@ -1284,7 +1284,7 @@ function exportAsHtml() {
 <html lang="es">
 <head>
   <meta charset="utf-8">
-  <title>${escapeHtml(base)} - PSeInt Web</title>
+  <title>${escapeHtml(base)} - PseudoUY</title>
   <style>
     body { margin: 24px; font-family: Consolas, "Cascadia Code", monospace; background: #fff; color: #26364d; }
     h1 { margin: 0 0 12px; font: 600 16px/1.3 "Segoe UI", Tahoma, sans-serif; color: #1e293b; }
@@ -1646,8 +1646,8 @@ function closePredefinedInputModal() {
 
 function saveDraftProfileToFile() {
   const current = collectDraftOptions();
-  downloadBlob(`${JSON.stringify(current, null, 2)}\n`, "perfil_pseint.json", "application/json;charset=utf-8");
-  setStatus("Perfil guardado en perfil_pseint.json");
+  downloadBlob(`${JSON.stringify(current, null, 2)}\n`, "perfil_pseudouy.json", "application/json;charset=utf-8");
+  setStatus("Perfil guardado en perfil_pseudouy.json");
 }
 
 function newFile() {
@@ -1703,7 +1703,7 @@ renderRecentFiles();
 syncPredefinedInputIndicator();
 updateLineNumbers(true);
 resetHistory();
-setStatus(`Bienvenido a PSeInt Web (perfil ${detectProfileName(languageOptions)})`);
+setStatus(`Bienvenido a PseudoUY (perfil ${detectProfileName(languageOptions)})`);
 
 code.addEventListener("input", () => onCodeModified({ recordHistory: true, immediateSyntax: false }));
 code.addEventListener("scroll", () => {

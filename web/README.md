@@ -1,4 +1,4 @@
-# PSeInt Web
+# PseudoUY
 
 Aplicación estática experimental para escribir y ejecutar pseudocódigo desde el navegador. No requiere instalar paquetes ni envía el código a un servidor.
 
