@@ -199,7 +199,7 @@ export const INSTITUTIONAL_PROFILES = Object.freeze([
   {
     id: "estricto",
     name: "Estricto",
-    description: "Perfil clásico estricto de PSeInt (sin palabras clave flexibles, con ; y símbolos &&, |, ~).",
+    description: "Perfil clásico estricto de PseudoUY (sin palabras clave flexibles, con ; y símbolos &&, |, ~).",
     options: STRICT_LANGUAGE_OPTIONS
   }
 ]);
