@@ -118,7 +118,12 @@ declare
   meta_group text;
 begin
   fallback_name := coalesce(nullif(split_part(coalesce(new.email, ''), '@', 1), ''), 'Estudiante');
-  meta_name := coalesce(nullif(trim(coalesce(new.raw_user_meta_data ->> 'display_name', '')), ''), fallback_name);
+  meta_name := coalesce(
+    nullif(trim(coalesce(new.raw_user_meta_data ->> 'display_name', '')), ''),
+    nullif(trim(coalesce(new.raw_user_meta_data ->> 'full_name', '')), ''),
+    nullif(trim(coalesce(new.raw_user_meta_data ->> 'name', '')), ''),
+    fallback_name
+  );
   meta_group := coalesce(trim(coalesce(new.raw_user_meta_data ->> 'group_name', '')), '');
 
   insert into public.profiles (id, email, display_name, group_name, role)

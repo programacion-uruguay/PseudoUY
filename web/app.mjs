@@ -1,11 +1,11 @@
-import { createProgramStepper, checkSyntax, parseProgram } from "./interpreter.mjs?v=20261206g";
+import { createProgramStepper, checkSyntax, parseProgram } from "./interpreter.mjs?v=20261219a";
 import {
   autoIndentCode,
   buildFlowchartSvg,
   toggleBlockComment,
   computeAutoCloseEdit,
   getAutocompleteSuggestions
-} from "./editor-tools.mjs?v=20261206g";
+} from "./editor-tools.mjs?v=20261219a";
 import {
   LANGUAGE_OPTION_DEFINITIONS,
   DEFAULT_LANGUAGE_OPTIONS,
@@ -15,18 +15,18 @@ import {
   INSTITUTIONAL_PROFILES,
   normalizeLanguageOptions,
   detectProfileName
-} from "./language-options.mjs?v=20261206g";
-import { EXPORT_LANGUAGES, transpileProgram } from "./transpiler.mjs?v=20261206g";
-import { encodeSharePayload, decodeSharePayload, generateQrSvg } from "./qr.mjs?v=20261206g";
-import { EXAMPLE_LEVELS, EXAMPLES_BY_ID } from "./examples.mjs?v=20261206g";
-import { evaluateTestCases, DEFAULT_TEST_SUITES } from "./grader.mjs?v=20261206g";
+} from "./language-options.mjs?v=20261219a";
+import { EXPORT_LANGUAGES, transpileProgram } from "./transpiler.mjs?v=20261219a";
+import { encodeSharePayload, decodeSharePayload, generateQrSvg } from "./qr.mjs?v=20261219a";
+import { EXAMPLE_LEVELS, EXAMPLES_BY_ID } from "./examples.mjs?v=20261219a";
+import { evaluateTestCases, DEFAULT_TEST_SUITES } from "./grader.mjs?v=20261219a";
 import {
   getSupabaseConfig,
   saveSupabaseConfig,
   clearSupabaseConfig
-} from "./supabase-config.mjs?v=20261206g";
-import { DEFAULT_EXERCISES, EXERCISE_LEVELS } from "./exercises-catalog.mjs?v=20261206g";
-import { createWorkspaceStore, buildAttemptsCsv } from "./workspace-store.mjs?v=20261206g";
+} from "./supabase-config.mjs?v=20261219a";
+import { DEFAULT_EXERCISES, EXERCISE_LEVELS } from "./exercises-catalog.mjs?v=20261219a";
+import { createWorkspaceStore, buildAttemptsCsv } from "./workspace-store.mjs?v=20261219a";
 
 const DEFAULT_HINT = "Pseudocódigo en español · se guarda automáticamente en este dispositivo";
 const MAX_HISTORY = 200;
@@ -113,6 +113,7 @@ const wsAuthGuest = document.querySelector("#ws-auth-guest");
 const wsAuthProfile = document.querySelector("#ws-auth-profile");
 const wsModeLoginBtn = document.querySelector("#ws-mode-login");
 const wsModeSignupBtn = document.querySelector("#ws-mode-signup");
+const wsAuthGoogleBtn = document.querySelector("#ws-auth-google-btn");
 const wsAuthForm = document.querySelector("#ws-auth-form");
 const wsAuthEmail = document.querySelector("#ws-auth-email");
 const wsAuthPassword = document.querySelector("#ws-auth-password");
@@ -3736,11 +3737,56 @@ async function handleSignOutWorkspace() {
   }
 }
 
-async function initWorkspace() {
+function cleanOAuthCallbackUrl() {
   try {
-    currentWorkspaceSession = await workspaceStore.restoreSession();
+    const url = new URL(window.location.href);
+    url.searchParams.delete("code");
+    url.searchParams.delete("state");
+    url.searchParams.delete("error");
+    url.searchParams.delete("error_description");
+    url.searchParams.delete("error_code");
+    const hashRaw = url.hash.replace(/^#/, "");
+    if (hashRaw) {
+      const hashParams = new URLSearchParams(hashRaw);
+      if (hashParams.has("access_token") || hashParams.has("error") || hashParams.has("error_description")) {
+        url.hash = "";
+      }
+    }
+    window.history.replaceState(null, "", url.toString());
   } catch {
-    currentWorkspaceSession = null;
+    // Ignorar si history.replaceState no está disponible
+  }
+}
+
+async function initWorkspace() {
+  let oauthError = "";
+  let oauthConnected = false;
+  const searchStr = window.location.search || "";
+  const hashStr = window.location.hash || "";
+  const hasOAuthParams =
+    /[?&](code|error|error_description)=/.test(searchStr) ||
+    /(^#|&)(access_token|error|error_description)=/.test(hashStr);
+
+  if (hasOAuthParams && workspaceStore.isCloud && typeof workspaceStore.handleOAuthCallback === "function") {
+    try {
+      const oauthRes = await workspaceStore.handleOAuthCallback({ search: searchStr, hash: hashStr });
+      if (oauthRes?.handled) {
+        currentWorkspaceSession = { user: oauthRes.user, profile: oauthRes.profile };
+        oauthConnected = true;
+      }
+    } catch (error) {
+      oauthError = error instanceof Error ? error.message : String(error);
+    } finally {
+      cleanOAuthCallbackUrl();
+    }
+  }
+
+  if (!oauthConnected) {
+    try {
+      currentWorkspaceSession = await workspaceStore.restoreSession();
+    } catch {
+      currentWorkspaceSession = null;
+    }
   }
   updateAccountUi();
   await refreshExercisesCatalog();
@@ -3752,6 +3798,14 @@ async function initWorkspace() {
     }
   }
   syncActiveExerciseBar();
+  if (oauthConnected && currentWorkspaceSession?.profile) {
+    const name = currentWorkspaceSession.profile.display_name || currentWorkspaceSession.profile.email || "Google";
+    setStatus(`Conectado con Google como ${name}`);
+    showWorkspaceFeedback(`Sesión iniciada con Google como ${name}.`, "ok");
+  } else if (oauthError) {
+    openWorkspaceModal("account");
+    showWorkspaceFeedback(oauthError, "error");
+  }
 }
 
 populateExamplesSelect();
@@ -4365,6 +4419,27 @@ wsModeLoginBtn?.addEventListener("click", () => {
 wsModeSignupBtn?.addEventListener("click", () => {
   showWorkspaceFeedback("");
   setAuthMode("signup");
+});
+
+wsAuthGoogleBtn?.addEventListener("click", async () => {
+  showWorkspaceFeedback("");
+  if (!workspaceStore.isCloud) {
+    switchWorkspaceTab("cloud");
+    showWorkspaceFeedback(
+      "Para iniciar sesión con Google, primero conecta tu proyecto de Supabase aquí (pestaña Nube).",
+      "error"
+    );
+    return;
+  }
+  wsAuthGoogleBtn.disabled = true;
+  try {
+    const redirectTo = new URL("./", window.location.href).href;
+    const authUrl = await workspaceStore.getOAuthUrl({ provider: "google", redirectTo });
+    window.location.assign(authUrl);
+  } catch (error) {
+    showWorkspaceFeedback(error instanceof Error ? error.message : String(error), "error");
+    wsAuthGoogleBtn.disabled = false;
+  }
 });
 
 wsAuthForm?.addEventListener("submit", async (event) => {

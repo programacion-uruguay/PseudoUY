@@ -3,8 +3,8 @@
 // o configúrala directo desde el navegador en "Aula -> Configurar Nube (Supabase)...".
 
 export const DEFAULT_SUPABASE_CONFIG = Object.freeze({
-  url: "",
-  anonKey: ""
+  url: "https://oeqcrgifczaegyrlkggc.supabase.co",
+  anonKey: "sb_publishable_VYU2cfEO0cW_V8azLsrDCA_1q8Nvvq0"
 });
 
 export const SUPABASE_OVERRIDE_KEY = "pseint-web-supabase-config";

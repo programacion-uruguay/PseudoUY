@@ -18,11 +18,14 @@ Este esquema permite que PseudoUY funcione **sin login** para práctica libre y 
    - Esto crea las tablas `profiles`, `works`, `exercises`, `attempts`, las políticas de seguridad **RLS** y los 8 ejercicios iniciales.
 
 3. **Configurar acceso rápido para el aula (opcional recomendado)**
-   - En Supabase ve a **Authentication → Providers → Email**.
-   - Si deseas que los estudiantes entren apenas se registran sin confirmar correo electrónico, desactiva **Confirm email** y guarda los cambios.
+   - **Con correo y contraseña:** en Supabase ve a **Authentication → Providers → Email**. Si deseas que los estudiantes entren apenas se registran sin confirmar correo electrónico, desactiva **Confirm email** y guarda los cambios.
+   - **Con Google (OAuth):**
+     1. En [Google Cloud Console](https://console.cloud.google.com/apis/credentials) crea un **OAuth 2.0 Client ID** (tipo *Web application*) y agrega como **Authorized redirect URI**: `https://<tu-proyecto>.supabase.co/auth/v1/callback`.
+     2. En Supabase ve a **Authentication → Providers → Google**, actívalo y pega el **Client ID** y **Client Secret**.
+     3. En Supabase ve a **Authentication → URL Configuration → Redirect URLs** y agrega `https://programacion-uruguay.github.io/PseudoUY/web/` (y `http://localhost:8000/` si pruebas localmente).
 
 4. **Convertir tu usuario en Docente**
-   - Regístrate normalmente desde PseudoUY (botón **Ingresar** → **Crear cuenta**). Por seguridad, todas las cuentas nuevas nacen como `'student'`.
+   - Regístrate normalmente desde PseudoUY (botón **Ingresar** → **Continuar con Google** o **Crear cuenta**). Por seguridad, todas las cuentas nuevas nacen como `'student'`.
    - Luego, en Supabase **SQL Editor**, ejecuta una sola vez (reemplazando tu correo):
      ```sql
      update public.profiles

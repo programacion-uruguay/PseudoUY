@@ -318,6 +318,14 @@ function createLocalWorkspaceStore({ storage = globalThis.localStorage } = {}) {
       writeDb(db);
     },
 
+    async getOAuthUrl() {
+      throw new Error("El inicio de sesión con Google requiere conectar un proyecto de Supabase (pestaña Nube).");
+    },
+
+    async handleOAuthCallback() {
+      return { handled: false, user: null, profile: null };
+    },
+
     async updateProfile({ displayName, groupName }) {
       const db = readDb();
       const user = requireUser(db);
@@ -530,7 +538,7 @@ function createSupabaseWorkspaceStore({ config, fetchImpl, storage }) {
     currentProfile = {
       id: user.id,
       email: user.email || "",
-      display_name: meta.display_name || String(user.email || "").split("@")[0] || "Estudiante",
+      display_name: meta.display_name || meta.full_name || meta.name || String(user.email || "").split("@")[0] || "Estudiante",
       group_name: meta.group_name || "",
       role: "student",
       created_at: user.created_at || new Date().toISOString()
@@ -585,6 +593,19 @@ function createSupabaseWorkspaceStore({ config, fetchImpl, storage }) {
       const res = await client.signIn({ email, password });
       const profile = await loadOwnProfile(res.user);
       return { user: res.user, profile };
+    },
+
+    async getOAuthUrl({ provider = "google", redirectTo = "" } = {}) {
+      return client.buildOAuthUrl({ provider, redirectTo });
+    },
+
+    async handleOAuthCallback({ search = "", hash = "" } = {}) {
+      const res = await client.handleOAuthCallback({ search, hash });
+      if (!res.handled || !res.user) {
+        return { handled: false, user: null, profile: null };
+      }
+      const profile = await loadOwnProfile(res.user);
+      return { handled: true, user: res.user, profile };
     },
 
     async signOut() {

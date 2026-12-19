@@ -29,6 +29,7 @@ import { EXAMPLE_LEVELS } from "./examples.mjs";
 import { DEFAULT_TEST_SUITES, evaluateTestCases } from "./grader.mjs";
 import { DEFAULT_EXERCISES, EXERCISE_LEVELS } from "./exercises-catalog.mjs";
 import {
+  DEFAULT_SUPABASE_CONFIG,
   clearSupabaseConfig,
   getSupabaseConfig,
   isSupabaseConfigured,
@@ -958,8 +959,103 @@ test("supabase client and cloud store handle auth, refresh on 401, PostgREST que
 
   await cloudStore.signOut();
   clearSupabaseConfig(storage);
-  assert.equal(getSupabaseConfig(storage).url, "");
+  assert.equal(getSupabaseConfig(storage).url, DEFAULT_SUPABASE_CONFIG.url);
 });
+
+test("supabase client and cloud store handle Google OAuth PKCE, implicit hash callback, and errors", async () => {
+  const storageMap = new Map();
+  const storage = {
+    getItem: (k) => (storageMap.has(k) ? storageMap.get(k) : null),
+    setItem: (k, v) => storageMap.set(k, String(v)),
+    removeItem: (k) => storageMap.delete(k)
+  };
+  const cfg = { url: "https://demo.supabase.co", anonKey: "anon-key-123" };
+  const requests = [];
+
+  const mockFetch = async (url, init = {}) => {
+    const parsed = new URL(String(url));
+    const bodyText = init.body ? String(init.body) : "";
+    requests.push({ path: `${parsed.pathname}${parsed.search}`, method: init.method || "GET", body: bodyText });
+
+    if (parsed.pathname === "/auth/v1/token" && parsed.searchParams.get("grant_type") === "pkce") {
+      const body = JSON.parse(bodyText || "{}");
+      assert.ok(body.auth_code);
+      assert.ok(body.code_verifier);
+      return new Response(
+        JSON.stringify({
+          access_token: "google-pkce-tok",
+          refresh_token: "google-pkce-ref",
+          expires_in: 3600,
+          user: {
+            id: "u-google-1",
+            email: "ana@gmail.com",
+            user_metadata: { full_name: "Ana Gómez" }
+          }
+        }),
+        { status: 200 }
+      );
+    }
+
+    if (parsed.pathname === "/auth/v1/user") {
+      return new Response(
+        JSON.stringify({
+          id: "u-google-2",
+          email: "luis@gmail.com",
+          user_metadata: { name: "Luis Silva" }
+        }),
+        { status: 200 }
+      );
+    }
+
+    if (parsed.pathname === "/rest/v1/profiles") {
+      return new Response(JSON.stringify([]), { status: 200 });
+    }
+
+    return new Response(JSON.stringify({ message: "Not mocked" }), { status: 404 });
+  };
+
+  const cloudStore = createWorkspaceStore({ config: cfg, fetchImpl: mockFetch, storage });
+  const authUrl = await cloudStore.getOAuthUrl({
+    provider: "google",
+    redirectTo: "https://programacion-uruguay.github.io/PseudoUY/web/"
+  });
+  const parsedAuthUrl = new URL(authUrl);
+  assert.equal(parsedAuthUrl.origin, "https://demo.supabase.co");
+  assert.equal(parsedAuthUrl.pathname, "/auth/v1/authorize");
+  assert.equal(parsedAuthUrl.searchParams.get("provider"), "google");
+  assert.equal(
+    parsedAuthUrl.searchParams.get("redirect_to"),
+    "https://programacion-uruguay.github.io/PseudoUY/web/"
+  );
+  assert.ok(parsedAuthUrl.searchParams.get("code_challenge"));
+  assert.equal(parsedAuthUrl.searchParams.get("code_challenge_method"), "s256");
+
+  // 1. PKCE callback (?code=...)
+  const pkceRes = await cloudStore.handleOAuthCallback({ search: "?code=oauth-code-123", hash: "" });
+  assert.equal(pkceRes.handled, true);
+  assert.equal(pkceRes.profile.display_name, "Ana Gómez");
+  assert.equal(pkceRes.profile.email, "ana@gmail.com");
+  assert.ok(requests.some((r) => r.path.includes("grant_type=pkce")));
+
+  // 2. Implicit callback (#access_token=...)
+  const implicitRes = await cloudStore.handleOAuthCallback({
+    search: "",
+    hash: "#access_token=imp-tok-1&refresh_token=imp-ref-1&expires_in=3600&token_type=bearer"
+  });
+  assert.equal(implicitRes.handled, true);
+  assert.equal(implicitRes.profile.display_name, "Luis Silva");
+
+  // 3. OAuth error callback
+  await assert.rejects(
+    () => cloudStore.handleOAuthCallback({ search: "?error=access_denied", hash: "" }),
+    /Se canceló el inicio de sesión con Google/
+  );
+
+  // 4. Local mode rejects Google OAuth with clear message
+  const localStore = createWorkspaceStore({ config: { url: "", anonKey: "" }, storage });
+  await assert.rejects(() => localStore.getOAuthUrl({ provider: "google" }), /Supabase/);
+});
+
 
 
 
