@@ -9,9 +9,9 @@
     <link rel="manifest" href="./manifest.webmanifest">
     <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
     <link rel="apple-touch-icon" href="./assets/icon-192.png">
-    <link rel="preload" as="image" href="./assets/splash.jpg?v=20261219a">
-    <link rel="stylesheet" href="./styles.css?v=20261219a">
-    <script type="module" src="./app.mjs?v=20261219a"></script>
+    <link rel="preload" as="image" href="./assets/splash.jpg?v=20261219b">
+    <link rel="stylesheet" href="./styles.css?v=20261219b">
+    <script type="module" src="./app.mjs?v=20261219b"></script>
   </head>
   <body>
     <div class="application">
@@ -178,7 +178,6 @@
             <button type="button" id="menu-save-cloud"><span>Guardar archivo en Mi Biblioteca</span></button>
             <hr class="menu-separator">
             <button type="button" id="menu-teacher" hidden><span>Panel Docente (ver entregas)...</span></button>
-            <button type="button" id="menu-cloud-config"><span>Configurar Nube (Supabase)...</span></button>
             <hr class="menu-separator" id="menu-logout-sep" hidden>
             <button type="button" id="menu-logout" hidden><span>Cerrar sesión</span></button>
           </div>
@@ -565,7 +564,6 @@
           <button type="button" class="workspace-tab" id="ws-tab-exercises" data-ws-tab="exercises" role="tab" aria-selected="false">Ejercicios</button>
           <button type="button" class="workspace-tab" id="ws-tab-attempts" data-ws-tab="attempts" role="tab" aria-selected="false">Mis Intentos</button>
           <button type="button" class="workspace-tab" id="ws-tab-teacher" data-ws-tab="teacher" role="tab" aria-selected="false" hidden>Panel Docente</button>
-          <button type="button" class="workspace-tab" id="ws-tab-cloud" data-ws-tab="cloud" role="tab" aria-selected="false">Nube (Supabase)</button>
         </div>
         <div class="workspace-feedback" id="workspace-feedback" hidden></div>
         <div class="options-body workspace-body">
@@ -709,34 +707,6 @@
             </div>
             <div class="workspace-list" id="teacher-list"></div>
           </section>
-
-          <section class="workspace-panel" id="ws-panel-cloud" data-ws-panel="cloud" hidden>
-            <div class="cloud-banner" id="ws-cloud-status"></div>
-            <form class="ws-form" id="ws-cloud-form">
-              <label class="ws-field">
-                <span>Supabase Project URL</span>
-                <input id="ws-cloud-url" type="url" placeholder="https://tuproyecto.supabase.co">
-              </label>
-              <label class="ws-field">
-                <span>Supabase Anon Key (pública / publishable)</span>
-                <input id="ws-cloud-key" type="text" placeholder="eyJhbGciOi...">
-              </label>
-              <div class="ws-form-actions">
-                <button type="submit" class="dialog-btn is-default" id="ws-cloud-save-btn">Probar y guardar conexión</button>
-                <button type="button" class="dialog-btn" id="ws-cloud-clear-btn">Volver a modo local</button>
-              </div>
-            </form>
-            <div class="ws-help-box">
-              <strong>Cómo activar tu nube gratuita en Supabase:</strong>
-              <ol>
-                <li>Crea un proyecto gratis en Supabase y ejecuta <code>supabase/schema.sql</code> en el <em>SQL Editor</em>.</li>
-                <li>Opcional: en <em>Authentication → Providers → Google</em> habilita Google y agrega esta URL en <em>URL Configuration → Redirect URLs</em>.</li>
-                <li>Opcional: en <em>Authentication → Email</em> desactiva <em>Confirm email</em> para registro inmediato en clase.</li>
-                <li>Registra tu usuario en PseudoUY y asígnate rol docente en SQL: <code>update public.profiles set role = 'teacher' where email = 'tu@correo';</code></li>
-                <li>Pega aquí tu <em>Project URL</em> y <em>Anon Key</em> (o fíjalas en <code>web/supabase-config.mjs</code>).</li>
-              </ol>
-            </div>
-          </section>
         </div>
         <div class="options-footer">
           <div class="options-footer-group"></div>
@@ -840,7 +810,7 @@
 
     <div class="splash-backdrop" id="splash-screen" role="dialog" aria-modal="true" aria-label="Bienvenida a PseudoUY">
       <div class="splash-card">
-        <img class="splash-image" src="./assets/splash.jpg?v=20261219a" alt="PseudoUY — Aprender a Programar... ¡es más fácil!" width="1024" height="682">
+        <img class="splash-image" src="./assets/splash.jpg?v=20261219b" alt="PseudoUY — Aprender a Programar... ¡es más fácil!" width="1024" height="682">
         <div class="splash-progress" aria-hidden="true"><div class="splash-progress-bar" id="splash-progress-bar"></div></div>
         <div class="splash-footer">
           <span id="splash-status">Iniciando PseudoUY...</span>

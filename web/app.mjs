@@ -1,11 +1,11 @@
-import { createProgramStepper, checkSyntax, parseProgram } from "./interpreter.mjs?v=20261219a";
+import { createProgramStepper, checkSyntax, parseProgram } from "./interpreter.mjs?v=20261219b";
 import {
   autoIndentCode,
   buildFlowchartSvg,
   toggleBlockComment,
   computeAutoCloseEdit,
   getAutocompleteSuggestions
-} from "./editor-tools.mjs?v=20261219a";
+} from "./editor-tools.mjs?v=20261219b";
 import {
   LANGUAGE_OPTION_DEFINITIONS,
   DEFAULT_LANGUAGE_OPTIONS,
@@ -15,18 +15,18 @@ import {
   INSTITUTIONAL_PROFILES,
   normalizeLanguageOptions,
   detectProfileName
-} from "./language-options.mjs?v=20261219a";
-import { EXPORT_LANGUAGES, transpileProgram } from "./transpiler.mjs?v=20261219a";
-import { encodeSharePayload, decodeSharePayload, generateQrSvg } from "./qr.mjs?v=20261219a";
-import { EXAMPLE_LEVELS, EXAMPLES_BY_ID } from "./examples.mjs?v=20261219a";
-import { evaluateTestCases, DEFAULT_TEST_SUITES } from "./grader.mjs?v=20261219a";
+} from "./language-options.mjs?v=20261219b";
+import { EXPORT_LANGUAGES, transpileProgram } from "./transpiler.mjs?v=20261219b";
+import { encodeSharePayload, decodeSharePayload, generateQrSvg } from "./qr.mjs?v=20261219b";
+import { EXAMPLE_LEVELS, EXAMPLES_BY_ID } from "./examples.mjs?v=20261219b";
+import { evaluateTestCases, DEFAULT_TEST_SUITES } from "./grader.mjs?v=20261219b";
 import {
   getSupabaseConfig,
   saveSupabaseConfig,
   clearSupabaseConfig
-} from "./supabase-config.mjs?v=20261219a";
-import { DEFAULT_EXERCISES, EXERCISE_LEVELS } from "./exercises-catalog.mjs?v=20261219a";
-import { createWorkspaceStore, buildAttemptsCsv } from "./workspace-store.mjs?v=20261219a";
+} from "./supabase-config.mjs?v=20261219b";
+import { DEFAULT_EXERCISES, EXERCISE_LEVELS } from "./exercises-catalog.mjs?v=20261219b";
+import { createWorkspaceStore, buildAttemptsCsv } from "./workspace-store.mjs?v=20261219b";
 
 const DEFAULT_HINT = "Pseudocódigo en español · se guarda automáticamente en este dispositivo";
 const MAX_HISTORY = 200;
@@ -4424,9 +4424,8 @@ wsModeSignupBtn?.addEventListener("click", () => {
 wsAuthGoogleBtn?.addEventListener("click", async () => {
   showWorkspaceFeedback("");
   if (!workspaceStore.isCloud) {
-    switchWorkspaceTab("cloud");
     showWorkspaceFeedback(
-      "Para iniciar sesión con Google, primero conecta tu proyecto de Supabase aquí (pestaña Nube).",
+      "El inicio de sesión con Google requiere conexión con Supabase.",
       "error"
     );
     return;
