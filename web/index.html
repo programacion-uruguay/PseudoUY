@@ -9,9 +9,9 @@
     <link rel="manifest" href="./manifest.webmanifest">
     <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
     <link rel="apple-touch-icon" href="./assets/icon-192.png">
-    <link rel="preload" as="image" href="./assets/splash.jpg?v=20261219b">
-    <link rel="stylesheet" href="./styles.css?v=20261219b">
-    <script type="module" src="./app.mjs?v=20261219b"></script>
+    <link rel="preload" as="image" href="./assets/splash.jpg?v=20261219c">
+    <link rel="stylesheet" href="./styles.css?v=20261219c">
+    <script type="module" src="./app.mjs?v=20261219c"></script>
   </head>
   <body>
     <div class="application">
@@ -551,31 +551,49 @@
 
     <div class="modal-backdrop" id="workspace-modal" hidden role="dialog" aria-modal="true" aria-labelledby="workspace-modal-title">
       <div class="options-dialog workspace-dialog">
-        <div class="options-header">
+        <div class="options-header workspace-header">
           <div class="workspace-header-left">
+            <span class="workspace-header-icon" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+            </span>
             <span id="workspace-modal-title">Aula y Mi Biblioteca · PseudoUY</span>
             <span class="workspace-cloud-badge" id="workspace-cloud-badge">Modo local</span>
           </div>
           <button type="button" id="close-workspace-modal" aria-label="Cerrar Aula">×</button>
         </div>
         <div class="workspace-tabs" role="tablist" aria-label="Secciones de Aula">
-          <button type="button" class="workspace-tab is-active" id="ws-tab-account" data-ws-tab="account" role="tab" aria-selected="true">Cuenta</button>
-          <button type="button" class="workspace-tab" id="ws-tab-library" data-ws-tab="library" role="tab" aria-selected="false">Mi Biblioteca</button>
-          <button type="button" class="workspace-tab" id="ws-tab-exercises" data-ws-tab="exercises" role="tab" aria-selected="false">Ejercicios</button>
-          <button type="button" class="workspace-tab" id="ws-tab-attempts" data-ws-tab="attempts" role="tab" aria-selected="false">Mis Intentos</button>
-          <button type="button" class="workspace-tab" id="ws-tab-teacher" data-ws-tab="teacher" role="tab" aria-selected="false" hidden>Panel Docente</button>
+          <button type="button" class="workspace-tab is-active" id="ws-tab-account" data-ws-tab="account" role="tab" aria-selected="true">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            <span>Cuenta</span>
+          </button>
+          <button type="button" class="workspace-tab" id="ws-tab-library" data-ws-tab="library" role="tab" aria-selected="false">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+            <span>Mi Biblioteca</span>
+          </button>
+          <button type="button" class="workspace-tab" id="ws-tab-exercises" data-ws-tab="exercises" role="tab" aria-selected="false">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+            <span>Ejercicios</span>
+          </button>
+          <button type="button" class="workspace-tab" id="ws-tab-attempts" data-ws-tab="attempts" role="tab" aria-selected="false">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            <span>Mis Intentos</span>
+          </button>
+          <button type="button" class="workspace-tab" id="ws-tab-teacher" data-ws-tab="teacher" role="tab" aria-selected="false" hidden>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            <span>Panel Docente</span>
+          </button>
         </div>
         <div class="workspace-feedback" id="workspace-feedback" hidden></div>
         <div class="options-body workspace-body">
           <section class="workspace-panel" id="ws-panel-account" data-ws-panel="account">
-            <div id="ws-auth-guest">
+            <div id="ws-auth-guest" class="ws-section-card">
               <div class="ws-mode-switch">
                 <button type="button" class="dialog-btn is-default" id="ws-mode-login">Iniciar sesión</button>
                 <button type="button" class="dialog-btn" id="ws-mode-signup">Crear cuenta</button>
               </div>
               <p class="predefined-input-help" id="ws-auth-intro">Puedes usar PseudoUY libremente sin cuenta. Inicia sesión para guardar tu biblioteca de trabajos, enviar ejercicios e historial de intentos.</p>
               <button type="button" class="dialog-btn ws-oauth-btn" id="ws-auth-google-btn">
-                <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+                <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true">
                   <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.3h6.45a5.52 5.52 0 0 1-2.39 3.62v3.01h3.87c2.26-2.08 3.56-5.15 3.56-8.66z"/>
                   <path fill="#34A853" d="M12 24c3.24 0 5.95-1.07 7.93-2.91l-3.87-3.01c-1.07.72-2.44 1.15-4.06 1.15-3.12 0-5.77-2.11-6.72-4.96H1.28v3.11A12 12 0 0 0 12 24z"/>
                   <path fill="#FBBC05" d="M5.28 14.27A7.2 7.2 0 0 1 4.9 12c0-.79.14-1.56.38-2.27V6.62H1.28A12 12 0 0 0 0 12c0 1.94.46 3.77 1.28 5.38l4-3.11z"/>
@@ -608,20 +626,28 @@
                   </label>
                 </div>
                 <div class="ws-form-actions">
-                  <button type="submit" class="dialog-btn is-default" id="ws-auth-submit">Entrar</button>
+                  <button type="submit" class="dialog-btn is-default ws-btn-primary" id="ws-auth-submit">Entrar</button>
                 </div>
               </form>
             </div>
 
             <div id="ws-auth-profile" hidden>
               <div class="ws-profile-banner">
-                <div>
-                  <strong id="ws-profile-heading">Usuario</strong>
-                  <div class="ws-muted" id="ws-profile-email"></div>
+                <div class="ws-profile-identity">
+                  <div class="ws-profile-avatar" id="ws-profile-avatar" aria-hidden="true">U</div>
+                  <div>
+                    <strong id="ws-profile-heading">Usuario</strong>
+                    <div class="ws-muted ws-profile-email-row">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+                      <span id="ws-profile-email"></span>
+                    </div>
+                  </div>
                 </div>
                 <span class="ws-role-badge" id="ws-profile-role-badge">Estudiante</span>
               </div>
-              <form class="ws-form" id="ws-profile-form">
+
+              <form class="ws-form ws-section-card" id="ws-profile-form">
+                <div class="ws-section-title">Información de tu perfil</div>
                 <div class="ws-field-grid">
                   <label class="ws-field">
                     <span>Nombre visible</span>
@@ -633,14 +659,48 @@
                   </label>
                 </div>
                 <div class="ws-form-actions">
-                  <button type="submit" class="dialog-btn is-default" id="ws-profile-save">Guardar cambios del perfil</button>
-                  <button type="button" class="dialog-btn" id="ws-auth-logout">Cerrar sesión</button>
+                  <button type="submit" class="dialog-btn is-default ws-btn-primary" id="ws-profile-save">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                    <span>Guardar cambios</span>
+                  </button>
+                  <button type="button" class="dialog-btn ws-btn-logout" id="ws-auth-logout">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>
+                    <span>Cerrar sesión</span>
+                  </button>
                 </div>
               </form>
+
               <div class="ws-quick-grid">
-                <button type="button" class="dialog-btn" id="ws-quick-library">Abrir Mi Biblioteca</button>
-                <button type="button" class="dialog-btn" id="ws-quick-exercises">Ir a Colección de Ejercicios</button>
-                <button type="button" class="dialog-btn" id="ws-quick-teacher" hidden>Abrir Panel Docente</button>
+                <button type="button" class="ws-quick-card" id="ws-quick-library">
+                  <span class="ws-quick-icon is-blue" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+                  </span>
+                  <span class="ws-quick-text">
+                    <strong>Mi Biblioteca</strong>
+                    <small>Ver y abrir tus algoritmos guardados</small>
+                  </span>
+                  <span class="ws-quick-arrow" aria-hidden="true">→</span>
+                </button>
+                <button type="button" class="ws-quick-card" id="ws-quick-exercises">
+                  <span class="ws-quick-icon is-green" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+                  </span>
+                  <span class="ws-quick-text">
+                    <strong>Colección de Ejercicios</strong>
+                    <small>Resolver desafíos con autocorrector</small>
+                  </span>
+                  <span class="ws-quick-arrow" aria-hidden="true">→</span>
+                </button>
+                <button type="button" class="ws-quick-card" id="ws-quick-teacher" hidden>
+                  <span class="ws-quick-icon is-amber" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                  </span>
+                  <span class="ws-quick-text">
+                    <strong>Panel Docente</strong>
+                    <small>Revisar entregas y exportar reportes</small>
+                  </span>
+                  <span class="ws-quick-arrow" aria-hidden="true">→</span>
+                </button>
               </div>
             </div>
           </section>

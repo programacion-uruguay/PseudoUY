@@ -1,11 +1,11 @@
-import { createProgramStepper, checkSyntax, parseProgram } from "./interpreter.mjs?v=20261219b";
+import { createProgramStepper, checkSyntax, parseProgram } from "./interpreter.mjs?v=20261219c";
 import {
   autoIndentCode,
   buildFlowchartSvg,
   toggleBlockComment,
   computeAutoCloseEdit,
   getAutocompleteSuggestions
-} from "./editor-tools.mjs?v=20261219b";
+} from "./editor-tools.mjs?v=20261219c";
 import {
   LANGUAGE_OPTION_DEFINITIONS,
   DEFAULT_LANGUAGE_OPTIONS,
@@ -15,18 +15,18 @@ import {
   INSTITUTIONAL_PROFILES,
   normalizeLanguageOptions,
   detectProfileName
-} from "./language-options.mjs?v=20261219b";
-import { EXPORT_LANGUAGES, transpileProgram } from "./transpiler.mjs?v=20261219b";
-import { encodeSharePayload, decodeSharePayload, generateQrSvg } from "./qr.mjs?v=20261219b";
-import { EXAMPLE_LEVELS, EXAMPLES_BY_ID } from "./examples.mjs?v=20261219b";
-import { evaluateTestCases, DEFAULT_TEST_SUITES } from "./grader.mjs?v=20261219b";
+} from "./language-options.mjs?v=20261219c";
+import { EXPORT_LANGUAGES, transpileProgram } from "./transpiler.mjs?v=20261219c";
+import { encodeSharePayload, decodeSharePayload, generateQrSvg } from "./qr.mjs?v=20261219c";
+import { EXAMPLE_LEVELS, EXAMPLES_BY_ID } from "./examples.mjs?v=20261219c";
+import { evaluateTestCases, DEFAULT_TEST_SUITES } from "./grader.mjs?v=20261219c";
 import {
   getSupabaseConfig,
   saveSupabaseConfig,
   clearSupabaseConfig
-} from "./supabase-config.mjs?v=20261219b";
-import { DEFAULT_EXERCISES, EXERCISE_LEVELS } from "./exercises-catalog.mjs?v=20261219b";
-import { createWorkspaceStore, buildAttemptsCsv } from "./workspace-store.mjs?v=20261219b";
+} from "./supabase-config.mjs?v=20261219c";
+import { DEFAULT_EXERCISES, EXERCISE_LEVELS } from "./exercises-catalog.mjs?v=20261219c";
+import { createWorkspaceStore, buildAttemptsCsv } from "./workspace-store.mjs?v=20261219c";
 
 const DEFAULT_HINT = "Pseudocódigo en español · se guarda automáticamente en este dispositivo";
 const MAX_HISTORY = 200;
@@ -123,6 +123,7 @@ const wsAuthGroup = document.querySelector("#ws-auth-group");
 const wsLocalTeacherWrap = document.querySelector("#ws-local-teacher-wrap");
 const wsAuthLocalTeacher = document.querySelector("#ws-auth-local-teacher");
 const wsAuthSubmitBtn = document.querySelector("#ws-auth-submit");
+const wsProfileAvatar = document.querySelector("#ws-profile-avatar");
 const wsProfileHeading = document.querySelector("#ws-profile-heading");
 const wsProfileEmail = document.querySelector("#ws-profile-email");
 const wsProfileRoleBadge = document.querySelector("#ws-profile-role-badge");
@@ -2921,7 +2922,15 @@ function renderAccountPanel() {
     setAuthMode(authFormMode);
     return;
   }
-  if (wsProfileHeading) wsProfileHeading.textContent = profile.display_name || "Usuario";
+  const displayName = profile.display_name || "Usuario";
+  if (wsProfileAvatar) {
+    const parts = displayName.trim().split(/\s+/).filter(Boolean);
+    const initials = parts.length >= 2
+      ? `${parts[0][0]}${parts[parts.length - 1][0]}`
+      : displayName.slice(0, 2);
+    wsProfileAvatar.textContent = (initials || "U").toUpperCase();
+  }
+  if (wsProfileHeading) wsProfileHeading.textContent = displayName;
   if (wsProfileEmail) wsProfileEmail.textContent = profile.email || "";
   if (wsProfileRoleBadge) {
     const isTeacher = profile.role === "teacher";
