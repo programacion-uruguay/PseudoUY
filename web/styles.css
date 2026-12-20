@@ -340,6 +340,7 @@ button:disabled, input:disabled { cursor: not-allowed; }
 #ws-auth-profile { display: flex; flex-direction: column; gap: 12px; }
 #ws-auth-profile[hidden] { display: none; }
 .ws-section-card { padding: 14px 16px; border: 1px solid #e2e8f0; border-radius: 10px; background: #fff; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04); display: flex; flex-direction: column; gap: 12px; }
+.ws-section-card[hidden] { display: none; }
 .ws-section-title { font-size: 13px; font-weight: 700; color: #0f172a; }
 .ws-mode-switch { display: inline-flex; gap: 4px; padding: 3px; background: #f1f5f9; border-radius: 8px; align-self: flex-start; }
 .ws-mode-switch .dialog-btn { border: 0; background: transparent; color: #475569; border-radius: 6px; padding: 6px 12px; font-weight: 600; }
