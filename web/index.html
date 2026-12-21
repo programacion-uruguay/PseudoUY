@@ -9,9 +9,9 @@
     <link rel="manifest" href="./manifest.webmanifest">
     <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
     <link rel="apple-touch-icon" href="./assets/icon-192.png">
-    <link rel="preload" as="image" href="./assets/splash.jpg?v=20261219d">
-    <link rel="stylesheet" href="./styles.css?v=20261219d">
-    <script type="module" src="./app.mjs?v=20261219d"></script>
+    <link rel="preload" as="image" href="./assets/splash.jpg?v=20261220a">
+    <link rel="stylesheet" href="./styles.css?v=20261220a">
+    <script type="module" src="./app.mjs?v=20261220a"></script>
   </head>
   <body>
     <div class="application">
@@ -306,7 +306,8 @@
               <span class="active-exercise-score" id="active-exercise-score" hidden></span>
               <div class="active-exercise-actions">
                 <button type="button" class="exercise-bar-btn" id="exercise-toggle-desc-btn">Enunciado</button>
-                <button type="button" class="exercise-bar-btn is-primary" id="exercise-submit-btn">Evaluar y guardar intento</button>
+                <button type="button" class="exercise-bar-btn is-primary" id="exercise-submit-btn">Evaluar y guardar</button>
+                <button type="button" class="exercise-bar-btn is-send" id="exercise-send-btn">Enviar</button>
                 <button type="button" class="exercise-bar-close" id="exercise-bar-close" title="Cerrar barra de ejercicio" aria-label="Cerrar barra de ejercicio">×</button>
               </div>
             </div>
@@ -336,7 +337,10 @@
             <section class="execution-console is-floating" id="execution-console" aria-label="Consola del algoritmo">
               <div class="console-title" id="console-titlebar">
                 <strong>Consola</strong>
-                <button type="button" id="console-float-toggle" aria-label="Acoplar la consola" title="Acoplar la consola">▱</button>
+                <div class="console-title-actions">
+                  <button type="button" class="console-send-btn" id="console-send-btn" title="Guardar y enviar código por correo">Enviar</button>
+                  <button type="button" id="console-float-toggle" aria-label="Acoplar la consola" title="Acoplar la consola">▱</button>
+                </div>
               </div>
               <pre id="step-result" role="log" aria-live="polite">La consola está lista.</pre>
               <form class="console-input-form" id="console-input-form" hidden>

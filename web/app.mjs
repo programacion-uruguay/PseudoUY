@@ -1,11 +1,11 @@
-import { createProgramStepper, checkSyntax, parseProgram } from "./interpreter.mjs?v=20261219d";
+import { createProgramStepper, checkSyntax, parseProgram } from "./interpreter.mjs?v=20261220a";
 import {
   autoIndentCode,
   buildFlowchartSvg,
   toggleBlockComment,
   computeAutoCloseEdit,
   getAutocompleteSuggestions
-} from "./editor-tools.mjs?v=20261219d";
+} from "./editor-tools.mjs?v=20261220a";
 import {
   LANGUAGE_OPTION_DEFINITIONS,
   DEFAULT_LANGUAGE_OPTIONS,
@@ -15,18 +15,18 @@ import {
   INSTITUTIONAL_PROFILES,
   normalizeLanguageOptions,
   detectProfileName
-} from "./language-options.mjs?v=20261219d";
-import { EXPORT_LANGUAGES, transpileProgram } from "./transpiler.mjs?v=20261219d";
-import { encodeSharePayload, decodeSharePayload, generateQrSvg } from "./qr.mjs?v=20261219d";
-import { EXAMPLE_LEVELS, EXAMPLES_BY_ID } from "./examples.mjs?v=20261219d";
-import { evaluateTestCases, DEFAULT_TEST_SUITES } from "./grader.mjs?v=20261219d";
+} from "./language-options.mjs?v=20261220a";
+import { EXPORT_LANGUAGES, transpileProgram } from "./transpiler.mjs?v=20261220a";
+import { encodeSharePayload, decodeSharePayload, generateQrSvg } from "./qr.mjs?v=20261220a";
+import { EXAMPLE_LEVELS, EXAMPLES_BY_ID } from "./examples.mjs?v=20261220a";
+import { evaluateTestCases, DEFAULT_TEST_SUITES } from "./grader.mjs?v=20261220a";
 import {
   getSupabaseConfig,
   saveSupabaseConfig,
   clearSupabaseConfig
-} from "./supabase-config.mjs?v=20261219d";
-import { DEFAULT_EXERCISES, EXERCISE_LEVELS } from "./exercises-catalog.mjs?v=20261219d";
-import { createWorkspaceStore, buildAttemptsCsv } from "./workspace-store.mjs?v=20261219d";
+} from "./supabase-config.mjs?v=20261220a";
+import { DEFAULT_EXERCISES, EXERCISE_LEVELS } from "./exercises-catalog.mjs?v=20261220a";
+import { createWorkspaceStore, buildAttemptsCsv } from "./workspace-store.mjs?v=20261220a";
 
 const DEFAULT_HINT = "Pseudocódigo en español · se guarda automáticamente en este dispositivo";
 const MAX_HISTORY = 200;
@@ -102,6 +102,8 @@ const activeExerciseScore = document.querySelector("#active-exercise-score");
 const activeExerciseDesc = document.querySelector("#active-exercise-desc");
 const exerciseToggleDescBtn = document.querySelector("#exercise-toggle-desc-btn");
 const exerciseSubmitBtn = document.querySelector("#exercise-submit-btn");
+const exerciseSendBtn = document.querySelector("#exercise-send-btn");
+const consoleSendBtn = document.querySelector("#console-send-btn");
 const exerciseBarClose = document.querySelector("#exercise-bar-close");
 const workspaceModal = document.querySelector("#workspace-modal");
 const workspaceCloudBadge = document.querySelector("#workspace-cloud-badge");
@@ -2807,11 +2809,10 @@ async function refreshExercisesCatalog() {
     const includeUnpublished = currentWorkspaceSession?.profile?.role === "teacher";
     const result = await workspaceStore.listExercises({ includeUnpublished });
     if (Array.isArray(result?.items) && result.items.length) {
-      exercisesCatalogCache = result.items;
-    } else if (!workspaceStore.isCloud) {
-      exercisesCatalogCache = DEFAULT_EXERCISES.slice();
+      const hasTopics = result.items.some((item) => String(item?.level || "").startsWith("Tema "));
+      exercisesCatalogCache = hasTopics ? result.items : DEFAULT_EXERCISES.slice();
     } else {
-      exercisesCatalogCache = result?.items || [];
+      exercisesCatalogCache = DEFAULT_EXERCISES.slice();
     }
     exercisesFromFallback = Boolean(result?.fromFallback);
   } catch {
@@ -2854,6 +2855,26 @@ async function refreshTeacherData() {
   }
 }
 
+function showExerciseInConsole(exercise) {
+  setSidePanel("steps");
+  syncConsoleMount();
+  const header = `[${exercise.level || "Ejercicio"}] ${exercise.title}`;
+  const divider = "=".repeat(Math.min(54, Math.max(28, header.length)));
+  const promptText = [
+    divider,
+    header,
+    "-".repeat(divider.length),
+    exercise.description || "Sin descripción.",
+    divider,
+    '> Consola lista. Escribe tu algoritmo, pruébalo y pulsa "Enviar".'
+  ].join("\n");
+  consoleTranscript = `${promptText}\n`;
+  if (stepResult) {
+    stepResult.classList.remove("console-error");
+    stepResult.textContent = consoleTranscript;
+  }
+}
+
 function startExerciseInTab(exercise) {
   if (!exercise) return;
   const existing = tabs.find((t) => t.exerciseId === exercise.id);
@@ -2882,7 +2903,139 @@ function startExerciseInTab(exercise) {
   if (graderIgnoreCase) graderIgnoreCase.checked = Boolean(exercise.ignore_case);
   saveGraderCases();
   syncActiveExerciseBar();
+  if (activeExerciseDesc) activeExerciseDesc.hidden = false;
   closeWorkspaceModal();
+  showExerciseInConsole(exercise);
+}
+
+const TEACHER_EMAIL_RECIPIENT = "carlosalesanchez@gmail.com";
+const LOCAL_SUBMISSIONS_KEY = "pseint-local-submissions-v1";
+const STUDENT_NAME_STORAGE_KEY = "pseint-student-name";
+
+function resolveStudentNameForSubmission() {
+  const profileName = String(currentWorkspaceSession?.profile?.display_name || "").trim();
+  if (profileName) return profileName;
+  let savedName = "";
+  try {
+    savedName = String(localStorage.getItem(STUDENT_NAME_STORAGE_KEY) || "").trim();
+  } catch {
+    savedName = "";
+  }
+  const entered = window.prompt("Ingresa tu nombre y apellido para enviar tu entrega:", savedName);
+  const clean = String(entered || "").trim();
+  if (!clean) return "";
+  try {
+    localStorage.setItem(STUDENT_NAME_STORAGE_KEY, clean);
+  } catch {
+    // Ignorar error de almacenamiento
+  }
+  return clean;
+}
+
+async function sendExerciseByEmailAndSave() {
+  const studentName = resolveStudentNameForSubmission();
+  if (!studentName) {
+    setStatus("Envío cancelado: se requiere el nombre del alumno.");
+    return;
+  }
+  const ex = getActiveExerciseForTab();
+  const activeTab = getActiveTab();
+  const sourceCode = code?.value || "";
+  const exerciseLabel = ex ? `${ex.level} · ${ex.title}` : (activeTab?.name || "Algoritmo libre");
+  const subject = `Entrega PseudoUY - ${studentName} - ${ex ? ex.title : (activeTab?.name || "Algoritmo")}`;
+  const emailBody = [
+    `Alumno: ${studentName}`,
+    `Ejercicio: ${exerciseLabel}`,
+    "",
+    "Código:",
+    sourceCode
+  ].join("\n");
+
+  if (exerciseSendBtn) exerciseSendBtn.disabled = true;
+  if (consoleSendBtn) consoleSendBtn.disabled = true;
+  setStatus("Guardando y enviando entrega...");
+
+  let savedCloud = false;
+  try {
+    if (currentWorkspaceSession?.profile && typeof workspaceStore.saveAttempt === "function") {
+      await workspaceStore.saveAttempt({
+        exerciseId: ex?.id || null,
+        exerciseTitle: ex?.title || activeTab?.name || "Algoritmo libre",
+        workTitle: activeTab?.name || "sin_titulo.psc",
+        code: sourceCode,
+        kind: "submission",
+        status: "completed",
+        passedCases: 0,
+        totalCases: 0,
+        scorePercent: 100,
+        outputPreview: consoleTranscript.slice(0, 1500),
+        profileName: detectProfileName(languageOptions)
+      });
+      await refreshMyAttempts();
+      savedCloud = true;
+    }
+  } catch {
+    savedCloud = false;
+  }
+
+  try {
+    const prev = JSON.parse(localStorage.getItem(LOCAL_SUBMISSIONS_KEY) || "[]");
+    const list = Array.isArray(prev) ? prev : [];
+    list.unshift({
+      studentName,
+      exercise: exerciseLabel,
+      code: sourceCode,
+      sentAt: new Date().toISOString()
+    });
+    localStorage.setItem(LOCAL_SUBMISSIONS_KEY, JSON.stringify(list.slice(0, 50)));
+  } catch {
+    // Ignorar error de cuota
+  }
+
+  let emailSent = false;
+  try {
+    const resp = await fetch(`https://formsubmit.co/ajax/${TEACHER_EMAIL_RECIPIENT}`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json"
+      },
+      body: JSON.stringify({
+        name: studentName,
+        alumno: studentName,
+        ejercicio: exerciseLabel,
+        message: emailBody,
+        _subject: subject,
+        _captcha: "false"
+      })
+    });
+    if (resp.ok) {
+      const data = await resp.json().catch(() => ({}));
+      emailSent = data?.success === "true" || data?.success === true || resp.status === 200;
+    }
+  } catch {
+    emailSent = false;
+  }
+
+  if (!emailSent) {
+    const mailtoUrl = `mailto:${TEACHER_EMAIL_RECIPIENT}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(emailBody)}`;
+    window.open(mailtoUrl, "_blank", "noopener");
+  }
+
+  const saveNote = savedCloud ? "Guardado en la nube y en este dispositivo" : "Guardado en este dispositivo";
+  const mailNote = emailSent
+    ? `Correo enviado a ${TEACHER_EMAIL_RECIPIENT}`
+    : `Se abrió tu cliente de correo para enviar a ${TEACHER_EMAIL_RECIPIENT}`;
+  const summaryMsg = `✓ ${saveNote}. ${mailNote} (Alumno: ${studentName}).`;
+
+  consoleTranscript += `\n${summaryMsg}\n`;
+  if (stepResult) {
+    stepResult.classList.remove("console-error");
+    stepResult.textContent = consoleTranscript;
+  }
+  setStatus(summaryMsg);
+  if (exerciseSendBtn) exerciseSendBtn.disabled = false;
+  if (consoleSendBtn) consoleSendBtn.disabled = false;
 }
 
 async function evaluateActiveExercise() {
@@ -3086,61 +3239,93 @@ function renderExercisesPanel() {
     wsExercisesList.appendChild(empty);
     return;
   }
+  const groupsMap = new Map();
+  for (const level of EXERCISE_LEVELS) {
+    groupsMap.set(level, []);
+  }
   for (const ex of items) {
-    const card = document.createElement("article");
-    card.className = "ws-card";
+    const topic = ex.level || "Otros ejercicios";
+    if (!groupsMap.has(topic)) groupsMap.set(topic, []);
+    groupsMap.get(topic).push(ex);
+  }
 
-    const head = document.createElement("div");
-    head.className = "ws-card-head";
+  for (const [topic, topicItems] of groupsMap.entries()) {
+    if (!topicItems.length) continue;
+    topicItems.sort((a, b) => (Number(a.sort_order) || 0) - (Number(b.sort_order) || 0));
 
-    const leftTitle = document.createElement("div");
-    const title = document.createElement("strong");
-    title.className = "ws-card-title";
-    title.textContent = ex.title;
-    const meta = document.createElement("div");
-    meta.className = "ws-card-meta";
-    meta.textContent = `${ex.level} · ${(ex.test_cases || []).length} casos · Perfil sugerido: ${ex.profile_name || "Flexible"}`;
-    leftTitle.append(title, meta);
+    const groupSection = document.createElement("div");
+    groupSection.className = "ws-topic-group";
 
-    const badge = document.createElement("span");
-    const best = isLogged ? getBestAttemptScoreForExercise(ex.id) : null;
-    if (!ex.published) {
-      badge.className = "ws-badge";
-      badge.textContent = "Borrador oculto";
-    } else if (best) {
-      badge.className = `ws-badge ${best.score_percent === 100 ? "is-pass" : "is-fail"}`;
-      badge.textContent = best.score_percent === 100 ? "Aprobado 100% ✓" : `Mejor: ${best.score_percent}%`;
-    } else {
-      badge.className = "ws-badge";
-      badge.textContent = isLogged ? "Pendiente" : "Práctica libre";
-    }
+    const groupHeader = document.createElement("div");
+    groupHeader.className = "ws-topic-header";
+    const groupTitle = document.createElement("span");
+    groupTitle.textContent = topic;
+    const groupCount = document.createElement("span");
+    groupCount.className = "ws-badge";
+    groupCount.textContent = `${topicItems.length} ejercicios`;
+    groupHeader.append(groupTitle, groupCount);
+    groupSection.appendChild(groupHeader);
 
-    head.append(leftTitle, badge);
+    topicItems.forEach((ex, idx) => {
+      const card = document.createElement("article");
+      card.className = "ws-card";
 
-    const desc = document.createElement("p");
-    desc.className = "ws-card-desc";
-    desc.textContent = ex.description || "Sin descripción.";
+      const head = document.createElement("div");
+      head.className = "ws-card-head";
 
-    const actions = document.createElement("div");
-    actions.className = "ws-card-actions";
-    const solveBtn = document.createElement("button");
-    solveBtn.type = "button";
-    solveBtn.className = "dialog-btn is-default";
-    solveBtn.textContent = best ? "Seguir resolviendo" : "Resolver ejercicio";
-    solveBtn.addEventListener("click", () => startExerciseInTab(ex));
-    actions.appendChild(solveBtn);
+      const leftTitle = document.createElement("div");
+      const title = document.createElement("strong");
+      title.className = "ws-card-title";
+      const hasNumber = /^\d+\.\s/.test(String(ex.title || ""));
+      title.textContent = hasNumber ? ex.title : `${idx + 1}. ${ex.title}`;
+      const meta = document.createElement("div");
+      meta.className = "ws-card-meta";
+      const casesCount = (ex.test_cases || []).length;
+      meta.textContent = `${ex.level}${casesCount ? ` · ${casesCount} casos` : ""} · Perfil: ${ex.profile_name || "Flexible"}`;
+      leftTitle.append(title, meta);
 
-    if (currentWorkspaceSession?.profile?.role === "teacher") {
-      const editBtn = document.createElement("button");
-      editBtn.type = "button";
-      editBtn.className = "dialog-btn";
-      editBtn.textContent = "Editar";
-      editBtn.addEventListener("click", () => openExerciseEditorModal(ex));
-      actions.appendChild(editBtn);
-    }
+      const badge = document.createElement("span");
+      const best = isLogged ? getBestAttemptScoreForExercise(ex.id) : null;
+      if (!ex.published) {
+        badge.className = "ws-badge";
+        badge.textContent = "Borrador oculto";
+      } else if (best) {
+        badge.className = `ws-badge ${best.score_percent === 100 ? "is-pass" : "is-fail"}`;
+        badge.textContent = best.score_percent === 100 ? "Aprobado 100% ✓" : `Mejor: ${best.score_percent}%`;
+      } else {
+        badge.className = "ws-badge";
+        badge.textContent = isLogged ? "Pendiente" : "Práctica libre";
+      }
 
-    card.append(head, desc, actions);
-    wsExercisesList.appendChild(card);
+      head.append(leftTitle, badge);
+
+      const desc = document.createElement("p");
+      desc.className = "ws-card-desc";
+      desc.textContent = ex.description || "Sin descripción.";
+
+      const actions = document.createElement("div");
+      actions.className = "ws-card-actions";
+      const solveBtn = document.createElement("button");
+      solveBtn.type = "button";
+      solveBtn.className = "dialog-btn is-default";
+      solveBtn.textContent = best ? "Seguir resolviendo" : "Abrir en consola";
+      solveBtn.addEventListener("click", () => startExerciseInTab(ex));
+      actions.appendChild(solveBtn);
+
+      if (currentWorkspaceSession?.profile?.role === "teacher") {
+        const editBtn = document.createElement("button");
+        editBtn.type = "button";
+        editBtn.className = "dialog-btn";
+        editBtn.textContent = "Editar";
+        editBtn.addEventListener("click", () => openExerciseEditorModal(ex));
+        actions.appendChild(editBtn);
+      }
+
+      card.append(head, desc, actions);
+      groupSection.appendChild(card);
+    });
+
+    wsExercisesList.appendChild(groupSection);
   }
 }
 
@@ -4400,6 +4585,8 @@ exerciseToggleDescBtn?.addEventListener("click", () => {
   activeExerciseDesc.hidden = !activeExerciseDesc.hidden;
 });
 exerciseSubmitBtn?.addEventListener("click", evaluateActiveExercise);
+exerciseSendBtn?.addEventListener("click", sendExerciseByEmailAndSave);
+consoleSendBtn?.addEventListener("click", sendExerciseByEmailAndSave);
 exerciseBarClose?.addEventListener("click", () => {
   const tab = getActiveTab();
   if (tab) {

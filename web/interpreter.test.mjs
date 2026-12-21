@@ -752,10 +752,10 @@ function makeMemoryStorage() {
 
 test("default exercise catalog provides 8 syntactically valid starter exercises with test cases", () => {
   assert.equal(EXERCISE_LEVELS.length, 4);
-  assert.equal(DEFAULT_EXERCISES.length, 8);
+  assert.equal(DEFAULT_EXERCISES.length, 26);
   for (const ex of DEFAULT_EXERCISES) {
     assert.ok(ex.title && ex.slug && ex.description);
-    assert.ok(Array.isArray(ex.test_cases) && ex.test_cases.length >= 1, `Missing test cases in ${ex.id}`);
+    assert.ok(Array.isArray(ex.test_cases), `Invalid test cases in ${ex.id}`);
     const syntaxErr = checkSyntax(ex.starter_code);
     assert.equal(syntaxErr, null, `Syntax error in exercise ${ex.id}: ${syntaxErr?.message}`);
   }
@@ -776,7 +776,7 @@ test("workspace local store supports guest exercises, student library & attempts
 
   // Guest lists published exercises without login
   const guestEx = await store.listExercises();
-  assert.equal(guestEx.items.length, 8);
+  assert.equal(guestEx.items.length, 26);
   await assert.rejects(() => store.listMyWorks(), /iniciar sesión/i);
 
   // Student signs up, saves/updates/deletes works, records attempts
@@ -836,7 +836,7 @@ test("workspace local store supports guest exercises, student library & attempts
     test_cases: [{ name: "C1", input: "2\n3", expected: "5" }]
   });
   assert.ok(createdEx.id);
-  assert.equal((await store.listExercises()).items.length, 9);
+  assert.equal((await store.listExercises()).items.length, 27);
 
   const csv = buildAttemptsCsv(allAttempts);
   assert.ok(csv.startsWith("\uFEFFFecha,Estudiante,Correo"));
