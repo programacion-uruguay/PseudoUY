@@ -6,6 +6,11 @@ export const LOCAL_CLOUD_STORAGE_KEY = "pseint-web-cloud-local-v1";
 
 const VALID_KINDS = new Set(["run", "grader", "submission"]);
 const VALID_STATUSES = new Set(["completed", "passed", "failed", "error"]);
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function isUuid(value) {
+  return UUID_RE.test(String(value || "").trim());
+}
 
 function cloneExercise(ex) {
   return {
@@ -457,6 +462,10 @@ function createLocalWorkspaceStore({ storage = globalThis.localStorage } = {}) {
       return item;
     },
 
+    async saveAttempt(payload) {
+      return this.recordAttempt(payload);
+    },
+
     async listMyAttempts({ limit = 100 } = {}) {
       const db = readDb();
       const user = requireUser(db);
@@ -774,9 +783,10 @@ function createSupabaseWorkspaceStore({ config, fetchImpl, storage }) {
     async recordAttempt(payload) {
       const uid = requireCurrentUserId();
       const normalized = normalizeAttemptRecord(payload, currentProfile);
+      const validExerciseId = isUuid(normalized.exercise_id) ? normalized.exercise_id : null;
       const body = {
         user_id: uid,
-        exercise_id: normalized.exercise_id || null,
+        exercise_id: validExerciseId,
         exercise_title: normalized.exercise_title,
         work_title: normalized.work_title,
         code: normalized.code,
@@ -790,14 +800,32 @@ function createSupabaseWorkspaceStore({ config, fetchImpl, storage }) {
         profile_name: normalized.profile_name,
         details: normalized.details
       };
-      const rows = await client.rest("attempts", {
-        method: "POST",
-        authRequired: true,
-        headers: { Prefer: "return=representation" },
-        body
-      });
+      let rows;
+      try {
+        rows = await client.rest("attempts", {
+          method: "POST",
+          authRequired: true,
+          headers: { Prefer: "return=representation" },
+          body
+        });
+      } catch (error) {
+        if (body.exercise_id !== null) {
+          rows = await client.rest("attempts", {
+            method: "POST",
+            authRequired: true,
+            headers: { Prefer: "return=representation" },
+            body: { ...body, exercise_id: null }
+          });
+        } else {
+          throw error;
+        }
+      }
       const saved = Array.isArray(rows) && rows[0] ? rows[0] : { ...body, created_at: new Date().toISOString() };
       return normalizeAttemptRecord(saved, currentProfile);
+    },
+
+    async saveAttempt(payload) {
+      return this.recordAttempt(payload);
     },
 
     async listMyAttempts({ limit = 100 } = {}) {

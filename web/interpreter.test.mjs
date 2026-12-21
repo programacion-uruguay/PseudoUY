@@ -1056,6 +1056,95 @@ test("supabase client and cloud store handle Google OAuth PKCE, implicit hash ca
   await assert.rejects(() => localStore.getOAuthUrl({ provider: "google" }), /Supabase/);
 });
 
+test("cloud recordAttempt sanitizes non-UUID exerciseId, retries on FK error, and exposes saveAttempt alias", async () => {
+  const storageMap = new Map();
+  const storage = {
+    getItem: (k) => (storageMap.has(k) ? storageMap.get(k) : null),
+    setItem: (k, v) => storageMap.set(k, String(v)),
+    removeItem: (k) => storageMap.delete(k)
+  };
+  const cfg = { url: "https://demo.supabase.co", anonKey: "anon-key-123" };
+  const attemptPosts = [];
+  const missingUuid = "11111111-2222-3333-4444-555555555555";
 
+  const mockFetch = async (url, init = {}) => {
+    const parsed = new URL(String(url));
+    const method = init.method || "GET";
+    if (parsed.pathname === "/auth/v1/token") {
+      return new Response(
+        JSON.stringify({
+          access_token: "tok-stu",
+          refresh_token: "ref-stu",
+          expires_in: 3600,
+          user: { id: "u-stu-1", email: "alumno@liceo.edu.uy" }
+        }),
+        { status: 200 }
+      );
+    }
+    if (parsed.pathname === "/rest/v1/profiles") {
+      return new Response(
+        JSON.stringify([{ id: "u-stu-1", email: "alumno@liceo.edu.uy", display_name: "Alumno", group_name: "1°", role: "student" }]),
+        { status: 200 }
+      );
+    }
+    if (parsed.pathname === "/rest/v1/attempts" && method === "POST") {
+      const body = JSON.parse(String(init.body || "{}"));
+      attemptPosts.push(body);
+      if (body.exercise_id === missingUuid) {
+        return new Response(JSON.stringify({ code: "23503", message: "violates foreign key constraint" }), { status: 409 });
+      }
+      return new Response(
+        JSON.stringify([{ ...body, id: `att-${attemptPosts.length}`, created_at: "2026-12-21T20:00:00Z" }]),
+        { status: 201 }
+      );
+    }
+    return new Response(JSON.stringify([]), { status: 200 });
+  };
 
+  const cloudStore = createWorkspaceStore({ config: cfg, fetchImpl: mockFetch, storage });
+  await cloudStore.signIn({ email: "alumno@liceo.edu.uy", password: "password123" });
 
+  // Non-UUID built-in exercise ID is sanitized to null immediately
+  const savedBuiltIn = await cloudStore.recordAttempt({
+    exerciseId: "ex-t1-01",
+    exerciseTitle: "1. Calcular la velocidad del auto",
+    workTitle: "t1-01-velocidad-auto.psc",
+    code: "Algoritmo VelocidadAuto\nFinAlgoritmo",
+    kind: "submission",
+    status: "completed",
+    scorePercent: 100
+  });
+  assert.equal(attemptPosts.length, 1);
+  assert.equal(attemptPosts[0].exercise_id, null);
+  assert.equal(attemptPosts[0].exercise_title, "1. Calcular la velocidad del auto");
+  assert.equal(attemptPosts[0].work_title, "t1-01-velocidad-auto.psc");
+  assert.equal(savedBuiltIn.kind, "submission");
+
+  // Missing valid UUID triggers 409 FK error -> automatic retry with exercise_id: null
+  const savedFallback = await cloudStore.saveAttempt({
+    exerciseId: missingUuid,
+    exerciseTitle: "Ejercicio eliminado",
+    workTitle: "eliminado.psc",
+    code: "Algoritmo E\nFinAlgoritmo",
+    kind: "submission",
+    status: "completed",
+    scorePercent: 100
+  });
+  assert.equal(attemptPosts.length, 3);
+  assert.equal(attemptPosts[1].exercise_id, missingUuid);
+  assert.equal(attemptPosts[2].exercise_id, null);
+  assert.equal(savedFallback.exercise_title, "Ejercicio eliminado");
+
+  // Local store also exposes saveAttempt alias
+  const localStore = createWorkspaceStore({ config: { url: "", anonKey: "" }, storage });
+  await localStore.signUp({ email: "local@liceo.edu.uy", password: "password123", displayName: "Local" });
+  const localSaved = await localStore.saveAttempt({
+    exerciseId: "ex-t1-01",
+    exerciseTitle: "1. Calcular la velocidad del auto",
+    workTitle: "t1-01-velocidad-auto.psc",
+    code: "Algoritmo A\nFinAlgoritmo",
+    kind: "submission",
+    status: "completed"
+  });
+  assert.equal(localSaved.work_title, "t1-01-velocidad-auto.psc");
+});

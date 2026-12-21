@@ -2651,22 +2651,133 @@ function showWorkspaceFeedback(message, tone = "info") {
   workspaceFeedback.className = `workspace-feedback${tone === "error" ? " is-error" : tone === "ok" ? " is-ok" : ""}`;
 }
 
-function getActiveExerciseForTab() {
-  const tab = getActiveTab();
-  if (!tab?.exerciseId) return null;
-  return exercisesCatalogCache.find((ex) => ex.id === tab.exerciseId) || null;
+function normalizeMatchText(value) {
+  return String(value || "")
+    .trim()
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/\s+/g, " ");
 }
 
-function getBestAttemptScoreForExercise(exerciseId) {
+function stripPscExtension(name) {
+  return String(name || "")
+    .trim()
+    .toLowerCase()
+    .replace(/\.psc$/i, "");
+}
+
+function findExerciseByFileName(fileName) {
+  const base = stripPscExtension(fileName);
+  if (!base) return null;
+  const normBase = normalizeMatchText(base);
+  return exercisesCatalogCache.find((ex) => {
+    const slugBase = stripPscExtension(ex.slug || "");
+    if (slugBase && slugBase === base) return true;
+    if (ex.id && String(ex.id).toLowerCase() === base) return true;
+    const normTitle = normalizeMatchText(ex.title || "");
+    return Boolean(normTitle && normTitle === normBase);
+  }) || null;
+}
+
+function doesAttemptMatchExercise(att, ex) {
+  if (!att || !ex) return false;
+  if (att.exercise_id && ex.id && att.exercise_id === ex.id) return true;
+  const exTitle = normalizeMatchText(ex.title || "");
+  if (exTitle && att.exercise_title && normalizeMatchText(att.exercise_title) === exTitle) return true;
+  const exSlug = stripPscExtension(ex.slug || "");
+  if (exSlug && att.work_title && stripPscExtension(att.work_title) === exSlug) return true;
+  return false;
+}
+
+function doesWorkMatchExercise(work, ex) {
+  if (!work || !ex) return false;
+  const workBase = stripPscExtension(work.title || "");
+  if (!workBase) return false;
+  const exSlug = stripPscExtension(ex.slug || "");
+  if (exSlug && workBase === exSlug) return true;
+  const exTitle = normalizeMatchText(ex.title || "");
+  return Boolean(exTitle && normalizeMatchText(workBase) === exTitle);
+}
+
+function hasLocalSubmissionForExercise(ex) {
+  if (!ex) return false;
+  let list = [];
+  try {
+    const raw = JSON.parse(localStorage.getItem(LOCAL_SUBMISSIONS_KEY) || "[]");
+    if (Array.isArray(raw)) list = raw;
+  } catch {
+    return false;
+  }
+  const currentEmail = String(currentWorkspaceSession?.profile?.email || "").trim().toLowerCase();
+  const exSlug = stripPscExtension(ex.slug || "");
+  const exTitle = normalizeMatchText(ex.title || "");
+  return list.some((entry) => {
+    if (!entry || typeof entry !== "object") return false;
+    const entryEmail = String(entry.userEmail || "").trim().toLowerCase();
+    if (entryEmail && currentEmail && entryEmail !== currentEmail) return false;
+    if (entry.exerciseId && ex.id && entry.exerciseId === ex.id) return true;
+    if (exSlug && entry.exerciseSlug && stripPscExtension(entry.exerciseSlug) === exSlug) return true;
+    if (exSlug && entry.workTitle && stripPscExtension(entry.workTitle) === exSlug) return true;
+    if (exTitle && entry.exerciseTitle && normalizeMatchText(entry.exerciseTitle) === exTitle) return true;
+    if (exTitle && entry.exercise && normalizeMatchText(entry.exercise).includes(exTitle)) return true;
+    return false;
+  });
+}
+
+function getActiveExerciseForTab() {
+  const tab = getActiveTab();
+  if (!tab) return null;
+  if (tab.exerciseId) {
+    const byId = exercisesCatalogCache.find((ex) => ex.id === tab.exerciseId);
+    if (byId) return byId;
+  }
+  return findExerciseByFileName(tab.name);
+}
+
+function getBestAttemptScoreForExercise(exerciseOrId) {
+  const ex = typeof exerciseOrId === "object" && exerciseOrId !== null
+    ? exerciseOrId
+    : exercisesCatalogCache.find((item) => item.id === exerciseOrId) || { id: exerciseOrId };
   let best = null;
   for (const att of myAttemptsCache) {
-    if (att.exercise_id !== exerciseId) continue;
+    if (!doesAttemptMatchExercise(att, ex)) continue;
     if (att.kind !== "submission" && att.kind !== "grader") continue;
+    if (Number(att.total_cases || 0) <= 0) continue;
     if (!best || att.score_percent > best.score_percent) {
       best = att;
     }
   }
   return best;
+}
+
+function getExerciseProgressStatus(ex) {
+  if (!ex) return { state: "pending", label: "Pendiente", badgeClass: "" };
+  const matchingAttempts = myAttemptsCache.filter((att) => doesAttemptMatchExercise(att, ex));
+  const bestGraded = getBestAttemptScoreForExercise(ex);
+
+  if (bestGraded && Number(bestGraded.score_percent) === 100) {
+    return { state: "passed", label: "Aprobado 100% ✓", badgeClass: "is-pass" };
+  }
+  const hasCloudSubmission = matchingAttempts.some(
+    (att) => att.kind === "submission" && (att.status === "passed" || att.status === "completed")
+  );
+  if (hasCloudSubmission) {
+    return { state: "submitted", label: "Enviado ✓", badgeClass: "is-pass" };
+  }
+  if (bestGraded) {
+    return { state: "partial", label: `Mejor: ${bestGraded.score_percent}%`, badgeClass: "is-fail" };
+  }
+  if (hasLocalSubmissionForExercise(ex)) {
+    return { state: "submitted", label: "Enviado ✓", badgeClass: "is-pass" };
+  }
+  if (myWorksCache.some((w) => doesWorkMatchExercise(w, ex))) {
+    return { state: "saved", label: "Guardado ✓", badgeClass: "is-pass" };
+  }
+  if (matchingAttempts.some((att) => att.kind === "run" && att.status === "completed")) {
+    return { state: "run", label: "Realizado ✓", badgeClass: "is-run" };
+  }
+  return { state: "pending", label: "Pendiente", badgeClass: "" };
 }
 
 function syncActiveExerciseBar() {
@@ -2688,11 +2799,13 @@ function syncActiveExerciseBar() {
   if (activeExerciseTitle) activeExerciseTitle.textContent = ex.title;
   if (activeExerciseDesc) activeExerciseDesc.textContent = ex.description || "Sin descripción adicional.";
   if (activeExerciseScore) {
-    const best = getBestAttemptScoreForExercise(ex.id);
-    if (best) {
+    const progress = getExerciseProgressStatus(ex);
+    if (progress.state !== "pending") {
       activeExerciseScore.hidden = false;
-      activeExerciseScore.textContent = best.score_percent === 100 ? "Aprobado 100% ✓" : `Mejor: ${best.score_percent}%`;
-      activeExerciseScore.className = `active-exercise-score ${best.score_percent === 100 ? "is-pass" : "is-fail"}`;
+      activeExerciseScore.textContent = progress.label;
+      activeExerciseScore.className = progress.badgeClass
+        ? `active-exercise-score ${progress.badgeClass}`
+        : "active-exercise-score";
     } else {
       activeExerciseScore.hidden = true;
     }
@@ -2781,6 +2894,8 @@ async function recordAutomaticAttempt(kind, statusValue, extra = {}) {
     syncActiveExerciseBar();
     if (workspaceModal && !workspaceModal.hidden && activeWorkspaceTab === "attempts") {
       renderAttemptsPanel();
+    } else if (workspaceModal && !workspaceModal.hidden && activeWorkspaceTab === "exercises") {
+      renderExercisesPanel();
     }
     return saved;
   } catch {
@@ -2827,10 +2942,13 @@ async function saveCurrentTabToLibrary() {
       save();
     }
     myWorksCache = [saved, ...myWorksCache.filter((w) => w.id !== saved.id)];
+    syncActiveExerciseBar();
     setStatus(`Trabajo guardado en Mi Biblioteca (${saved.title})`);
     if (workspaceModal && !workspaceModal.hidden && activeWorkspaceTab === "library") {
       showWorkspaceFeedback(`Trabajo "${saved.title}" guardado en tu biblioteca.`, "ok");
       renderLibraryPanel();
+    } else if (workspaceModal && !workspaceModal.hidden && activeWorkspaceTab === "exercises") {
+      renderExercisesPanel();
     }
   } catch (error) {
     const msg = error instanceof Error ? error.message : String(error);
@@ -2975,10 +3093,16 @@ function startExerciseInTab(exercise) {
     let initialCode = exercise.starter_code || getEmptyProgramTemplate();
     let resumedNote = "";
     if (currentWorkspaceSession?.profile) {
-      const latestForEx = myAttemptsCache.find((a) => a.exercise_id === exercise.id && a.code);
+      const latestForEx = myAttemptsCache.find((a) => doesAttemptMatchExercise(a, exercise) && a.code);
       if (latestForEx) {
         initialCode = latestForEx.code;
         resumedNote = " (último intento restaurado)";
+      } else {
+        const savedWork = myWorksCache.find((w) => doesWorkMatchExercise(w, exercise) && w.code);
+        if (savedWork) {
+          initialCode = savedWork.code;
+          resumedNote = " (guardado en Mi Biblioteca restaurado)";
+        }
       }
     }
     const fname = `${exercise.slug || exercise.id}.psc`;
@@ -3104,8 +3228,8 @@ async function sendExerciseByEmailAndSave() {
 
   let savedCloud = false;
   try {
-    if (currentWorkspaceSession?.profile && typeof workspaceStore.saveAttempt === "function") {
-      await workspaceStore.saveAttempt({
+    if (currentWorkspaceSession?.profile && typeof workspaceStore.recordAttempt === "function") {
+      const saved = await workspaceStore.recordAttempt({
         exerciseId: ex?.id || null,
         exerciseTitle: ex?.title || activeTab?.name || "Algoritmo libre",
         workTitle: activeTab?.name || "sin_titulo.psc",
@@ -3118,7 +3242,14 @@ async function sendExerciseByEmailAndSave() {
         outputPreview: consoleTranscript.slice(0, 1500),
         profileName: detectProfileName(languageOptions)
       });
-      await refreshMyAttempts();
+      if (saved) {
+        myAttemptsCache = [saved, ...myAttemptsCache.filter((a) => a.id !== saved.id)].slice(0, 120);
+      }
+      try {
+        await refreshMyAttempts();
+      } catch {
+        // Mantener registro optimista si falla la recarga de red
+      }
       savedCloud = true;
     }
   } catch {
@@ -3130,6 +3261,11 @@ async function sendExerciseByEmailAndSave() {
     const list = Array.isArray(prev) ? prev : [];
     list.unshift({
       studentName,
+      userEmail: currentWorkspaceSession?.profile?.email || "",
+      exerciseId: ex?.id || null,
+      exerciseSlug: ex?.slug || "",
+      exerciseTitle: ex?.title || "",
+      workTitle: activeTab?.name || "",
       exercise: exerciseLabel,
       code: sourceCode,
       sentAt: new Date().toISOString()
@@ -3137,6 +3273,12 @@ async function sendExerciseByEmailAndSave() {
     localStorage.setItem(LOCAL_SUBMISSIONS_KEY, JSON.stringify(list.slice(0, 50)));
   } catch {
     // Ignorar error de cuota
+  }
+
+  syncActiveExerciseBar();
+  if (workspaceModal && !workspaceModal.hidden) {
+    if (activeWorkspaceTab === "exercises") renderExercisesPanel();
+    else if (activeWorkspaceTab === "attempts") renderAttemptsPanel();
   }
 
   let emailSent = false;
@@ -3296,7 +3438,11 @@ function renderLibraryPanel() {
     openBtn.className = "dialog-btn is-default ws-btn-icon";
     openBtn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg><span>Abrir en editor</span>`;
     openBtn.addEventListener("click", () => {
-      openContentInTab(work.title, work.code, `Trabajo cargado: ${work.title}`, { cloudWorkId: work.id });
+      const matchedEx = findExerciseByFileName(work.title);
+      openContentInTab(work.title, work.code, `Trabajo cargado: ${work.title}`, {
+        cloudWorkId: work.id,
+        exerciseId: matchedEx?.id || null
+      });
       closeWorkspaceModal();
     });
 
@@ -3447,16 +3593,13 @@ function renderExercisesPanel() {
       leftTitle.append(title, meta);
 
       const badge = document.createElement("span");
-      const best = isLogged ? getBestAttemptScoreForExercise(ex.id) : null;
+      const progress = isLogged ? getExerciseProgressStatus(ex) : { state: "free", label: "Práctica libre", badgeClass: "" };
       if (!ex.published) {
         badge.className = "ws-badge";
         badge.textContent = "Borrador oculto";
-      } else if (best) {
-        badge.className = `ws-badge ${best.score_percent === 100 ? "is-pass" : "is-fail"}`;
-        badge.textContent = best.score_percent === 100 ? "Aprobado 100% ✓" : `Mejor: ${best.score_percent}%`;
       } else {
-        badge.className = "ws-badge";
-        badge.textContent = isLogged ? "Pendiente" : "Práctica libre";
+        badge.className = progress.badgeClass ? `ws-badge ${progress.badgeClass}` : "ws-badge";
+        badge.textContent = progress.label;
       }
 
       head.append(leftTitle, badge);
@@ -3470,7 +3613,9 @@ function renderExercisesPanel() {
       const solveBtn = document.createElement("button");
       solveBtn.type = "button";
       solveBtn.className = "dialog-btn is-default";
-      solveBtn.textContent = best ? "Seguir resolviendo" : "Abrir ejercicio";
+      solveBtn.textContent = progress.state !== "pending" && progress.state !== "free"
+        ? "Seguir resolviendo"
+        : "Abrir ejercicio";
       solveBtn.addEventListener("click", () => startExerciseInTab(ex));
       actions.appendChild(solveBtn);
 
@@ -3493,7 +3638,14 @@ function renderExercisesPanel() {
 
 function buildAttemptStatusBadge(attempt) {
   const span = document.createElement("span");
-  if (attempt.kind === "submission" || attempt.kind === "grader") {
+  if (
+    attempt.kind === "submission"
+    && Number(attempt.total_cases || 0) === 0
+    && (attempt.status === "completed" || attempt.status === "passed")
+  ) {
+    span.className = "ws-badge is-pass";
+    span.textContent = "Entregado ✓";
+  } else if (attempt.kind === "submission" || attempt.kind === "grader") {
     const pass = attempt.status === "passed";
     span.className = `ws-badge ${pass ? "is-pass" : "is-fail"}`;
     const prefix = attempt.kind === "submission" ? "Entrega" : "Autocorrector";
@@ -3574,8 +3726,13 @@ function renderAttemptsPanel() {
     restoreBtn.className = "dialog-btn is-default";
     restoreBtn.textContent = "Restaurar en editor";
     restoreBtn.addEventListener("click", () => {
+      const matchedEx = att.exercise_id
+        ? exercisesCatalogCache.find((ex) => ex.id === att.exercise_id)
+        : (att.exercise_title
+            ? exercisesCatalogCache.find((ex) => normalizeMatchText(ex.title) === normalizeMatchText(att.exercise_title))
+            : null) || findExerciseByFileName(att.work_title || "");
       openContentInTab(att.work_title || "intento.psc", att.code, "Versión restaurada desde Historial", {
-        exerciseId: att.exercise_id || null
+        exerciseId: matchedEx?.id || att.exercise_id || null
       });
       closeWorkspaceModal();
     });
@@ -3590,9 +3747,12 @@ function getFilteredTeacherAttempts() {
   const sFilter = String(teacherFilterStudent?.value || "");
   const eFilter = String(teacherFilterExercise?.value || "");
   const stFilter = String(teacherFilterStatus?.value || "");
+  const filterEx = eFilter ? exercisesCatalogCache.find((ex) => ex.id === eFilter) : null;
   return teacherAttemptsCache.filter((att) => {
     if (sFilter && att.user_id !== sFilter) return false;
-    if (eFilter && att.exercise_id !== eFilter) return false;
+    if (eFilter) {
+      if (filterEx ? !doesAttemptMatchExercise(att, filterEx) : att.exercise_id !== eFilter) return false;
+    }
     if (stFilter && att.status !== stFilter) return false;
     return true;
   });
@@ -3895,9 +4055,10 @@ async function switchWorkspaceTab(tabName) {
       await refreshMyWorks();
       renderLibraryPanel();
     } else if (activeWorkspaceTab === "exercises") {
-      await refreshExercisesCatalog();
-      if (currentWorkspaceSession?.profile && !myAttemptsCache.length) {
-        await refreshMyAttempts();
+      if (currentWorkspaceSession?.profile) {
+        await Promise.allSettled([refreshExercisesCatalog(), refreshMyAttempts(), refreshMyWorks()]);
+      } else {
+        await refreshExercisesCatalog();
       }
       renderExercisesPanel();
     } else if (activeWorkspaceTab === "attempts") {
@@ -4896,7 +5057,11 @@ wsLibrarySaveBtn?.addEventListener("click", saveCurrentTabToLibrary);
 
 wsExercisesLevel?.addEventListener("change", renderExercisesPanel);
 wsExercisesRefreshBtn?.addEventListener("click", async () => {
-  await refreshExercisesCatalog();
+  if (currentWorkspaceSession?.profile) {
+    await Promise.allSettled([refreshExercisesCatalog(), refreshMyAttempts(), refreshMyWorks()]);
+  } else {
+    await refreshExercisesCatalog();
+  }
   renderExercisesPanel();
   showWorkspaceFeedback("Colección de ejercicios actualizada.", "ok");
 });
