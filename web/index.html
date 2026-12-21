@@ -9,9 +9,9 @@
     <link rel="manifest" href="./manifest.webmanifest">
     <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
     <link rel="apple-touch-icon" href="./assets/icon-192.png">
-    <link rel="preload" as="image" href="./assets/splash.jpg?v=20261220a">
-    <link rel="stylesheet" href="./styles.css?v=20261220a">
-    <script type="module" src="./app.mjs?v=20261220a"></script>
+    <link rel="preload" as="image" href="./assets/splash.jpg?v=20261220b">
+    <link rel="stylesheet" href="./styles.css?v=20261220b">
+    <script type="module" src="./app.mjs?v=20261220b"></script>
   </head>
   <body>
     <div class="application">
@@ -337,10 +337,7 @@
             <section class="execution-console is-floating" id="execution-console" aria-label="Consola del algoritmo">
               <div class="console-title" id="console-titlebar">
                 <strong>Consola</strong>
-                <div class="console-title-actions">
-                  <button type="button" class="console-send-btn" id="console-send-btn" title="Guardar y enviar código por correo">Enviar</button>
-                  <button type="button" id="console-float-toggle" aria-label="Acoplar la consola" title="Acoplar la consola">▱</button>
-                </div>
+                <button type="button" id="console-float-toggle" aria-label="Acoplar la consola" title="Acoplar la consola">▱</button>
               </div>
               <pre id="step-result" role="log" aria-live="polite">La consola está lista.</pre>
               <form class="console-input-form" id="console-input-form" hidden>
@@ -780,6 +777,28 @@
         </div>
       </div>
     </div>
+
+    <section class="exercise-window" id="exercise-prompt-window" hidden aria-label="Ficha del ejercicio">
+      <div class="exercise-window-titlebar" id="exercise-window-titlebar">
+        <div class="exercise-window-title-left">
+          <span class="exercise-window-dot" aria-hidden="true"></span>
+          <strong id="exercise-window-header-title">Práctico · Ejercicio</strong>
+        </div>
+        <div class="exercise-window-actions">
+          <button type="button" class="console-send-btn" id="exercise-window-send-btn" title="Guardar y enviar código a carlosalesanchez@gmail.com">Enviar</button>
+          <button type="button" class="exercise-window-close" id="exercise-window-close" aria-label="Cerrar ventana de ejercicio" title="Cerrar">×</button>
+        </div>
+      </div>
+      <div class="exercise-window-body" id="exercise-window-body">
+        <div class="ex-sheet-meta">
+          <div><span>Materia:</span> <strong>Pseudocódigo</strong></div>
+          <div><span>Tema:</span> <strong id="ex-sheet-topic">Variable</strong></div>
+        </div>
+        <h3 class="ex-sheet-title" id="ex-sheet-title">1. Ejercicio</h3>
+        <p class="ex-sheet-desc" id="ex-sheet-desc"></p>
+        <div class="ex-sheet-visual" id="ex-sheet-visual" hidden></div>
+      </div>
+    </section>
 
     <div class="modal-backdrop" id="attempt-inspect-modal" hidden role="dialog" aria-modal="true" aria-labelledby="attempt-inspect-title">
       <div class="options-dialog grader-dialog">

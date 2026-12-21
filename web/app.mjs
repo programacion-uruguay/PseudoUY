@@ -1,11 +1,11 @@
-import { createProgramStepper, checkSyntax, parseProgram } from "./interpreter.mjs?v=20261220a";
+import { createProgramStepper, checkSyntax, parseProgram } from "./interpreter.mjs?v=20261220b";
 import {
   autoIndentCode,
   buildFlowchartSvg,
   toggleBlockComment,
   computeAutoCloseEdit,
   getAutocompleteSuggestions
-} from "./editor-tools.mjs?v=20261220a";
+} from "./editor-tools.mjs?v=20261220b";
 import {
   LANGUAGE_OPTION_DEFINITIONS,
   DEFAULT_LANGUAGE_OPTIONS,
@@ -15,18 +15,18 @@ import {
   INSTITUTIONAL_PROFILES,
   normalizeLanguageOptions,
   detectProfileName
-} from "./language-options.mjs?v=20261220a";
-import { EXPORT_LANGUAGES, transpileProgram } from "./transpiler.mjs?v=20261220a";
-import { encodeSharePayload, decodeSharePayload, generateQrSvg } from "./qr.mjs?v=20261220a";
-import { EXAMPLE_LEVELS, EXAMPLES_BY_ID } from "./examples.mjs?v=20261220a";
-import { evaluateTestCases, DEFAULT_TEST_SUITES } from "./grader.mjs?v=20261220a";
+} from "./language-options.mjs?v=20261220b";
+import { EXPORT_LANGUAGES, transpileProgram } from "./transpiler.mjs?v=20261220b";
+import { encodeSharePayload, decodeSharePayload, generateQrSvg } from "./qr.mjs?v=20261220b";
+import { EXAMPLE_LEVELS, EXAMPLES_BY_ID } from "./examples.mjs?v=20261220b";
+import { evaluateTestCases, DEFAULT_TEST_SUITES } from "./grader.mjs?v=20261220b";
 import {
   getSupabaseConfig,
   saveSupabaseConfig,
   clearSupabaseConfig
-} from "./supabase-config.mjs?v=20261220a";
-import { DEFAULT_EXERCISES, EXERCISE_LEVELS } from "./exercises-catalog.mjs?v=20261220a";
-import { createWorkspaceStore, buildAttemptsCsv } from "./workspace-store.mjs?v=20261220a";
+} from "./supabase-config.mjs?v=20261220b";
+import { DEFAULT_EXERCISES, EXERCISE_LEVELS } from "./exercises-catalog.mjs?v=20261220b";
+import { createWorkspaceStore, buildAttemptsCsv } from "./workspace-store.mjs?v=20261220b";
 
 const DEFAULT_HINT = "Pseudocódigo en español · se guarda automáticamente en este dispositivo";
 const MAX_HISTORY = 200;
@@ -103,8 +103,16 @@ const activeExerciseDesc = document.querySelector("#active-exercise-desc");
 const exerciseToggleDescBtn = document.querySelector("#exercise-toggle-desc-btn");
 const exerciseSubmitBtn = document.querySelector("#exercise-submit-btn");
 const exerciseSendBtn = document.querySelector("#exercise-send-btn");
-const consoleSendBtn = document.querySelector("#console-send-btn");
 const exerciseBarClose = document.querySelector("#exercise-bar-close");
+const exercisePromptWindow = document.querySelector("#exercise-prompt-window");
+const exerciseWindowTitlebar = document.querySelector("#exercise-window-titlebar");
+const exerciseWindowHeaderTitle = document.querySelector("#exercise-window-header-title");
+const exerciseWindowSendBtn = document.querySelector("#exercise-window-send-btn");
+const exerciseWindowClose = document.querySelector("#exercise-window-close");
+const exSheetTopic = document.querySelector("#ex-sheet-topic");
+const exSheetTitle = document.querySelector("#ex-sheet-title");
+const exSheetDesc = document.querySelector("#ex-sheet-desc");
+const exSheetVisual = document.querySelector("#ex-sheet-visual");
 const workspaceModal = document.querySelector("#workspace-modal");
 const workspaceCloudBadge = document.querySelector("#workspace-cloud-badge");
 const workspaceFeedback = document.querySelector("#workspace-feedback");
@@ -2855,24 +2863,46 @@ async function refreshTeacherData() {
   }
 }
 
-function showExerciseInConsole(exercise) {
-  setSidePanel("steps");
-  syncConsoleMount();
-  const header = `[${exercise.level || "Ejercicio"}] ${exercise.title}`;
-  const divider = "=".repeat(Math.min(54, Math.max(28, header.length)));
-  const promptText = [
-    divider,
-    header,
-    "-".repeat(divider.length),
-    exercise.description || "Sin descripción.",
-    divider,
-    '> Consola lista. Escribe tu algoritmo, pruébalo y pulsa "Enviar".'
-  ].join("\n");
-  consoleTranscript = `${promptText}\n`;
-  if (stepResult) {
-    stepResult.classList.remove("console-error");
-    stepResult.textContent = consoleTranscript;
+function getExerciseOriginalVisualHtml(exercise) {
+  const id = String(exercise?.id || "");
+  if (id === "ex-t1-02") {
+    return `<div class="ex-visual-row"><strong>Equivalencia:</strong> <span>1 pulgada = <code>2.54 cm</code></span></div>`;
   }
+  if (id === "ex-t1-05") {
+    return `<div><strong>Fórmula:</strong> <code>Números de pulsaciones = (220 - edad) / 10</code></div>`;
+  }
+  if (id === "ex-t2-01" || id === "ex-t3-04") {
+    return `<div class="ex-visual-row"><div class="ex-speed-sign">45<br><small>Km/h</small></div><div><strong>Montevideo</strong><div class="ws-muted">Velocidad máxima permitida</div></div></div>`;
+  }
+  if (id === "ex-t2-03") {
+    return `<div><div><strong>Femenino:</strong> <code>(220 - edad) / 10</code></div><div><strong>Masculino:</strong> <code>(210 - edad) / 10</code></div></div>`;
+  }
+  if (id === "ex-t2-04") {
+    return `<table class="ex-visual-table"><thead><tr><th>Edad</th><th>Etapa de la vida</th></tr></thead><tbody><tr><td>0 años</td><td>Recién nacido</td></tr><tr><td>1 a 5 años</td><td>Primera Infancia</td></tr><tr><td>6 a 12 años</td><td>Niñez Escolar</td></tr><tr><td>13 a 35 años</td><td>Adolescencia</td></tr><tr><td>36 a 64 años</td><td>Madurez</td></tr><tr><td>65 o más</td><td>Tercera edad</td></tr></tbody></table>`;
+  }
+  if (id === "ex-t2-05") {
+    return `<table class="ex-visual-table"><thead><tr><th colspan="2">Tienda "Ali Baba" · Descuentos</th></tr></thead><tbody><tr><td>Comprando mayor de $u 1000</td><td><strong>5% DTO.</strong></td></tr><tr><td>Comprando entre $u 500 y $u 1000</td><td><strong>10% DTO.</strong></td></tr><tr><td>Comprando menor a $u 500</td><td><strong>15% DTO.</strong></td></tr></tbody></table>`;
+  }
+  if (id === "ex-t2-06") {
+    return `<div class="ex-invite-card"><strong>Tarjeta de invitación · ¡Te EspeRo!</strong><div>Clave 1: <code>Tiene</code></div><div>Clave 2: <code>Que ser</code></div><div>Clave 3: <code>Invitado</code></div></div>`;
+  }
+  return "";
+}
+
+function openExercisePromptWindow(exercise) {
+  if (!exercisePromptWindow || !exercise) return;
+  if (exerciseWindowHeaderTitle) {
+    exerciseWindowHeaderTitle.textContent = `Práctico · ${exercise.level || "Ejercicio"}`;
+  }
+  if (exSheetTopic) exSheetTopic.textContent = exercise.level || "General";
+  if (exSheetTitle) exSheetTitle.textContent = exercise.title || "Ejercicio";
+  if (exSheetDesc) exSheetDesc.textContent = exercise.description || "Sin descripción.";
+  if (exSheetVisual) {
+    const visualHtml = getExerciseOriginalVisualHtml(exercise);
+    exSheetVisual.innerHTML = visualHtml;
+    exSheetVisual.hidden = !visualHtml;
+  }
+  exercisePromptWindow.hidden = false;
 }
 
 function startExerciseInTab(exercise) {
@@ -2903,9 +2933,8 @@ function startExerciseInTab(exercise) {
   if (graderIgnoreCase) graderIgnoreCase.checked = Boolean(exercise.ignore_case);
   saveGraderCases();
   syncActiveExerciseBar();
-  if (activeExerciseDesc) activeExerciseDesc.hidden = false;
   closeWorkspaceModal();
-  showExerciseInConsole(exercise);
+  openExercisePromptWindow(exercise);
 }
 
 const TEACHER_EMAIL_RECIPIENT = "carlosalesanchez@gmail.com";
@@ -2952,7 +2981,7 @@ async function sendExerciseByEmailAndSave() {
   ].join("\n");
 
   if (exerciseSendBtn) exerciseSendBtn.disabled = true;
-  if (consoleSendBtn) consoleSendBtn.disabled = true;
+  if (exerciseWindowSendBtn) exerciseWindowSendBtn.disabled = true;
   setStatus("Guardando y enviando entrega...");
 
   let savedCloud = false;
@@ -3028,14 +3057,9 @@ async function sendExerciseByEmailAndSave() {
     : `Se abrió tu cliente de correo para enviar a ${TEACHER_EMAIL_RECIPIENT}`;
   const summaryMsg = `✓ ${saveNote}. ${mailNote} (Alumno: ${studentName}).`;
 
-  consoleTranscript += `\n${summaryMsg}\n`;
-  if (stepResult) {
-    stepResult.classList.remove("console-error");
-    stepResult.textContent = consoleTranscript;
-  }
   setStatus(summaryMsg);
   if (exerciseSendBtn) exerciseSendBtn.disabled = false;
-  if (consoleSendBtn) consoleSendBtn.disabled = false;
+  if (exerciseWindowSendBtn) exerciseWindowSendBtn.disabled = false;
 }
 
 async function evaluateActiveExercise() {
@@ -3308,7 +3332,7 @@ function renderExercisesPanel() {
       const solveBtn = document.createElement("button");
       solveBtn.type = "button";
       solveBtn.className = "dialog-btn is-default";
-      solveBtn.textContent = best ? "Seguir resolviendo" : "Abrir en consola";
+      solveBtn.textContent = best ? "Seguir resolviendo" : "Abrir ejercicio";
       solveBtn.addEventListener("click", () => startExerciseInTab(ex));
       actions.appendChild(solveBtn);
 
@@ -4581,12 +4605,23 @@ menuCloudConfig?.addEventListener("click", () => openWorkspaceModal("cloud"));
 menuLogout?.addEventListener("click", handleSignOutWorkspace);
 
 exerciseToggleDescBtn?.addEventListener("click", () => {
-  if (!activeExerciseDesc) return;
-  activeExerciseDesc.hidden = !activeExerciseDesc.hidden;
+  const ex = getActiveExerciseForTab();
+  if (ex && exercisePromptWindow) {
+    if (exercisePromptWindow.hidden) openExercisePromptWindow(ex);
+    else exercisePromptWindow.hidden = true;
+    return;
+  }
+  if (activeExerciseDesc) activeExerciseDesc.hidden = !activeExerciseDesc.hidden;
 });
 exerciseSubmitBtn?.addEventListener("click", evaluateActiveExercise);
 exerciseSendBtn?.addEventListener("click", sendExerciseByEmailAndSave);
-consoleSendBtn?.addEventListener("click", sendExerciseByEmailAndSave);
+exerciseWindowSendBtn?.addEventListener("click", sendExerciseByEmailAndSave);
+exerciseWindowClose?.addEventListener("click", () => {
+  if (exercisePromptWindow) exercisePromptWindow.hidden = true;
+});
+if (exercisePromptWindow && exerciseWindowTitlebar) {
+  makeWindowDraggable(exercisePromptWindow, exerciseWindowTitlebar);
+}
 exerciseBarClose?.addEventListener("click", () => {
   const tab = getActiveTab();
   if (tab) {
