@@ -535,12 +535,29 @@ function createSupabaseWorkspaceStore({ config, fetchImpl, storage }) {
       return currentProfile;
     }
     const meta = user.user_metadata || {};
-    currentProfile = {
+    const fallbackProfile = {
       id: user.id,
       email: user.email || "",
       display_name: meta.display_name || meta.full_name || meta.name || String(user.email || "").split("@")[0] || "Estudiante",
       group_name: meta.group_name || "",
-      role: "student",
+      role: "student"
+    };
+    try {
+      const inserted = await client.rest("profiles", {
+        method: "POST",
+        authRequired: true,
+        headers: { Prefer: "resolution=merge-duplicates,return=representation" },
+        body: fallbackProfile
+      });
+      if (Array.isArray(inserted) && inserted[0]) {
+        currentProfile = inserted[0];
+        return currentProfile;
+      }
+    } catch {
+      // Si el proyecto aún no tiene la política profiles_insert_own, usar fallback en memoria
+    }
+    currentProfile = {
+      ...fallbackProfile,
       created_at: user.created_at || new Date().toISOString()
     };
     return currentProfile;

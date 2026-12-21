@@ -22,6 +22,9 @@ function translateSupabaseError(message, status = 0) {
   if (lower.includes("access_denied")) {
     return "Se canceló el inicio de sesión con Google.";
   }
+  if (lower.includes("works_user_id_fkey") || lower.includes("attempts_user_id_fkey")) {
+    return "Tu perfil aún no existe en Supabase. Ejecuta supabase/schema.sql en el SQL Editor del proyecto.";
+  }
   if (lower.includes("row-level security") || status === 403) {
     return "No tienes permisos para realizar esta acción en Supabase.";
   }

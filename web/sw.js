@@ -1,4 +1,4 @@
-const CACHE_NAME = "pseudouy-cache-v20261220e";
+const CACHE_NAME = "pseudouy-cache-v20261220f";
 const CORE_ASSETS = [
   "./",
   "./index.html",

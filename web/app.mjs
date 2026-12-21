@@ -1,11 +1,11 @@
-import { createProgramStepper, checkSyntax, parseProgram } from "./interpreter.mjs?v=20261220e";
+import { createProgramStepper, checkSyntax, parseProgram } from "./interpreter.mjs?v=20261220f";
 import {
   autoIndentCode,
   buildFlowchartSvg,
   toggleBlockComment,
   computeAutoCloseEdit,
   getAutocompleteSuggestions
-} from "./editor-tools.mjs?v=20261220e";
+} from "./editor-tools.mjs?v=20261220f";
 import {
   LANGUAGE_OPTION_DEFINITIONS,
   DEFAULT_LANGUAGE_OPTIONS,
@@ -15,18 +15,18 @@ import {
   INSTITUTIONAL_PROFILES,
   normalizeLanguageOptions,
   detectProfileName
-} from "./language-options.mjs?v=20261220e";
-import { EXPORT_LANGUAGES, transpileProgram } from "./transpiler.mjs?v=20261220e";
-import { encodeSharePayload, decodeSharePayload, generateQrSvg } from "./qr.mjs?v=20261220e";
-import { EXAMPLE_LEVELS, EXAMPLES_BY_ID } from "./examples.mjs?v=20261220e";
-import { evaluateTestCases, DEFAULT_TEST_SUITES } from "./grader.mjs?v=20261220e";
+} from "./language-options.mjs?v=20261220f";
+import { EXPORT_LANGUAGES, transpileProgram } from "./transpiler.mjs?v=20261220f";
+import { encodeSharePayload, decodeSharePayload, generateQrSvg } from "./qr.mjs?v=20261220f";
+import { EXAMPLE_LEVELS, EXAMPLES_BY_ID } from "./examples.mjs?v=20261220f";
+import { evaluateTestCases, DEFAULT_TEST_SUITES } from "./grader.mjs?v=20261220f";
 import {
   getSupabaseConfig,
   saveSupabaseConfig,
   clearSupabaseConfig
-} from "./supabase-config.mjs?v=20261220e";
-import { DEFAULT_EXERCISES, EXERCISE_LEVELS } from "./exercises-catalog.mjs?v=20261220e";
-import { createWorkspaceStore, buildAttemptsCsv } from "./workspace-store.mjs?v=20261220e";
+} from "./supabase-config.mjs?v=20261220f";
+import { DEFAULT_EXERCISES, EXERCISE_LEVELS } from "./exercises-catalog.mjs?v=20261220f";
+import { createWorkspaceStore, buildAttemptsCsv } from "./workspace-store.mjs?v=20261220f";
 
 const DEFAULT_HINT = "Pseudocódigo en español · se guarda automáticamente en este dispositivo";
 const MAX_HISTORY = 200;

@@ -140,11 +140,28 @@ create trigger on_auth_user_created
 after insert on auth.users
 for each row execute function public.handle_new_user();
 
+-- Backfill para usuarios ya registrados antes de ejecutar este esquema
+insert into public.profiles (id, email, display_name, group_name, role)
+select
+  u.id,
+  coalesce(u.email, ''),
+  coalesce(
+    nullif(trim(coalesce(u.raw_user_meta_data ->> 'display_name', '')), ''),
+    nullif(trim(coalesce(u.raw_user_meta_data ->> 'full_name', '')), ''),
+    nullif(trim(coalesce(u.raw_user_meta_data ->> 'name', '')), ''),
+    nullif(split_part(coalesce(u.email, ''), '@', 1), ''),
+    'Estudiante'
+  ),
+  coalesce(trim(coalesce(u.raw_user_meta_data ->> 'group_name', '')), ''),
+  'student'
+from auth.users u
+on conflict (id) do nothing;
+
 -- Permisos base (RLS restringe cada fila)
 grant usage on schema public to anon, authenticated;
 grant select on public.exercises to anon, authenticated;
 grant insert, update, delete on public.exercises to authenticated;
-grant select, update on public.profiles to authenticated;
+grant select, insert, update on public.profiles to authenticated;
 grant select, insert, update, delete on public.works to authenticated;
 grant select, insert, delete on public.attempts to authenticated;
 
@@ -160,6 +177,12 @@ create policy "profiles_select_own_or_teacher"
 on public.profiles for select
 to authenticated
 using (auth.uid() = id or public.is_teacher());
+
+drop policy if exists "profiles_insert_own" on public.profiles;
+create policy "profiles_insert_own"
+on public.profiles for insert
+to authenticated
+with check (auth.uid() = id and role = 'student');
 
 drop policy if exists "profiles_update_own_keep_role" on public.profiles;
 create policy "profiles_update_own_keep_role"
