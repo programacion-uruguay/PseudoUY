@@ -1,11 +1,11 @@
-import { createProgramStepper, checkSyntax, parseProgram } from "./interpreter.mjs?v=20261220d";
+import { createProgramStepper, checkSyntax, parseProgram } from "./interpreter.mjs?v=20261220e";
 import {
   autoIndentCode,
   buildFlowchartSvg,
   toggleBlockComment,
   computeAutoCloseEdit,
   getAutocompleteSuggestions
-} from "./editor-tools.mjs?v=20261220d";
+} from "./editor-tools.mjs?v=20261220e";
 import {
   LANGUAGE_OPTION_DEFINITIONS,
   DEFAULT_LANGUAGE_OPTIONS,
@@ -15,18 +15,18 @@ import {
   INSTITUTIONAL_PROFILES,
   normalizeLanguageOptions,
   detectProfileName
-} from "./language-options.mjs?v=20261220d";
-import { EXPORT_LANGUAGES, transpileProgram } from "./transpiler.mjs?v=20261220d";
-import { encodeSharePayload, decodeSharePayload, generateQrSvg } from "./qr.mjs?v=20261220d";
-import { EXAMPLE_LEVELS, EXAMPLES_BY_ID } from "./examples.mjs?v=20261220d";
-import { evaluateTestCases, DEFAULT_TEST_SUITES } from "./grader.mjs?v=20261220d";
+} from "./language-options.mjs?v=20261220e";
+import { EXPORT_LANGUAGES, transpileProgram } from "./transpiler.mjs?v=20261220e";
+import { encodeSharePayload, decodeSharePayload, generateQrSvg } from "./qr.mjs?v=20261220e";
+import { EXAMPLE_LEVELS, EXAMPLES_BY_ID } from "./examples.mjs?v=20261220e";
+import { evaluateTestCases, DEFAULT_TEST_SUITES } from "./grader.mjs?v=20261220e";
 import {
   getSupabaseConfig,
   saveSupabaseConfig,
   clearSupabaseConfig
-} from "./supabase-config.mjs?v=20261220d";
-import { DEFAULT_EXERCISES, EXERCISE_LEVELS } from "./exercises-catalog.mjs?v=20261220d";
-import { createWorkspaceStore, buildAttemptsCsv } from "./workspace-store.mjs?v=20261220d";
+} from "./supabase-config.mjs?v=20261220e";
+import { DEFAULT_EXERCISES, EXERCISE_LEVELS } from "./exercises-catalog.mjs?v=20261220e";
+import { createWorkspaceStore, buildAttemptsCsv } from "./workspace-store.mjs?v=20261220e";
 
 const DEFAULT_HINT = "Pseudocódigo en español · se guarda automáticamente en este dispositivo";
 const MAX_HISTORY = 200;
@@ -4446,9 +4446,9 @@ document.querySelector("#menu-export-java")?.addEventListener("click", () => exp
 document.querySelector("#menu-export-cs")?.addEventListener("click", () => exportToLanguage("csharp"));
 document.querySelector("#open-file").addEventListener("click", () => fileInput.click());
 document.querySelector("#menu-open").addEventListener("click", () => fileInput.click());
-document.querySelector("#download").addEventListener("click", saveAndDownload);
+document.querySelector("#download").addEventListener("click", saveCurrentTabToLibrary);
 document.querySelector("#menu-save").addEventListener("click", saveAndDownload);
-document.querySelector("#toolbar-save-as").addEventListener("click", saveAs);
+document.querySelector("#toolbar-save-as").addEventListener("click", saveAndDownload);
 document.querySelector("#menu-save-as").addEventListener("click", saveAs);
 
 toolbarUndo.addEventListener("click", undo);
