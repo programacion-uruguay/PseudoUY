@@ -172,11 +172,11 @@
           <summary>Aula</summary>
           <div class="menu-items">
             <button type="button" id="menu-account"><span>Ingresar / Mi Cuenta...</span></button>
-            <button type="button" id="menu-library"><span>Mi Biblioteca de Trabajos...</span></button>
-            <button type="button" id="menu-exercises"><span>Colección de Ejercicios...</span></button>
-            <button type="button" id="menu-attempts"><span>Historial de Intentos...</span></button>
-            <button type="button" id="menu-save-cloud"><span>Guardar archivo en Mi Biblioteca</span></button>
-            <hr class="menu-separator">
+            <button type="button" id="menu-library" hidden><span>Mi Biblioteca de Trabajos...</span></button>
+            <button type="button" id="menu-exercises" hidden><span>Colección de Ejercicios...</span></button>
+            <button type="button" id="menu-attempts" hidden><span>Historial de Intentos...</span></button>
+            <button type="button" id="menu-save-cloud" hidden><span>Guardar archivo en Mi Biblioteca</span></button>
+            <hr class="menu-separator" id="menu-aula-sep" hidden>
             <button type="button" id="menu-teacher" hidden><span>Panel Docente (ver entregas)...</span></button>
             <hr class="menu-separator" id="menu-logout-sep" hidden>
             <button type="button" id="menu-logout" hidden><span>Cerrar sesión</span></button>
@@ -263,7 +263,7 @@
 
         <span class="toolbar-spacer"></span>
         <button type="button" class="toolbar-install-btn" id="toolbar-install-pwa" title="Instalar PseudoUY como aplicación sin conexión" hidden>Instalar App</button>
-        <button type="button" class="toolbar-pill" id="toolbar-exercises-btn" title="Abrir Colección de Ejercicios">Ejercicios</button>
+        <button type="button" class="toolbar-pill" id="toolbar-exercises-btn" title="Abrir Colección de Ejercicios" hidden>Ejercicios</button>
         <button type="button" class="account-pill" id="toolbar-account-btn" title="Iniciar sesión o abrir Mi Biblioteca">Ingresar</button>
         <button type="button" class="profile-pill" id="toolbar-profile-btn" title="Abrir Opciones del Lenguaje" aria-label="Perfil del lenguaje actual">Perfil: Flexible</button>
         <label class="examples-label" for="examples">Ejemplos</label>
@@ -567,15 +567,15 @@
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
             <span>Cuenta</span>
           </button>
-          <button type="button" class="workspace-tab" id="ws-tab-library" data-ws-tab="library" role="tab" aria-selected="false">
+          <button type="button" class="workspace-tab" id="ws-tab-library" data-ws-tab="library" role="tab" aria-selected="false" hidden>
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
             <span>Mi Biblioteca</span>
           </button>
-          <button type="button" class="workspace-tab" id="ws-tab-exercises" data-ws-tab="exercises" role="tab" aria-selected="false">
+          <button type="button" class="workspace-tab" id="ws-tab-exercises" data-ws-tab="exercises" role="tab" aria-selected="false" hidden>
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
             <span>Ejercicios</span>
           </button>
-          <button type="button" class="workspace-tab" id="ws-tab-attempts" data-ws-tab="attempts" role="tab" aria-selected="false">
+          <button type="button" class="workspace-tab" id="ws-tab-attempts" data-ws-tab="attempts" role="tab" aria-selected="false" hidden>
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
             <span>Mis Intentos</span>
           </button>

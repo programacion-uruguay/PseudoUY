@@ -33,7 +33,7 @@ button:disabled, input:disabled { cursor: not-allowed; }
 .menu-items button, .menu-items a { width: 100%; min-height: 27px; padding: 4px 12px 4px 10px; display: flex; align-items: center; gap: 10px; border: 0; color: #1a1a1a; background: transparent; text-align: left; text-decoration: none; font-size: 12.5px; white-space: nowrap; }
 .menu-items button:not(:disabled):hover, .menu-items a:hover { background: #e8f1fc; }
 .menu-items button:disabled { color: #9aa4b2; }
-.menu-items button[hidden], .toolbar-install-btn[hidden] { display: none; }
+.menu-items button[hidden], .menu-items hr[hidden], .toolbar-install-btn[hidden], .toolbar-pill[hidden] { display: none; }
 .menu-items .menu-label, .menu-items button > span:not(.menu-icon-spacer):not(.menu-arrow), .menu-items a > span:not(.menu-icon-spacer):not(.menu-arrow) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .menu-icon, .menu-icon-spacer { width: 16px; height: 16px; flex: 0 0 16px; display: inline-flex; align-items: center; justify-content: center; }
 #predefined-input-dot.is-active::before { content: "●"; color: #1673c4; font-size: 9px; }

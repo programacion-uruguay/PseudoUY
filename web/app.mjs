@@ -125,7 +125,11 @@ const workspaceCloudBadge = document.querySelector("#workspace-cloud-badge");
 const workspaceFeedback = document.querySelector("#workspace-feedback");
 const workspaceTabs = Array.from(document.querySelectorAll("[data-ws-tab]"));
 const workspacePanels = Array.from(document.querySelectorAll("[data-ws-panel]"));
+const wsTabLibrary = document.querySelector("#ws-tab-library");
+const wsTabExercises = document.querySelector("#ws-tab-exercises");
+const wsTabAttempts = document.querySelector("#ws-tab-attempts");
 const wsTabTeacher = document.querySelector("#ws-tab-teacher");
+const menuAulaSep = document.querySelector("#menu-aula-sep");
 const wsAuthGuest = document.querySelector("#ws-auth-guest");
 const wsAuthProfile = document.querySelector("#ws-auth-profile");
 const wsModeLoginBtn = document.querySelector("#ws-mode-login");
@@ -2667,6 +2671,12 @@ function getBestAttemptScoreForExercise(exerciseId) {
 
 function syncActiveExerciseBar() {
   if (!activeExerciseBar) return;
+  if (!currentWorkspaceSession?.profile) {
+    activeExerciseBar.hidden = true;
+    if (activeExerciseDesc) activeExerciseDesc.hidden = true;
+    if (exercisePromptWindow) exercisePromptWindow.hidden = true;
+    return;
+  }
   const ex = getActiveExerciseForTab();
   if (!ex) {
     activeExerciseBar.hidden = true;
@@ -2691,11 +2701,12 @@ function syncActiveExerciseBar() {
 
 function updateAccountUi() {
   const profile = currentWorkspaceSession?.profile || null;
+  const isLogged = Boolean(profile);
   const isTeacher = profile?.role === "teacher";
   const shortName = profile ? (profile.display_name || profile.email || "Usuario").split(/\s+/)[0] : "";
 
   if (toolbarAccountBtn) {
-    toolbarAccountBtn.className = `account-pill${profile ? " is-logged" : ""}${isTeacher ? " is-teacher" : ""}`;
+    toolbarAccountBtn.className = `account-pill${isLogged ? " is-logged" : ""}${isTeacher ? " is-teacher" : ""}`;
     toolbarAccountBtn.textContent = profile
       ? (isTeacher ? `Docente: ${shortName}` : shortName)
       : "Ingresar";
@@ -2709,11 +2720,20 @@ function updateAccountUi() {
     workspaceCloudBadge.classList.toggle("is-cloud", workspaceStore.isCloud);
   }
 
+  wsTabLibrary?.toggleAttribute("hidden", !isLogged);
+  wsTabExercises?.toggleAttribute("hidden", !isLogged);
+  wsTabAttempts?.toggleAttribute("hidden", !isLogged);
   wsTabTeacher?.toggleAttribute("hidden", !isTeacher);
+  toolbarExercisesBtn?.toggleAttribute("hidden", !isLogged);
+  menuLibrary?.toggleAttribute("hidden", !isLogged);
+  menuExercises?.toggleAttribute("hidden", !isLogged);
+  menuAttempts?.toggleAttribute("hidden", !isLogged);
+  menuSaveCloud?.toggleAttribute("hidden", !isLogged);
+  menuAulaSep?.toggleAttribute("hidden", !isTeacher);
   menuTeacher?.toggleAttribute("hidden", !isTeacher);
   wsQuickTeacherBtn?.toggleAttribute("hidden", !isTeacher);
-  menuLogout?.toggleAttribute("hidden", !profile);
-  menuLogoutSep?.toggleAttribute("hidden", !profile);
+  menuLogout?.toggleAttribute("hidden", !isLogged);
+  menuLogoutSep?.toggleAttribute("hidden", !isLogged);
   wsExercisesNewBtn?.toggleAttribute("hidden", !isTeacher);
   if (wsLocalTeacherWrap) {
     wsLocalTeacherWrap.hidden = workspaceStore.isCloud;
@@ -2943,6 +2963,11 @@ function openExercisePromptWindow(exercise) {
 
 function startExerciseInTab(exercise) {
   if (!exercise) return;
+  if (!currentWorkspaceSession?.profile) {
+    openWorkspaceModal("account");
+    showWorkspaceFeedback("Inicia sesión para ver y resolver ejercicios.");
+    return;
+  }
   const existing = tabs.find((t) => t.exerciseId === exercise.id);
   if (existing) {
     switchToTab(existing.id);
@@ -3347,14 +3372,22 @@ function populateLevelSelectOptions(selectEl) {
 
 function renderExercisesPanel() {
   if (!wsExercisesList) return;
-  populateLevelSelectOptions(wsExercisesLevel);
   wsExercisesList.innerHTML = "";
   const isLogged = Boolean(currentWorkspaceSession?.profile);
+  if (!isLogged) {
+    if (wsExercisesNote) {
+      wsExercisesNote.textContent = "Inicia sesión en la pestaña Cuenta para ver y resolver los ejercicios.";
+    }
+    const empty = document.createElement("div");
+    empty.className = "ws-empty";
+    empty.textContent = "Sesión no iniciada.";
+    wsExercisesList.appendChild(empty);
+    return;
+  }
+  populateLevelSelectOptions(wsExercisesLevel);
   if (wsExercisesNote) {
     if (exercisesFromFallback) {
       wsExercisesNote.textContent = "Mostrando ejercicios integrados sin conexión. Conéctate a internet para sincronizar ejercicios de Supabase.";
-    } else if (!isLogged) {
-      wsExercisesNote.textContent = "Puedes resolver y autoevaluar cualquier ejercicio sin iniciar sesión. Si ingresas con tu cuenta, tus entregas quedarán guardadas para el docente.";
     } else {
       wsExercisesNote.textContent = "Elige un ejercicio, complétalo en el editor y pulsa \"Evaluar y guardar intento\" para registrar tu entrega.";
     }
@@ -3838,7 +3871,15 @@ function closeWorkspaceModal() {
 }
 
 async function switchWorkspaceTab(tabName) {
-  activeWorkspaceTab = tabName || "account";
+  const isLogged = Boolean(currentWorkspaceSession?.profile);
+  const isTeacher = currentWorkspaceSession?.profile?.role === "teacher";
+  let nextTab = tabName || "account";
+  if (!isLogged && nextTab !== "account") {
+    nextTab = "account";
+  } else if (nextTab === "teacher" && !isTeacher) {
+    nextTab = "account";
+  }
+  activeWorkspaceTab = nextTab;
   workspaceTabs.forEach((btn) => {
     const active = btn.dataset.wsTab === activeWorkspaceTab;
     btn.classList.toggle("is-active", active);
@@ -4043,19 +4084,23 @@ async function handleSignOutWorkspace() {
   currentWorkspaceSession = null;
   myWorksCache = [];
   myAttemptsCache = [];
+  exercisesCatalogCache = [];
   teacherAttemptsCache = [];
   teacherWorksCache = [];
   teacherStudentsCache = [];
   teacherSubtab = "attempts";
   tabs.forEach((t) => {
     t.cloudWorkId = null;
+    t.exerciseId = null;
   });
   save();
+  if (exercisePromptWindow) exercisePromptWindow.hidden = true;
+  if (typeof closeSendConfirmModal === "function") closeSendConfirmModal();
   updateAccountUi();
-  await refreshExercisesCatalog();
+  syncActiveExerciseBar();
   renderAccountPanel();
   showWorkspaceFeedback("Sesión cerrada.");
-  if (activeWorkspaceTab === "teacher") {
+  if (activeWorkspaceTab !== "account") {
     switchWorkspaceTab("account");
   }
 }
@@ -4112,13 +4157,14 @@ async function initWorkspace() {
     }
   }
   updateAccountUi();
-  await refreshExercisesCatalog();
   if (currentWorkspaceSession?.profile) {
     try {
-      await Promise.all([refreshMyWorks(), refreshMyAttempts()]);
+      await Promise.all([refreshExercisesCatalog(), refreshMyWorks(), refreshMyAttempts()]);
     } catch {
       // Ignorar fallo inicial de red si está offline
     }
+  } else {
+    exercisesCatalogCache = [];
   }
   syncActiveExerciseBar();
   if (oauthConnected && currentWorkspaceSession?.profile) {
