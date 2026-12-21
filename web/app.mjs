@@ -1,11 +1,11 @@
-import { createProgramStepper, checkSyntax, parseProgram } from "./interpreter.mjs?v=20261220c";
+import { createProgramStepper, checkSyntax, parseProgram } from "./interpreter.mjs?v=20261220d";
 import {
   autoIndentCode,
   buildFlowchartSvg,
   toggleBlockComment,
   computeAutoCloseEdit,
   getAutocompleteSuggestions
-} from "./editor-tools.mjs?v=20261220c";
+} from "./editor-tools.mjs?v=20261220d";
 import {
   LANGUAGE_OPTION_DEFINITIONS,
   DEFAULT_LANGUAGE_OPTIONS,
@@ -15,18 +15,18 @@ import {
   INSTITUTIONAL_PROFILES,
   normalizeLanguageOptions,
   detectProfileName
-} from "./language-options.mjs?v=20261220c";
-import { EXPORT_LANGUAGES, transpileProgram } from "./transpiler.mjs?v=20261220c";
-import { encodeSharePayload, decodeSharePayload, generateQrSvg } from "./qr.mjs?v=20261220c";
-import { EXAMPLE_LEVELS, EXAMPLES_BY_ID } from "./examples.mjs?v=20261220c";
-import { evaluateTestCases, DEFAULT_TEST_SUITES } from "./grader.mjs?v=20261220c";
+} from "./language-options.mjs?v=20261220d";
+import { EXPORT_LANGUAGES, transpileProgram } from "./transpiler.mjs?v=20261220d";
+import { encodeSharePayload, decodeSharePayload, generateQrSvg } from "./qr.mjs?v=20261220d";
+import { EXAMPLE_LEVELS, EXAMPLES_BY_ID } from "./examples.mjs?v=20261220d";
+import { evaluateTestCases, DEFAULT_TEST_SUITES } from "./grader.mjs?v=20261220d";
 import {
   getSupabaseConfig,
   saveSupabaseConfig,
   clearSupabaseConfig
-} from "./supabase-config.mjs?v=20261220c";
-import { DEFAULT_EXERCISES, EXERCISE_LEVELS } from "./exercises-catalog.mjs?v=20261220c";
-import { createWorkspaceStore, buildAttemptsCsv } from "./workspace-store.mjs?v=20261220c";
+} from "./supabase-config.mjs?v=20261220d";
+import { DEFAULT_EXERCISES, EXERCISE_LEVELS } from "./exercises-catalog.mjs?v=20261220d";
+import { createWorkspaceStore, buildAttemptsCsv } from "./workspace-store.mjs?v=20261220d";
 
 const DEFAULT_HINT = "Pseudocódigo en español · se guarda automáticamente en este dispositivo";
 const MAX_HISTORY = 200;
@@ -2870,30 +2870,59 @@ async function refreshTeacherData() {
   }
 }
 
+const EXERCISE_ANIME_IMAGES = Object.freeze({
+  "ex-t1-01": { src: "./assets/exercises/anime_velocidad.jpg", alt: "Auto pasando por control de velocidad" },
+  "ex-t1-02": { src: "./assets/exercises/anime_pulgadas.jpg", alt: "Regla en pulgadas y centímetros" },
+  "ex-t1-03": { src: "./assets/exercises/anime_salario.jpg", alt: "Trabajador celebrando incremento salarial" },
+  "ex-t1-04": { src: "./assets/exercises/anime_dias_vividos.jpg", alt: "Estudiante mirando el calendario" },
+  "ex-t1-05": { src: "./assets/exercises/anime_pulsaciones.jpg", alt: "Corredor midiendo pulsaciones" },
+  "ex-t2-01": { src: "./assets/exercises/anime_montevideo.jpg", alt: "Rambla de Montevideo con límite de 45 km/h" },
+  "ex-t2-03": { src: "./assets/exercises/anime_pulsaciones.jpg", alt: "Corredor midiendo pulsaciones" },
+  "ex-t2-04": { src: "./assets/exercises/anime_etapas.jpg", alt: "Etapas de la vida" },
+  "ex-t2-05": { src: "./assets/exercises/anime_alibaba.jpg", alt: "Tienda Ali Baba con bolsas de compras" },
+  "ex-t2-06": { src: "./assets/exercises/anime_fiesta.jpg", alt: "Control de invitación en la fiesta" },
+  "ex-t2-07": { src: "./assets/exercises/anime_dias_vividos.jpg", alt: "Calendario de fechas" },
+  "ex-t2-08": { src: "./assets/exercises/anime_dias_vividos.jpg", alt: "Calendario de meses" },
+  "ex-t3-02": { src: "./assets/exercises/anime_balanza.jpg", alt: "Balanza de dos platillos con pesas" },
+  "ex-t3-04": { src: "./assets/exercises/anime_montevideo.jpg", alt: "Control de velocidad en Montevideo" },
+  "ex-t3-05": { src: "./assets/exercises/anime_salario.jpg", alt: "Sueldos de empleados" },
+  "ex-t3-07": { src: "./assets/exercises/anime_adivinar.jpg", alt: "Estudiante adivinando el número secreto" },
+  "ex-t4-01": { src: "./assets/exercises/anime_transito.jpg", alt: "Inspector de tránsito y radar" },
+  "ex-t4-02": { src: "./assets/exercises/anime_transito.jpg", alt: "Control de velocidades en la rambla" },
+  "ex-t4-03": { src: "./assets/exercises/anime_dias_vividos.jpg", alt: "Calendario de meses" },
+  "ex-t4-04": { src: "./assets/exercises/anime_salario.jpg", alt: "Sueldos de tesorería" },
+  "ex-t4-05": { src: "./assets/exercises/anime_transito.jpg", alt: "Matrículas multadas" }
+});
+
 function getExerciseOriginalVisualHtml(exercise) {
   const id = String(exercise?.id || "");
+  const imgMeta = EXERCISE_ANIME_IMAGES[id];
+  const imgHtml = imgMeta
+    ? `<img class="ex-anime-img" src="${imgMeta.src}" alt="${imgMeta.alt}" loading="lazy">`
+    : "";
+
   if (id === "ex-t1-02") {
-    return `<div class="ex-visual-row"><strong>Equivalencia:</strong> <span>1 pulgada = <code>2.54 cm</code></span></div>`;
+    return `${imgHtml}<div class="ex-visual-row"><strong>Equivalencia:</strong> <span>1 pulgada = <code>2.54 cm</code></span></div>`;
   }
   if (id === "ex-t1-05") {
-    return `<div><strong>Fórmula:</strong> <code>Números de pulsaciones = (220 - edad) / 10</code></div>`;
+    return `${imgHtml}<div><strong>Fórmula:</strong> <code>Números de pulsaciones = (220 - edad) / 10</code></div>`;
   }
   if (id === "ex-t2-01" || id === "ex-t3-04") {
-    return `<div class="ex-visual-row"><div class="ex-speed-sign">45<br><small>Km/h</small></div><div><strong>Montevideo</strong><div class="ws-muted">Velocidad máxima permitida</div></div></div>`;
+    return `${imgHtml}<div class="ex-visual-row"><div class="ex-speed-sign">45<br><small>Km/h</small></div><div><strong>Montevideo</strong><div class="ws-muted">Velocidad máxima permitida</div></div></div>`;
   }
   if (id === "ex-t2-03") {
-    return `<div><div><strong>Femenino:</strong> <code>(220 - edad) / 10</code></div><div><strong>Masculino:</strong> <code>(210 - edad) / 10</code></div></div>`;
+    return `${imgHtml}<div><div><strong>Femenino:</strong> <code>(220 - edad) / 10</code></div><div><strong>Masculino:</strong> <code>(210 - edad) / 10</code></div></div>`;
   }
   if (id === "ex-t2-04") {
-    return `<table class="ex-visual-table"><thead><tr><th>Edad</th><th>Etapa de la vida</th></tr></thead><tbody><tr><td>0 años</td><td>Recién nacido</td></tr><tr><td>1 a 5 años</td><td>Primera Infancia</td></tr><tr><td>6 a 12 años</td><td>Niñez Escolar</td></tr><tr><td>13 a 35 años</td><td>Adolescencia</td></tr><tr><td>36 a 64 años</td><td>Madurez</td></tr><tr><td>65 o más</td><td>Tercera edad</td></tr></tbody></table>`;
+    return `${imgHtml}<table class="ex-visual-table"><thead><tr><th>Edad</th><th>Etapa de la vida</th></tr></thead><tbody><tr><td>0 años</td><td>Recién nacido</td></tr><tr><td>1 a 5 años</td><td>Primera Infancia</td></tr><tr><td>6 a 12 años</td><td>Niñez Escolar</td></tr><tr><td>13 a 35 años</td><td>Adolescencia</td></tr><tr><td>36 a 64 años</td><td>Madurez</td></tr><tr><td>65 o más</td><td>Tercera edad</td></tr></tbody></table>`;
   }
   if (id === "ex-t2-05") {
-    return `<table class="ex-visual-table"><thead><tr><th colspan="2">Tienda "Ali Baba" · Descuentos</th></tr></thead><tbody><tr><td>Comprando mayor de $u 1000</td><td><strong>5% DTO.</strong></td></tr><tr><td>Comprando entre $u 500 y $u 1000</td><td><strong>10% DTO.</strong></td></tr><tr><td>Comprando menor a $u 500</td><td><strong>15% DTO.</strong></td></tr></tbody></table>`;
+    return `${imgHtml}<table class="ex-visual-table"><thead><tr><th colspan="2">Tienda "Ali Baba" · Descuentos</th></tr></thead><tbody><tr><td>Comprando mayor de $u 1000</td><td><strong>5% DTO.</strong></td></tr><tr><td>Comprando entre $u 500 y $u 1000</td><td><strong>10% DTO.</strong></td></tr><tr><td>Comprando menor a $u 500</td><td><strong>15% DTO.</strong></td></tr></tbody></table>`;
   }
   if (id === "ex-t2-06") {
-    return `<div class="ex-invite-card"><strong>Tarjeta de invitación · ¡Te EspeRo!</strong><div>Clave 1: <code>Tiene</code></div><div>Clave 2: <code>Que ser</code></div><div>Clave 3: <code>Invitado</code></div></div>`;
+    return `${imgHtml}<div class="ex-invite-card"><strong>Tarjeta de invitación · ¡Te EspeRo!</strong><div>Clave 1: <code>Tiene</code></div><div>Clave 2: <code>Que ser</code></div><div>Clave 3: <code>Invitado</code></div></div>`;
   }
-  return "";
+  return imgHtml;
 }
 
 function openExercisePromptWindow(exercise) {
