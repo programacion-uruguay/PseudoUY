@@ -1,11 +1,11 @@
-import { createProgramStepper, checkSyntax, parseProgram } from "./interpreter.mjs?v=20261220f";
+import { createProgramStepper, checkSyntax, parseProgram } from "./interpreter.mjs?v=20261220g";
 import {
   autoIndentCode,
   buildFlowchartSvg,
   toggleBlockComment,
   computeAutoCloseEdit,
   getAutocompleteSuggestions
-} from "./editor-tools.mjs?v=20261220f";
+} from "./editor-tools.mjs?v=20261220g";
 import {
   LANGUAGE_OPTION_DEFINITIONS,
   DEFAULT_LANGUAGE_OPTIONS,
@@ -15,18 +15,18 @@ import {
   INSTITUTIONAL_PROFILES,
   normalizeLanguageOptions,
   detectProfileName
-} from "./language-options.mjs?v=20261220f";
-import { EXPORT_LANGUAGES, transpileProgram } from "./transpiler.mjs?v=20261220f";
-import { encodeSharePayload, decodeSharePayload, generateQrSvg } from "./qr.mjs?v=20261220f";
-import { EXAMPLE_LEVELS, EXAMPLES_BY_ID } from "./examples.mjs?v=20261220f";
-import { evaluateTestCases, DEFAULT_TEST_SUITES } from "./grader.mjs?v=20261220f";
+} from "./language-options.mjs?v=20261220g";
+import { EXPORT_LANGUAGES, transpileProgram } from "./transpiler.mjs?v=20261220g";
+import { encodeSharePayload, decodeSharePayload, generateQrSvg } from "./qr.mjs?v=20261220g";
+import { EXAMPLE_LEVELS, EXAMPLES_BY_ID } from "./examples.mjs?v=20261220g";
+import { evaluateTestCases, DEFAULT_TEST_SUITES } from "./grader.mjs?v=20261220g";
 import {
   getSupabaseConfig,
   saveSupabaseConfig,
   clearSupabaseConfig
-} from "./supabase-config.mjs?v=20261220f";
-import { DEFAULT_EXERCISES, EXERCISE_LEVELS } from "./exercises-catalog.mjs?v=20261220f";
-import { createWorkspaceStore, buildAttemptsCsv } from "./workspace-store.mjs?v=20261220f";
+} from "./supabase-config.mjs?v=20261220g";
+import { DEFAULT_EXERCISES, EXERCISE_LEVELS } from "./exercises-catalog.mjs?v=20261220g";
+import { createWorkspaceStore, buildAttemptsCsv } from "./workspace-store.mjs?v=20261220g";
 
 const DEFAULT_HINT = "Pseudocódigo en español · se guarda automáticamente en este dispositivo";
 const MAX_HISTORY = 200;
@@ -3268,8 +3268,8 @@ function renderLibraryPanel() {
 
     const openBtn = document.createElement("button");
     openBtn.type = "button";
-    openBtn.className = "dialog-btn is-default";
-    openBtn.textContent = "Abrir en editor";
+    openBtn.className = "dialog-btn is-default ws-btn-icon";
+    openBtn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg><span>Abrir en editor</span>`;
     openBtn.addEventListener("click", () => {
       openContentInTab(work.title, work.code, `Trabajo cargado: ${work.title}`, { cloudWorkId: work.id });
       closeWorkspaceModal();
@@ -3277,8 +3277,8 @@ function renderLibraryPanel() {
 
     const updateBtn = document.createElement("button");
     updateBtn.type = "button";
-    updateBtn.className = "dialog-btn";
-    updateBtn.textContent = "Actualizar con código actual";
+    updateBtn.className = "dialog-btn ws-btn-icon";
+    updateBtn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg><span>Actualizar con código actual</span>`;
     updateBtn.addEventListener("click", async () => {
       try {
         const updated = await workspaceStore.saveWork({
@@ -3303,8 +3303,8 @@ function renderLibraryPanel() {
 
     const delBtn = document.createElement("button");
     delBtn.type = "button";
-    delBtn.className = "grader-case-remove";
-    delBtn.textContent = "Eliminar";
+    delBtn.className = "grader-case-remove ws-btn-icon";
+    delBtn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg><span>Eliminar</span>`;
     delBtn.addEventListener("click", async () => {
       try {
         await workspaceStore.deleteWork(work.id);

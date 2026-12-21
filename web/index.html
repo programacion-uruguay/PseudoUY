@@ -9,9 +9,9 @@
     <link rel="manifest" href="./manifest.webmanifest">
     <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
     <link rel="apple-touch-icon" href="./assets/icon-192.png">
-    <link rel="preload" as="image" href="./assets/splash.jpg?v=20261220f">
-    <link rel="stylesheet" href="./styles.css?v=20261220f">
-    <script type="module" src="./app.mjs?v=20261220f"></script>
+    <link rel="preload" as="image" href="./assets/splash.jpg?v=20261220g">
+    <link rel="stylesheet" href="./styles.css?v=20261220g">
+    <script type="module" src="./app.mjs?v=20261220g"></script>
   </head>
   <body>
     <div class="application">
@@ -709,7 +709,10 @@
           <section class="workspace-panel" id="ws-panel-library" data-ws-panel="library" hidden>
             <div class="ws-toolbar">
               <input id="ws-library-search" type="search" placeholder="Buscar en tu biblioteca..." aria-label="Buscar en tu biblioteca">
-              <button type="button" class="dialog-btn is-default" id="ws-library-save-btn">Guardar archivo actual</button>
+              <button type="button" class="dialog-btn is-default ws-btn-primary" id="ws-library-save-btn">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                <span>Guardar archivo actual</span>
+              </button>
             </div>
             <p class="predefined-input-help" id="ws-library-note"></p>
             <div class="workspace-list" id="ws-library-list"></div>
@@ -720,7 +723,10 @@
               <select id="ws-exercises-level" aria-label="Filtrar ejercicios por nivel">
                 <option value="">Todos los niveles</option>
               </select>
-              <button type="button" class="dialog-btn" id="ws-exercises-refresh">Actualizar</button>
+              <button type="button" class="dialog-btn ws-btn-icon" id="ws-exercises-refresh">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                <span>Actualizar</span>
+              </button>
               <button type="button" class="dialog-btn is-default" id="ws-exercises-new-btn" hidden>+ Nuevo ejercicio</button>
             </div>
             <p class="predefined-input-help" id="ws-exercises-note"></p>
