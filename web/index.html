@@ -9,9 +9,9 @@
     <link rel="manifest" href="./manifest.webmanifest">
     <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
     <link rel="apple-touch-icon" href="./assets/icon-192.png">
-    <link rel="preload" as="image" href="./assets/splash.jpg?v=20261220b">
-    <link rel="stylesheet" href="./styles.css?v=20261220b">
-    <script type="module" src="./app.mjs?v=20261220b"></script>
+    <link rel="preload" as="image" href="./assets/splash.jpg?v=20261220c">
+    <link rel="stylesheet" href="./styles.css?v=20261220c">
+    <script type="module" src="./app.mjs?v=20261220c"></script>
   </head>
   <body>
     <div class="application">
@@ -799,6 +799,33 @@
         <div class="ex-sheet-visual" id="ex-sheet-visual" hidden></div>
       </div>
     </section>
+
+    <div class="modal-backdrop" id="send-confirm-modal" hidden role="dialog" aria-modal="true" aria-labelledby="send-confirm-title">
+      <div class="options-dialog send-confirm-dialog">
+        <div class="options-header">
+          <span id="send-confirm-title">Entrega enviada</span>
+          <button type="button" id="close-send-confirm" aria-label="Cerrar">×</button>
+        </div>
+        <div class="options-body send-confirm-body">
+          <div class="send-confirm-hero">
+            <div class="send-confirm-icon" aria-hidden="true">✓</div>
+            <div>
+              <h3 id="send-confirm-heading">¡Enviado!</h3>
+              <p class="ws-muted" id="send-confirm-subtitle"></p>
+            </div>
+          </div>
+          <p class="send-confirm-detail" id="send-confirm-detail"></p>
+          <a class="dialog-btn" id="send-confirm-mailto" href="#" target="_blank" rel="noopener" hidden>Abrir en aplicación de correo</a>
+        </div>
+        <div class="options-footer">
+          <div class="options-footer-group"></div>
+          <div class="options-footer-group">
+            <button type="button" class="dialog-btn" id="send-confirm-close-btn">Cerrar</button>
+            <button type="button" class="dialog-btn is-default ws-btn-primary" id="send-confirm-next-btn">Próximo ejercicio →</button>
+          </div>
+        </div>
+      </div>
+    </div>
 
     <div class="modal-backdrop" id="attempt-inspect-modal" hidden role="dialog" aria-modal="true" aria-labelledby="attempt-inspect-title">
       <div class="options-dialog grader-dialog">

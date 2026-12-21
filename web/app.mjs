@@ -1,11 +1,11 @@
-import { createProgramStepper, checkSyntax, parseProgram } from "./interpreter.mjs?v=20261220b";
+import { createProgramStepper, checkSyntax, parseProgram } from "./interpreter.mjs?v=20261220c";
 import {
   autoIndentCode,
   buildFlowchartSvg,
   toggleBlockComment,
   computeAutoCloseEdit,
   getAutocompleteSuggestions
-} from "./editor-tools.mjs?v=20261220b";
+} from "./editor-tools.mjs?v=20261220c";
 import {
   LANGUAGE_OPTION_DEFINITIONS,
   DEFAULT_LANGUAGE_OPTIONS,
@@ -15,18 +15,18 @@ import {
   INSTITUTIONAL_PROFILES,
   normalizeLanguageOptions,
   detectProfileName
-} from "./language-options.mjs?v=20261220b";
-import { EXPORT_LANGUAGES, transpileProgram } from "./transpiler.mjs?v=20261220b";
-import { encodeSharePayload, decodeSharePayload, generateQrSvg } from "./qr.mjs?v=20261220b";
-import { EXAMPLE_LEVELS, EXAMPLES_BY_ID } from "./examples.mjs?v=20261220b";
-import { evaluateTestCases, DEFAULT_TEST_SUITES } from "./grader.mjs?v=20261220b";
+} from "./language-options.mjs?v=20261220c";
+import { EXPORT_LANGUAGES, transpileProgram } from "./transpiler.mjs?v=20261220c";
+import { encodeSharePayload, decodeSharePayload, generateQrSvg } from "./qr.mjs?v=20261220c";
+import { EXAMPLE_LEVELS, EXAMPLES_BY_ID } from "./examples.mjs?v=20261220c";
+import { evaluateTestCases, DEFAULT_TEST_SUITES } from "./grader.mjs?v=20261220c";
 import {
   getSupabaseConfig,
   saveSupabaseConfig,
   clearSupabaseConfig
-} from "./supabase-config.mjs?v=20261220b";
-import { DEFAULT_EXERCISES, EXERCISE_LEVELS } from "./exercises-catalog.mjs?v=20261220b";
-import { createWorkspaceStore, buildAttemptsCsv } from "./workspace-store.mjs?v=20261220b";
+} from "./supabase-config.mjs?v=20261220c";
+import { DEFAULT_EXERCISES, EXERCISE_LEVELS } from "./exercises-catalog.mjs?v=20261220c";
+import { createWorkspaceStore, buildAttemptsCsv } from "./workspace-store.mjs?v=20261220c";
 
 const DEFAULT_HINT = "Pseudocódigo en español · se guarda automáticamente en este dispositivo";
 const MAX_HISTORY = 200;
@@ -113,6 +113,13 @@ const exSheetTopic = document.querySelector("#ex-sheet-topic");
 const exSheetTitle = document.querySelector("#ex-sheet-title");
 const exSheetDesc = document.querySelector("#ex-sheet-desc");
 const exSheetVisual = document.querySelector("#ex-sheet-visual");
+const sendConfirmModal = document.querySelector("#send-confirm-modal");
+const sendConfirmSubtitle = document.querySelector("#send-confirm-subtitle");
+const sendConfirmDetail = document.querySelector("#send-confirm-detail");
+const sendConfirmMailto = document.querySelector("#send-confirm-mailto");
+const sendConfirmCloseBtn = document.querySelector("#send-confirm-close-btn");
+const closeSendConfirmBtn = document.querySelector("#close-send-confirm");
+const sendConfirmNextBtn = document.querySelector("#send-confirm-next-btn");
 const workspaceModal = document.querySelector("#workspace-modal");
 const workspaceCloudBadge = document.querySelector("#workspace-cloud-badge");
 const workspaceFeedback = document.querySelector("#workspace-feedback");
@@ -2961,6 +2968,63 @@ function resolveStudentNameForSubmission() {
   return clean;
 }
 
+function getOrderedExercises() {
+  return exercisesCatalogCache.slice().sort((a, b) => {
+    const idxA = EXERCISE_LEVELS.indexOf(a.level);
+    const idxB = EXERCISE_LEVELS.indexOf(b.level);
+    const normA = idxA === -1 ? 999 : idxA;
+    const normB = idxB === -1 ? 999 : idxB;
+    if (normA !== normB) return normA - normB;
+    return (Number(a.sort_order) || 0) - (Number(b.sort_order) || 0);
+  });
+}
+
+function getNextExercise(currentEx) {
+  const ordered = getOrderedExercises();
+  if (!ordered.length) return null;
+  if (!currentEx) return ordered[0];
+  const idx = ordered.findIndex((item) => item.id === currentEx.id);
+  if (idx === -1 || idx + 1 >= ordered.length) return null;
+  return ordered[idx + 1];
+}
+
+let pendingNextExercise = null;
+
+function closeSendConfirmModal() {
+  if (sendConfirmModal) sendConfirmModal.hidden = true;
+}
+
+function openSendConfirmModal({ studentName, exerciseLabel, nextExercise, emailSent, mailtoUrl, activationMessage, savedCloud }) {
+  pendingNextExercise = nextExercise || null;
+  if (!sendConfirmModal) return;
+  if (sendConfirmSubtitle) {
+    sendConfirmSubtitle.textContent = `${studentName} · ${exerciseLabel}`;
+  }
+  if (sendConfirmDetail) {
+    const saveText = savedCloud ? "Tu código quedó guardado en la nube y en este dispositivo." : "Tu código quedó guardado en este dispositivo.";
+    let mailText = "";
+    if (emailSent) {
+      mailText = `Se envió el correo a ${TEACHER_EMAIL_RECIPIENT} con tu nombre y tu código.`;
+    } else if (activationMessage && activationMessage.toLowerCase().includes("activ")) {
+      mailText = `FormSubmit pidió activación única en ${TEACHER_EMAIL_RECIPIENT} (revisa Recibidos o Spam para activar). También puedes enviarlo ahora con el botón de abajo.`;
+    } else {
+      mailText = `Se abrió tu aplicación de correo para enviar la entrega a ${TEACHER_EMAIL_RECIPIENT} (o usa el botón de abajo).`;
+    }
+    sendConfirmDetail.textContent = `${saveText} ${mailText}`;
+  }
+  if (sendConfirmMailto) {
+    sendConfirmMailto.href = mailtoUrl;
+    sendConfirmMailto.hidden = Boolean(emailSent);
+  }
+  if (sendConfirmNextBtn) {
+    sendConfirmNextBtn.hidden = !pendingNextExercise;
+    if (pendingNextExercise) {
+      sendConfirmNextBtn.textContent = `Próximo ejercicio (${pendingNextExercise.title}) →`;
+    }
+  }
+  sendConfirmModal.hidden = false;
+}
+
 async function sendExerciseByEmailAndSave() {
   const studentName = resolveStudentNameForSubmission();
   if (!studentName) {
@@ -3022,6 +3086,7 @@ async function sendExerciseByEmailAndSave() {
   }
 
   let emailSent = false;
+  let activationMessage = "";
   try {
     const resp = await fetch(`https://formsubmit.co/ajax/${TEACHER_EMAIL_RECIPIENT}`, {
       method: "POST",
@@ -3038,26 +3103,37 @@ async function sendExerciseByEmailAndSave() {
         _captcha: "false"
       })
     });
-    if (resp.ok) {
-      const data = await resp.json().catch(() => ({}));
-      emailSent = data?.success === "true" || data?.success === true || resp.status === 200;
+    const data = await resp.json().catch(() => ({}));
+    emailSent = data?.success === "true" || data?.success === true;
+    if (!emailSent && data?.message) {
+      activationMessage = String(data.message);
     }
   } catch {
     emailSent = false;
   }
 
+  const mailtoUrl = `mailto:${TEACHER_EMAIL_RECIPIENT}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(emailBody)}`;
   if (!emailSent) {
-    const mailtoUrl = `mailto:${TEACHER_EMAIL_RECIPIENT}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(emailBody)}`;
     window.open(mailtoUrl, "_blank", "noopener");
   }
 
   const saveNote = savedCloud ? "Guardado en la nube y en este dispositivo" : "Guardado en este dispositivo";
   const mailNote = emailSent
     ? `Correo enviado a ${TEACHER_EMAIL_RECIPIENT}`
-    : `Se abrió tu cliente de correo para enviar a ${TEACHER_EMAIL_RECIPIENT}`;
-  const summaryMsg = `✓ ${saveNote}. ${mailNote} (Alumno: ${studentName}).`;
+    : `Abre tu correo para enviar a ${TEACHER_EMAIL_RECIPIENT}`;
+  setStatus(`✓ ${saveNote}. ${mailNote} (Alumno: ${studentName}).`);
 
-  setStatus(summaryMsg);
+  const nextExercise = getNextExercise(ex);
+  openSendConfirmModal({
+    studentName,
+    exerciseLabel,
+    nextExercise,
+    emailSent,
+    mailtoUrl,
+    activationMessage,
+    savedCloud
+  });
+
   if (exerciseSendBtn) exerciseSendBtn.disabled = false;
   if (exerciseWindowSendBtn) exerciseWindowSendBtn.disabled = false;
 }
@@ -4622,6 +4698,16 @@ exerciseWindowClose?.addEventListener("click", () => {
 if (exercisePromptWindow && exerciseWindowTitlebar) {
   makeWindowDraggable(exercisePromptWindow, exerciseWindowTitlebar);
 }
+closeSendConfirmBtn?.addEventListener("click", closeSendConfirmModal);
+sendConfirmCloseBtn?.addEventListener("click", closeSendConfirmModal);
+sendConfirmModal?.addEventListener("click", (event) => {
+  if (event.target === sendConfirmModal) closeSendConfirmModal();
+});
+sendConfirmNextBtn?.addEventListener("click", () => {
+  const nextEx = pendingNextExercise;
+  closeSendConfirmModal();
+  if (nextEx) startExerciseInTab(nextEx);
+});
 exerciseBarClose?.addEventListener("click", () => {
   const tab = getActiveTab();
   if (tab) {
