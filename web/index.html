@@ -305,9 +305,18 @@
               <strong class="active-exercise-title" id="active-exercise-title"></strong>
               <span class="active-exercise-score" id="active-exercise-score" hidden></span>
               <div class="active-exercise-actions">
-                <button type="button" class="exercise-bar-btn" id="exercise-toggle-desc-btn">Enunciado</button>
-                <button type="button" class="exercise-bar-btn is-primary" id="exercise-submit-btn">Evaluar y guardar</button>
-                <button type="button" class="exercise-bar-btn is-send" id="exercise-send-btn">Enviar</button>
+                <button type="button" class="exercise-bar-btn ws-btn-icon" id="exercise-toggle-desc-btn">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                  <span>Enunciado</span>
+                </button>
+                <button type="button" class="exercise-bar-btn is-primary ws-btn-icon" id="exercise-submit-btn">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                  <span>Evaluar y guardar</span>
+                </button>
+                <button type="button" class="exercise-bar-btn is-send ws-btn-icon" id="exercise-send-btn">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+                  <span>Enviar</span>
+                </button>
                 <button type="button" class="exercise-bar-close" id="exercise-bar-close" title="Cerrar barra de ejercicio" aria-label="Cerrar barra de ejercicio">×</button>
               </div>
             </div>
@@ -727,7 +736,10 @@
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
                 <span>Actualizar</span>
               </button>
-              <button type="button" class="dialog-btn is-default" id="ws-exercises-new-btn" hidden>+ Nuevo ejercicio</button>
+              <button type="button" class="dialog-btn is-default ws-btn-primary" id="ws-exercises-new-btn" hidden>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                <span>Nuevo ejercicio</span>
+              </button>
             </div>
             <p class="predefined-input-help" id="ws-exercises-note"></p>
             <div class="workspace-list" id="ws-exercises-list"></div>
@@ -741,7 +753,10 @@
                 <option value="grader">Autocorrector libre</option>
                 <option value="run">Ejecuciones</option>
               </select>
-              <button type="button" class="dialog-btn" id="ws-attempts-refresh">Actualizar</button>
+              <button type="button" class="dialog-btn ws-btn-icon" id="ws-attempts-refresh">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                <span>Actualizar</span>
+              </button>
             </div>
             <p class="predefined-input-help" id="ws-attempts-note"></p>
             <div class="workspace-list" id="ws-attempts-list"></div>
@@ -749,10 +764,22 @@
 
           <section class="workspace-panel" id="ws-panel-teacher" data-ws-panel="teacher" hidden>
             <div class="ws-toolbar">
-              <button type="button" class="dialog-btn is-default" id="teacher-subtab-attempts">Entregas e Intentos</button>
-              <button type="button" class="dialog-btn" id="teacher-subtab-works">Trabajos</button>
-              <button type="button" class="dialog-btn" id="teacher-subtab-exercises">Gestionar Ejercicios</button>
-              <button type="button" class="dialog-btn" id="teacher-refresh-btn">Actualizar</button>
+              <button type="button" class="dialog-btn is-default ws-btn-icon" id="teacher-subtab-attempts">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></svg>
+                <span>Entregas e Intentos</span>
+              </button>
+              <button type="button" class="dialog-btn ws-btn-icon" id="teacher-subtab-works">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+                <span>Trabajos</span>
+              </button>
+              <button type="button" class="dialog-btn ws-btn-icon" id="teacher-subtab-exercises">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+                <span>Gestionar Ejercicios</span>
+              </button>
+              <button type="button" class="dialog-btn ws-btn-icon" id="teacher-refresh-btn">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                <span>Actualizar</span>
+              </button>
             </div>
             <div class="teacher-stats" id="teacher-stats"></div>
             <div class="teacher-filters" id="teacher-filters">
@@ -769,8 +796,14 @@
                 <option value="completed">Ejecuciones (completed)</option>
                 <option value="error">Con error (error)</option>
               </select>
-              <button type="button" class="dialog-btn" id="teacher-export-csv">Exportar CSV</button>
-              <button type="button" class="dialog-btn is-default" id="teacher-new-exercise" hidden>+ Nuevo ejercicio</button>
+              <button type="button" class="dialog-btn ws-btn-icon" id="teacher-export-csv">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                <span>Exportar CSV</span>
+              </button>
+              <button type="button" class="dialog-btn is-default ws-btn-primary" id="teacher-new-exercise" hidden>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                <span>Nuevo ejercicio</span>
+              </button>
             </div>
             <div class="workspace-list" id="teacher-list"></div>
           </section>
@@ -778,7 +811,10 @@
         <div class="options-footer">
           <div class="options-footer-group"></div>
           <div class="options-footer-group">
-            <button type="button" class="dialog-btn" id="done-workspace-modal"><span>Cerrar</span></button>
+            <button type="button" class="dialog-btn ws-btn-icon" id="done-workspace-modal">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+              <span>Cerrar</span>
+            </button>
           </div>
         </div>
       </div>
@@ -791,7 +827,10 @@
           <strong id="exercise-window-header-title">Práctico · Ejercicio</strong>
         </div>
         <div class="exercise-window-actions">
-          <button type="button" class="console-send-btn" id="exercise-window-send-btn" title="Guardar y enviar código a carlosalesanchez@gmail.com">Enviar</button>
+          <button type="button" class="console-send-btn ws-btn-icon" id="exercise-window-send-btn" title="Guardar y enviar código a carlosalesanchez@gmail.com">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+            <span>Enviar</span>
+          </button>
           <button type="button" class="exercise-window-close" id="exercise-window-close" aria-label="Cerrar ventana de ejercicio" title="Cerrar">×</button>
         </div>
       </div>

@@ -389,10 +389,21 @@ button:disabled, input:disabled { cursor: not-allowed; }
 .ws-toolbar input[type="search"], .ws-toolbar select { flex: 1; min-width: 150px; height: 32px; padding: 4px 10px; border: 1px solid #cbd5e1; border-radius: 6px; background: #fff; font-size: 12.5px; }
 .workspace-list { display: flex; flex-direction: column; gap: 10px; }
 .ws-topic-group { display: flex; flex-direction: column; gap: 8px; }
-.ws-topic-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; border-radius: 8px; background: #e2e8f0; color: #0f172a; font-size: 13px; font-weight: 700; }
+.ws-topic-accordion { display: block; border: 1px solid #cbd5e1; border-radius: 9px; background: #fff; overflow: hidden; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04); }
+.ws-topic-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 13px; background: #f1f5f9; color: #0f172a; font-size: 13px; font-weight: 700; cursor: pointer; list-style: none; user-select: none; transition: background 0.15s ease; }
+.ws-topic-header::-webkit-details-marker { display: none; }
+.ws-topic-header:hover { background: #e2e8f0; }
+.ws-topic-accordion[open] > .ws-topic-header { background: #e8f0fe; color: #1e3a8a; }
+.ws-topic-header-left { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+.ws-topic-header-right { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.ws-topic-chevron { flex-shrink: 0; color: #475569; transition: transform 0.18s ease, color 0.18s ease; }
+.ws-topic-accordion[open] > .ws-topic-header .ws-topic-chevron { transform: rotate(90deg); color: #1d4ed8; }
+.ws-topic-icon { flex-shrink: 0; color: #2563eb; }
+.ws-topic-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ws-topic-body { padding: 10px; display: flex; flex-direction: column; gap: 8px; border-top: 1px solid #e2e8f0; background: #f8fafc; }
 .exercise-bar-btn.is-send { background: #16a34a; border-color: #15803d; color: #fff; font-weight: 700; }
 .exercise-bar-btn.is-send:hover:not(:disabled) { background: #15803d; }
-.console-send-btn { padding: 3px 11px; border-radius: 5px; border: 1px solid #15803d; background: #16a34a; color: #fff; font-size: 12px; font-weight: 700; cursor: pointer; }
+.console-send-btn { display: inline-flex; align-items: center; gap: 5px; padding: 3px 11px; border-radius: 5px; border: 1px solid #15803d; background: #16a34a; color: #fff; font-size: 12px; font-weight: 700; cursor: pointer; }
 .console-send-btn:hover:not(:disabled) { background: #15803d; }
 .console-send-btn:disabled { opacity: 0.6; cursor: wait; }
 

@@ -293,6 +293,7 @@ let deferredInstallPrompt = null;
 let workspaceStore = createWorkspaceStore({ config: getSupabaseConfig() });
 let currentWorkspaceSession = null;
 let activeWorkspaceTab = "account";
+let openExerciseTopics = null;
 let authFormMode = "login";
 let myWorksCache = [];
 let exercisesCatalogCache = DEFAULT_EXERCISES.slice();
@@ -3516,6 +3517,23 @@ function populateLevelSelectOptions(selectEl) {
   }
 }
 
+const WS_BTN_ICONS = Object.freeze({
+  open: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>',
+  continue: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>',
+  edit: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
+  code: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>',
+  restore: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>',
+  trash: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>',
+  chevron: '<svg class="ws-topic-chevron" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>',
+  topic: '<svg class="ws-topic-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>'
+});
+
+function setButtonWithIcon(btn, iconSvg, labelText) {
+  btn.innerHTML = `${iconSvg}<span></span>`;
+  const span = btn.querySelector("span");
+  if (span) span.textContent = labelText;
+}
+
 function renderExercisesPanel() {
   if (!wsExercisesList) return;
   wsExercisesList.innerHTML = "";
@@ -3538,6 +3556,7 @@ function renderExercisesPanel() {
       wsExercisesNote.textContent = "Elige un ejercicio, complétalo en el editor y pulsa \"Evaluar y guardar intento\" para registrar tu entrega.";
     }
   }
+
   const levelFilter = String(wsExercisesLevel?.value || "");
   const items = exercisesCatalogCache.filter((ex) => !levelFilter || ex.level === levelFilter);
   if (!items.length) {
@@ -3557,22 +3576,61 @@ function renderExercisesPanel() {
     groupsMap.get(topic).push(ex);
   }
 
-  for (const [topic, topicItems] of groupsMap.entries()) {
-    if (!topicItems.length) continue;
+  const nonEmptyGroups = Array.from(groupsMap.entries()).filter(([, topicItems]) => topicItems.length > 0);
+  if (openExerciseTopics === null) {
+    openExerciseTopics = new Set();
+    const activeEx = getActiveExerciseForTab();
+    const preferredTopic = activeEx?.level && nonEmptyGroups.some(([t]) => t === activeEx.level)
+      ? activeEx.level
+      : (nonEmptyGroups[0]?.[0] || "");
+    if (preferredTopic) openExerciseTopics.add(preferredTopic);
+  }
+
+  for (const [topic, topicItems] of nonEmptyGroups) {
     topicItems.sort((a, b) => (Number(a.sort_order) || 0) - (Number(b.sort_order) || 0));
+    const doneCount = isLogged
+      ? topicItems.filter((ex) => getExerciseProgressStatus(ex).state !== "pending").length
+      : 0;
 
-    const groupSection = document.createElement("div");
-    groupSection.className = "ws-topic-group";
+    const groupSection = document.createElement("details");
+    groupSection.className = "ws-topic-group ws-topic-accordion";
+    groupSection.dataset.topic = topic;
+    groupSection.open = Boolean(levelFilter) || openExerciseTopics.has(topic);
+    groupSection.addEventListener("toggle", () => {
+      if (levelFilter) return;
+      if (groupSection.open) openExerciseTopics.add(topic);
+      else openExerciseTopics.delete(topic);
+    });
 
-    const groupHeader = document.createElement("div");
+    const groupHeader = document.createElement("summary");
     groupHeader.className = "ws-topic-header";
+
+    const headerLeft = document.createElement("span");
+    headerLeft.className = "ws-topic-header-left";
+    headerLeft.innerHTML = `${WS_BTN_ICONS.chevron}${WS_BTN_ICONS.topic}`;
     const groupTitle = document.createElement("span");
+    groupTitle.className = "ws-topic-title";
     groupTitle.textContent = topic;
+    headerLeft.appendChild(groupTitle);
+
+    const headerRight = document.createElement("span");
+    headerRight.className = "ws-topic-header-right";
+    if (isLogged && doneCount > 0) {
+      const doneBadge = document.createElement("span");
+      doneBadge.className = `ws-badge ${doneCount === topicItems.length ? "is-pass" : "is-run"}`;
+      doneBadge.textContent = `${doneCount}/${topicItems.length} hechos`;
+      headerRight.appendChild(doneBadge);
+    }
     const groupCount = document.createElement("span");
     groupCount.className = "ws-badge";
-    groupCount.textContent = `${topicItems.length} ejercicios`;
-    groupHeader.append(groupTitle, groupCount);
+    groupCount.textContent = `${topicItems.length} ${topicItems.length === 1 ? "ejercicio" : "ejercicios"}`;
+    headerRight.appendChild(groupCount);
+
+    groupHeader.append(headerLeft, headerRight);
     groupSection.appendChild(groupHeader);
+
+    const groupBody = document.createElement("div");
+    groupBody.className = "ws-topic-body";
 
     topicItems.forEach((ex, idx) => {
       const card = document.createElement("article");
@@ -3612,26 +3670,30 @@ function renderExercisesPanel() {
       actions.className = "ws-card-actions";
       const solveBtn = document.createElement("button");
       solveBtn.type = "button";
-      solveBtn.className = "dialog-btn is-default";
-      solveBtn.textContent = progress.state !== "pending" && progress.state !== "free"
-        ? "Seguir resolviendo"
-        : "Abrir ejercicio";
+      solveBtn.className = "dialog-btn is-default ws-btn-icon";
+      const isStarted = progress.state !== "pending" && progress.state !== "free";
+      setButtonWithIcon(
+        solveBtn,
+        isStarted ? WS_BTN_ICONS.continue : WS_BTN_ICONS.open,
+        isStarted ? "Seguir resolviendo" : "Abrir ejercicio"
+      );
       solveBtn.addEventListener("click", () => startExerciseInTab(ex));
       actions.appendChild(solveBtn);
 
       if (currentWorkspaceSession?.profile?.role === "teacher") {
         const editBtn = document.createElement("button");
         editBtn.type = "button";
-        editBtn.className = "dialog-btn";
-        editBtn.textContent = "Editar";
+        editBtn.className = "dialog-btn ws-btn-icon";
+        setButtonWithIcon(editBtn, WS_BTN_ICONS.edit, "Editar");
         editBtn.addEventListener("click", () => openExerciseEditorModal(ex));
         actions.appendChild(editBtn);
       }
 
       card.append(head, desc, actions);
-      groupSection.appendChild(card);
+      groupBody.appendChild(card);
     });
 
+    groupSection.appendChild(groupBody);
     wsExercisesList.appendChild(groupSection);
   }
 }
@@ -3717,14 +3779,14 @@ function renderAttemptsPanel() {
     actions.className = "ws-card-actions";
     const viewBtn = document.createElement("button");
     viewBtn.type = "button";
-    viewBtn.className = "dialog-btn";
-    viewBtn.textContent = "Ver código";
+    viewBtn.className = "dialog-btn ws-btn-icon";
+    setButtonWithIcon(viewBtn, WS_BTN_ICONS.code, "Ver código");
     viewBtn.addEventListener("click", () => openAttemptInspectModal(att));
 
     const restoreBtn = document.createElement("button");
     restoreBtn.type = "button";
-    restoreBtn.className = "dialog-btn is-default";
-    restoreBtn.textContent = "Restaurar en editor";
+    restoreBtn.className = "dialog-btn is-default ws-btn-icon";
+    setButtonWithIcon(restoreBtn, WS_BTN_ICONS.restore, "Restaurar en editor");
     restoreBtn.addEventListener("click", () => {
       const matchedEx = att.exercise_id
         ? exercisesCatalogCache.find((ex) => ex.id === att.exercise_id)
@@ -3866,14 +3928,14 @@ function renderTeacherPanel() {
       actions.className = "ws-card-actions";
       const viewBtn = document.createElement("button");
       viewBtn.type = "button";
-      viewBtn.className = "dialog-btn is-default";
-      viewBtn.textContent = "Ver código";
+      viewBtn.className = "dialog-btn is-default ws-btn-icon";
+      setButtonWithIcon(viewBtn, WS_BTN_ICONS.code, "Ver código");
       viewBtn.addEventListener("click", () => openAttemptInspectModal(att));
 
       const loadBtn = document.createElement("button");
       loadBtn.type = "button";
-      loadBtn.className = "dialog-btn";
-      loadBtn.textContent = "Abrir en editor";
+      loadBtn.className = "dialog-btn ws-btn-icon";
+      setButtonWithIcon(loadBtn, WS_BTN_ICONS.open, "Abrir en editor");
       loadBtn.addEventListener("click", () => {
         openContentInTab(att.work_title || "entrega.psc", att.code, `Cargado intento de ${att.student_name}`, {
           exerciseId: att.exercise_id || null
@@ -3920,8 +3982,8 @@ function renderTeacherPanel() {
       actions.className = "ws-card-actions";
       const viewBtn = document.createElement("button");
       viewBtn.type = "button";
-      viewBtn.className = "dialog-btn";
-      viewBtn.textContent = "Ver código";
+      viewBtn.className = "dialog-btn ws-btn-icon";
+      setButtonWithIcon(viewBtn, WS_BTN_ICONS.code, "Ver código");
       viewBtn.addEventListener("click", () => openAttemptInspectModal({
         work_title: work.title,
         student_name: work.student_name,
@@ -3935,8 +3997,8 @@ function renderTeacherPanel() {
 
       const loadBtn = document.createElement("button");
       loadBtn.type = "button";
-      loadBtn.className = "dialog-btn is-default";
-      loadBtn.textContent = "Abrir en editor";
+      loadBtn.className = "dialog-btn is-default ws-btn-icon";
+      setButtonWithIcon(loadBtn, WS_BTN_ICONS.open, "Abrir en editor");
       loadBtn.addEventListener("click", () => {
         openContentInTab(work.title, work.code, `Trabajo de ${work.student_name} abierto`);
         closeWorkspaceModal();
@@ -3978,14 +4040,14 @@ function renderTeacherPanel() {
     actions.className = "ws-card-actions";
     const editBtn = document.createElement("button");
     editBtn.type = "button";
-    editBtn.className = "dialog-btn is-default";
-    editBtn.textContent = "Editar";
+    editBtn.className = "dialog-btn is-default ws-btn-icon";
+    setButtonWithIcon(editBtn, WS_BTN_ICONS.edit, "Editar");
     editBtn.addEventListener("click", () => openExerciseEditorModal(ex));
 
     const delBtn = document.createElement("button");
     delBtn.type = "button";
-    delBtn.className = "grader-case-remove";
-    delBtn.textContent = "Eliminar";
+    delBtn.className = "grader-case-remove ws-btn-icon";
+    setButtonWithIcon(delBtn, WS_BTN_ICONS.trash, "Eliminar");
     delBtn.addEventListener("click", async () => {
       try {
         await workspaceStore.deleteExercise(ex.id);
@@ -4246,6 +4308,7 @@ async function handleSignOutWorkspace() {
   myWorksCache = [];
   myAttemptsCache = [];
   exercisesCatalogCache = [];
+  openExerciseTopics = null;
   teacherAttemptsCache = [];
   teacherWorksCache = [];
   teacherStudentsCache = [];
