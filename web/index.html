@@ -10,8 +10,8 @@
     <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
     <link rel="apple-touch-icon" href="./assets/icon-192.png">
     <link rel="preload" as="image" href="./assets/splash.jpg?v=20261220g">
-    <link rel="stylesheet" href="./styles.css?v=20261220g">
-    <script type="module" src="./app.mjs?v=20261220g"></script>
+    <link rel="stylesheet" href="./styles.css?v=20261222a">
+    <script type="module" src="./app.mjs?v=20261222a"></script>
   </head>
   <body>
     <div class="application">
@@ -171,15 +171,36 @@
         <details class="menu">
           <summary>Aula</summary>
           <div class="menu-items">
-            <button type="button" id="menu-account"><span>Ingresar / Mi Cuenta...</span></button>
-            <button type="button" id="menu-library" hidden><span>Mi Biblioteca de Trabajos...</span></button>
-            <button type="button" id="menu-exercises" hidden><span>Colección de Ejercicios...</span></button>
-            <button type="button" id="menu-attempts" hidden><span>Historial de Intentos...</span></button>
-            <button type="button" id="menu-save-cloud" hidden><span>Guardar archivo en Mi Biblioteca</span></button>
+            <button type="button" id="menu-account">
+              <svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4.2" fill="#fde68a" stroke="#b45309" stroke-width="1.4"/><path d="M4.5 20.5c0-4 3.4-6.5 7.5-6.5s7.5 2.5 7.5 6.5z" fill="#3b82f6" stroke="#1d4ed8" stroke-width="1.4" stroke-linejoin="round"/></svg>
+              <span class="menu-label">Ingresar / Mi Cuenta...</span>
+            </button>
+            <button type="button" id="menu-library" hidden>
+              <svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6l2 2h9v11H3z" fill="#e5b32e" stroke="#9a7215" stroke-width="1.3"/><path d="M9 5h7l2 3v4H9z" fill="#d94238" stroke="#8f241e" stroke-width="1"/><path d="M3 10h15l3 9H3z" fill="#ffd95e" stroke="#9a7215" stroke-width="1.3"/></svg>
+              <span class="menu-label">Mi Biblioteca de Trabajos...</span>
+            </button>
+            <button type="button" id="menu-exercises" hidden>
+              <svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3.5" width="18" height="17" rx="2.5" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.5"/><polyline points="9.5 9 6 12 9.5 15" fill="none" stroke="#1d4ed8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><polyline points="14.5 9 18 12 14.5 15" fill="none" stroke="#16a34a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span class="menu-label">Colección de Ejercicios...</span>
+            </button>
+            <button type="button" id="menu-attempts" hidden>
+              <svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="#eff6ff" stroke="#2563eb" stroke-width="1.8"/><polyline points="12 7 12 12 16 14.2" fill="none" stroke="#f97316" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span class="menu-label">Historial de Intentos...</span>
+            </button>
+            <button type="button" id="menu-save-cloud" hidden>
+              <svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h13l3 3v15H4z" fill="#7c2824" stroke="#4f1714" stroke-width="1.3"/><rect x="7" y="4" width="8" height="6" fill="#f3f4f6" stroke="#b9c0ca" stroke-width="0.9"/><rect x="11.5" y="5" width="2.2" height="4" fill="#64748b"/><rect x="6.5" y="13" width="11" height="6.5" fill="#fef2f2" stroke="#d1b4b2" stroke-width="0.9"/></svg>
+              <span class="menu-label">Guardar archivo en Mi Biblioteca</span>
+            </button>
             <hr class="menu-separator" id="menu-aula-sep" hidden>
-            <button type="button" id="menu-teacher" hidden><span>Panel Docente (ver entregas)...</span></button>
+            <button type="button" id="menu-teacher" hidden>
+              <svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="16.5" cy="8.5" r="3.2" fill="#fde68a" stroke="#b45309" stroke-width="1.3"/><path d="M12.5 19.5c0-3 1.9-5 4.2-5s4.3 2 4.3 5z" fill="#f59e0b" stroke="#b45309" stroke-width="1.3" stroke-linejoin="round"/><circle cx="8.8" cy="7.8" r="3.7" fill="#fef3c7" stroke="#92400e" stroke-width="1.3"/><path d="M3 20c0-3.5 2.6-5.8 5.8-5.8s5.8 2.3 5.8 5.8z" fill="#3b82f6" stroke="#1d4ed8" stroke-width="1.3" stroke-linejoin="round"/></svg>
+              <span class="menu-label">Panel Docente (ver entregas)...</span>
+            </button>
             <hr class="menu-separator" id="menu-logout-sep" hidden>
-            <button type="button" id="menu-logout" hidden><span>Cerrar sesión</span></button>
+            <button type="button" id="menu-logout" hidden>
+              <svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h9v16H4z" fill="#fee2e2" stroke="#b91c1c" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 12h10M16.5 8.5L20 12l-3.5 3.5" fill="none" stroke="#dc2626" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span class="menu-label">Cerrar sesión</span>
+            </button>
           </div>
         </details>
         <details class="menu">
@@ -306,15 +327,15 @@
               <span class="active-exercise-score" id="active-exercise-score" hidden></span>
               <div class="active-exercise-actions">
                 <button type="button" class="exercise-bar-btn ws-btn-icon" id="exercise-toggle-desc-btn">
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                  <svg class="ws-color-icon" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2.5h9l5 5v14H5z" fill="#fff8c5" stroke="#a16207" stroke-width="1.5" stroke-linejoin="round"/><path d="M14 2.5v5h5" fill="#fde68a" stroke="#a16207" stroke-width="1.4" stroke-linejoin="round"/><path d="M8.5 11.5h7M8.5 15h7M8.5 18.2h4.5" stroke="#2563eb" stroke-width="1.8" stroke-linecap="round"/></svg>
                   <span>Enunciado</span>
                 </button>
                 <button type="button" class="exercise-bar-btn is-primary ws-btn-icon" id="exercise-submit-btn">
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                  <svg class="ws-color-icon" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="#fef08a" stroke="#14532d" stroke-width="1.5"/><path d="M7.8 12.2l2.9 2.9 5.7-6" fill="none" stroke="#15803d" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
                   <span>Evaluar y guardar</span>
                 </button>
                 <button type="button" class="exercise-bar-btn is-send ws-btn-icon" id="exercise-send-btn">
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+                  <svg class="ws-color-icon" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.5 3L2.5 10.6l7.3 2.9L21.5 3z" fill="#ffffff" stroke="#14532d" stroke-width="1.4" stroke-linejoin="round"/><path d="M21.5 3L9.8 13.5l2.7 7.5L21.5 3z" fill="#fde047" stroke="#14532d" stroke-width="1.4" stroke-linejoin="round"/></svg>
                   <span>Enviar</span>
                 </button>
                 <button type="button" class="exercise-bar-close" id="exercise-bar-close" title="Cerrar barra de ejercicio" aria-label="Cerrar barra de ejercicio">×</button>
@@ -564,7 +585,7 @@
         <div class="options-header workspace-header">
           <div class="workspace-header-left">
             <span class="workspace-header-icon" aria-hidden="true">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+              <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12v4.8c0 1.4 2.7 2.8 6 2.8s6-1.4 6-2.8V12l-6 3.1L6 12z" fill="#1e3a8a" stroke="#1e3a8a" stroke-width="1" stroke-linejoin="round"/><path d="M12 4.2L2 9.4l10 5.2 10-5.2L12 4.2z" fill="#2563eb" stroke="#1e3a8a" stroke-width="1.2" stroke-linejoin="round"/><path d="M21 9.8v5.8" stroke="#f59e0b" stroke-width="2" stroke-linecap="round"/><circle cx="21" cy="16.5" r="1.5" fill="#f59e0b"/></svg>
             </span>
             <span id="workspace-modal-title">Aula y Mi Biblioteca · PseudoUY</span>
             <span class="workspace-cloud-badge" id="workspace-cloud-badge">Modo local</span>
@@ -573,23 +594,23 @@
         </div>
         <div class="workspace-tabs" role="tablist" aria-label="Secciones de Aula">
           <button type="button" class="workspace-tab is-active" id="ws-tab-account" data-ws-tab="account" role="tab" aria-selected="true">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4.2" fill="#fde68a" stroke="#b45309" stroke-width="1.5"/><path d="M4.5 20.5c0-4 3.4-6.5 7.5-6.5s7.5 2.5 7.5 6.5z" fill="#3b82f6" stroke="#1d4ed8" stroke-width="1.5" stroke-linejoin="round"/></svg>
             <span>Cuenta</span>
           </button>
           <button type="button" class="workspace-tab" id="ws-tab-library" data-ws-tab="library" role="tab" aria-selected="false" hidden>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+            <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6l2 2h9v11H3z" fill="#e5b32e" stroke="#9a7215" stroke-width="1.3"/><path d="M9 5h7l2 3v4H9z" fill="#d94238" stroke="#8f241e" stroke-width="1"/><path d="M3 10h15l3 9H3z" fill="#ffd95e" stroke="#9a7215" stroke-width="1.3"/></svg>
             <span>Mi Biblioteca</span>
           </button>
           <button type="button" class="workspace-tab" id="ws-tab-exercises" data-ws-tab="exercises" role="tab" aria-selected="false" hidden>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+            <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3.5" width="18" height="17" rx="2.5" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.5"/><polyline points="9.5 9 6 12 9.5 15" fill="none" stroke="#1d4ed8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><polyline points="14.5 9 18 12 14.5 15" fill="none" stroke="#16a34a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
             <span>Ejercicios</span>
           </button>
           <button type="button" class="workspace-tab" id="ws-tab-attempts" data-ws-tab="attempts" role="tab" aria-selected="false" hidden>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="#eff6ff" stroke="#2563eb" stroke-width="1.8"/><polyline points="12 7 12 12 16 14.2" fill="none" stroke="#f97316" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
             <span>Mis Intentos</span>
           </button>
           <button type="button" class="workspace-tab" id="ws-tab-teacher" data-ws-tab="teacher" role="tab" aria-selected="false" hidden>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="16.5" cy="8.5" r="3.2" fill="#fde68a" stroke="#b45309" stroke-width="1.3"/><path d="M12.5 19.5c0-3 1.9-5 4.2-5s4.3 2 4.3 5z" fill="#f59e0b" stroke="#b45309" stroke-width="1.3" stroke-linejoin="round"/><circle cx="8.8" cy="7.8" r="3.7" fill="#fef3c7" stroke="#92400e" stroke-width="1.3"/><path d="M3 20c0-3.5 2.6-5.8 5.8-5.8s5.8 2.3 5.8 5.8z" fill="#3b82f6" stroke="#1d4ed8" stroke-width="1.3" stroke-linejoin="round"/></svg>
             <span>Panel Docente</span>
           </button>
         </div>
@@ -598,8 +619,14 @@
           <section class="workspace-panel" id="ws-panel-account" data-ws-panel="account">
             <div id="ws-auth-guest" class="ws-section-card">
               <div class="ws-mode-switch">
-                <button type="button" class="dialog-btn is-default" id="ws-mode-login">Iniciar sesión</button>
-                <button type="button" class="dialog-btn" id="ws-mode-signup">Crear cuenta</button>
+                <button type="button" class="dialog-btn is-default ws-btn-icon" id="ws-mode-login">
+                  <svg class="ws-color-icon" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4h9v16h-9z" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5" stroke-linejoin="round"/><path d="M3 12h11M10.5 8.5L14 12l-3.5 3.5" fill="none" stroke="#1d4ed8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  <span>Iniciar sesión</span>
+                </button>
+                <button type="button" class="dialog-btn ws-btn-icon" id="ws-mode-signup">
+                  <svg class="ws-color-icon" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9.5" cy="8" r="3.7" fill="#fde68a" stroke="#b45309" stroke-width="1.4"/><path d="M3.5 19.5c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5z" fill="#dcfce7" stroke="#16a34a" stroke-width="1.4" stroke-linejoin="round"/><path d="M18.5 8.5v6M15.5 11.5h6" stroke="#16a34a" stroke-width="2.2" stroke-linecap="round"/></svg>
+                  <span>Crear cuenta</span>
+                </button>
               </div>
               <p class="predefined-input-help" id="ws-auth-intro">Puedes usar PseudoUY libremente sin cuenta. Inicia sesión para guardar tu biblioteca de trabajos, enviar ejercicios e historial de intentos.</p>
               <button type="button" class="dialog-btn ws-oauth-btn" id="ws-auth-google-btn">
@@ -636,7 +663,10 @@
                   </label>
                 </div>
                 <div class="ws-form-actions">
-                  <button type="submit" class="dialog-btn is-default ws-btn-primary" id="ws-auth-submit">Entrar</button>
+                  <button type="submit" class="dialog-btn is-default ws-btn-primary ws-btn-icon" id="ws-auth-submit">
+                    <svg class="ws-color-icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="12" r="4.8" fill="#fde047" stroke="#92400e" stroke-width="1.5"/><circle cx="7.5" cy="12" r="1.4" fill="#ffffff" stroke="#92400e" stroke-width="1"/><path d="M12.8 11h8.2v2.2h-2.1v2.1h-2.2v-2.1h-3.9z" fill="#fde047" stroke="#92400e" stroke-width="1.2" stroke-linejoin="round"/></svg>
+                    <span>Entrar</span>
+                  </button>
                 </div>
               </form>
             </div>
@@ -648,7 +678,7 @@
                   <div>
                     <strong id="ws-profile-heading">Usuario</strong>
                     <div class="ws-muted ws-profile-email-row">
-                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+                      <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="15" x="2" y="4.5" rx="2" fill="#fef3c7" stroke="#2563eb" stroke-width="1.6"/><path d="m2.5 6 9.5 6.8L21.5 6" fill="none" stroke="#2563eb" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
                       <span id="ws-profile-email"></span>
                     </div>
                   </div>
@@ -669,12 +699,12 @@
                   </label>
                 </div>
                 <div class="ws-form-actions">
-                  <button type="submit" class="dialog-btn is-default ws-btn-primary" id="ws-profile-save">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                  <button type="submit" class="dialog-btn is-default ws-btn-primary ws-btn-icon" id="ws-profile-save">
+                    <svg class="ws-color-icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h13l3 3v15H4z" fill="#fde047" stroke="#92400e" stroke-width="1.5" stroke-linejoin="round"/><rect x="7" y="4" width="8" height="6" rx="0.6" fill="#ffffff" stroke="#92400e" stroke-width="0.9"/><rect x="11.5" y="5.1" width="2.2" height="3.8" fill="#1e3a8a"/><rect x="6.5" y="13" width="11" height="6.5" rx="0.6" fill="#ffffff" stroke="#92400e" stroke-width="0.9"/><path d="M8.5 15.3h7M8.5 17.5h5" stroke="#2563eb" stroke-width="1.3" stroke-linecap="round"/></svg>
                     <span>Guardar cambios</span>
                   </button>
-                  <button type="button" class="dialog-btn ws-btn-logout" id="ws-auth-logout">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>
+                  <button type="button" class="dialog-btn ws-btn-logout ws-btn-icon" id="ws-auth-logout">
+                    <svg class="ws-color-icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h9v16H4z" fill="#fee2e2" stroke="#b91c1c" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 12h10M16.5 8.5L20 12l-3.5 3.5" fill="none" stroke="#dc2626" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
                     <span>Cerrar sesión</span>
                   </button>
                 </div>
@@ -683,7 +713,7 @@
               <div class="ws-quick-grid">
                 <button type="button" class="ws-quick-card" id="ws-quick-library">
                   <span class="ws-quick-icon is-blue" aria-hidden="true">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+                    <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6l2 2h9v11H3z" fill="#e5b32e" stroke="#9a7215" stroke-width="1.3"/><path d="M9 5h7l2 3v4H9z" fill="#d94238" stroke="#8f241e" stroke-width="1"/><path d="M3 10h15l3 9H3z" fill="#ffd95e" stroke="#9a7215" stroke-width="1.3"/></svg>
                   </span>
                   <span class="ws-quick-text">
                     <strong>Mi Biblioteca</strong>
@@ -693,7 +723,7 @@
                 </button>
                 <button type="button" class="ws-quick-card" id="ws-quick-exercises">
                   <span class="ws-quick-icon is-green" aria-hidden="true">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+                    <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3.5" width="18" height="17" rx="2.5" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.5"/><polyline points="9.5 9 6 12 9.5 15" fill="none" stroke="#1d4ed8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><polyline points="14.5 9 18 12 14.5 15" fill="none" stroke="#16a34a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
                   </span>
                   <span class="ws-quick-text">
                     <strong>Colección de Ejercicios</strong>
@@ -703,7 +733,7 @@
                 </button>
                 <button type="button" class="ws-quick-card" id="ws-quick-teacher" hidden>
                   <span class="ws-quick-icon is-amber" aria-hidden="true">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                    <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="16.5" cy="8.5" r="3.2" fill="#fde68a" stroke="#b45309" stroke-width="1.3"/><path d="M12.5 19.5c0-3 1.9-5 4.2-5s4.3 2 4.3 5z" fill="#f59e0b" stroke="#b45309" stroke-width="1.3" stroke-linejoin="round"/><circle cx="8.8" cy="7.8" r="3.7" fill="#fef3c7" stroke="#92400e" stroke-width="1.3"/><path d="M3 20c0-3.5 2.6-5.8 5.8-5.8s5.8 2.3 5.8 5.8z" fill="#3b82f6" stroke="#1d4ed8" stroke-width="1.3" stroke-linejoin="round"/></svg>
                   </span>
                   <span class="ws-quick-text">
                     <strong>Panel Docente</strong>
@@ -717,9 +747,12 @@
 
           <section class="workspace-panel" id="ws-panel-library" data-ws-panel="library" hidden>
             <div class="ws-toolbar">
-              <input id="ws-library-search" type="search" placeholder="Buscar en tu biblioteca..." aria-label="Buscar en tu biblioteca">
-              <button type="button" class="dialog-btn is-default ws-btn-primary" id="ws-library-save-btn">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+              <div class="ws-search-wrap">
+                <svg class="ws-search-icon" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.2" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/><path d="M15.2 15.2L20.5 20.5" stroke="#1e293b" stroke-width="2.6" stroke-linecap="round"/></svg>
+                <input id="ws-library-search" type="search" placeholder="Buscar en tu biblioteca..." aria-label="Buscar en tu biblioteca">
+              </div>
+              <button type="button" class="dialog-btn is-default ws-btn-primary ws-btn-icon" id="ws-library-save-btn">
+                <svg class="ws-color-icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h13l3 3v15H4z" fill="#fde047" stroke="#92400e" stroke-width="1.5" stroke-linejoin="round"/><rect x="7" y="4" width="8" height="6" rx="0.6" fill="#ffffff" stroke="#92400e" stroke-width="0.9"/><rect x="11.5" y="5.1" width="2.2" height="3.8" fill="#1e3a8a"/><rect x="6.5" y="13" width="11" height="6.5" rx="0.6" fill="#ffffff" stroke="#92400e" stroke-width="0.9"/><path d="M8.5 15.3h7M8.5 17.5h5" stroke="#2563eb" stroke-width="1.3" stroke-linecap="round"/></svg>
                 <span>Guardar archivo actual</span>
               </button>
             </div>
@@ -733,11 +766,11 @@
                 <option value="">Todos los niveles</option>
               </select>
               <button type="button" class="dialog-btn ws-btn-icon" id="ws-exercises-refresh">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                <svg class="ws-color-icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 0 1 13-5.1" fill="none" stroke="#2563eb" stroke-width="2.4" stroke-linecap="round"/><path d="M18.2 3.2v4.6h-4.6" fill="#dbeafe" stroke="#2563eb" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M19.5 12a7.5 7.5 0 0 1-13 5.1" fill="none" stroke="#16a34a" stroke-width="2.4" stroke-linecap="round"/><path d="M5.8 20.8v-4.6h4.6" fill="#dcfce7" stroke="#16a34a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 <span>Actualizar</span>
               </button>
-              <button type="button" class="dialog-btn is-default ws-btn-primary" id="ws-exercises-new-btn" hidden>
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              <button type="button" class="dialog-btn is-default ws-btn-primary ws-btn-icon" id="ws-exercises-new-btn" hidden>
+                <svg class="ws-color-icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.2" fill="#22c55e" stroke="#ffffff" stroke-width="1.6"/><path d="M12 7.5v9M7.5 12h9" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round"/></svg>
                 <span>Nuevo ejercicio</span>
               </button>
             </div>
@@ -754,7 +787,7 @@
                 <option value="run">Ejecuciones</option>
               </select>
               <button type="button" class="dialog-btn ws-btn-icon" id="ws-attempts-refresh">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                <svg class="ws-color-icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 0 1 13-5.1" fill="none" stroke="#2563eb" stroke-width="2.4" stroke-linecap="round"/><path d="M18.2 3.2v4.6h-4.6" fill="#dbeafe" stroke="#2563eb" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M19.5 12a7.5 7.5 0 0 1-13 5.1" fill="none" stroke="#16a34a" stroke-width="2.4" stroke-linecap="round"/><path d="M5.8 20.8v-4.6h4.6" fill="#dcfce7" stroke="#16a34a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 <span>Actualizar</span>
               </button>
             </div>
@@ -765,19 +798,19 @@
           <section class="workspace-panel" id="ws-panel-teacher" data-ws-panel="teacher" hidden>
             <div class="ws-toolbar">
               <button type="button" class="dialog-btn is-default ws-btn-icon" id="teacher-subtab-attempts">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></svg>
+                <svg class="ws-color-icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="4.5" width="15" height="16.5" rx="2" fill="#fef3c7" stroke="#b45309" stroke-width="1.5"/><rect x="8.5" y="2.2" width="7" height="4" rx="1" fill="#fde68a" stroke="#92400e" stroke-width="1.2"/><path d="m8.5 14 2.4 2.4 4.8-5.2" fill="none" stroke="#16a34a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 <span>Entregas e Intentos</span>
               </button>
               <button type="button" class="dialog-btn ws-btn-icon" id="teacher-subtab-works">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+                <svg class="ws-color-icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6l2 2h9v11H3z" fill="#e5b32e" stroke="#9a7215" stroke-width="1.3"/><path d="M9 5h7l2 3v4H9z" fill="#d94238" stroke="#8f241e" stroke-width="1"/><path d="M3 10h15l3 9H3z" fill="#ffd95e" stroke="#9a7215" stroke-width="1.3"/></svg>
                 <span>Trabajos</span>
               </button>
               <button type="button" class="dialog-btn ws-btn-icon" id="teacher-subtab-exercises">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+                <svg class="ws-color-icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3.5" width="18" height="17" rx="2.5" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.5"/><polyline points="9.5 9 6 12 9.5 15" fill="none" stroke="#1d4ed8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><polyline points="14.5 9 18 12 14.5 15" fill="none" stroke="#16a34a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 <span>Gestionar Ejercicios</span>
               </button>
               <button type="button" class="dialog-btn ws-btn-icon" id="teacher-refresh-btn">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                <svg class="ws-color-icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 0 1 13-5.1" fill="none" stroke="#2563eb" stroke-width="2.4" stroke-linecap="round"/><path d="M18.2 3.2v4.6h-4.6" fill="#dbeafe" stroke="#2563eb" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M19.5 12a7.5 7.5 0 0 1-13 5.1" fill="none" stroke="#16a34a" stroke-width="2.4" stroke-linecap="round"/><path d="M5.8 20.8v-4.6h4.6" fill="#dcfce7" stroke="#16a34a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 <span>Actualizar</span>
               </button>
             </div>
@@ -797,11 +830,11 @@
                 <option value="error">Con error (error)</option>
               </select>
               <button type="button" class="dialog-btn ws-btn-icon" id="teacher-export-csv">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                <svg class="ws-color-icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 2.5h10l5 5v14h-15z" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5" stroke-linejoin="round"/><path d="M14.5 2.5v5h5" fill="#bbf7d0" stroke="#16a34a" stroke-width="1.4" stroke-linejoin="round"/><path d="M12 10v7.5M8.8 14.3L12 17.5l3.2-3.2" fill="none" stroke="#15803d" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 <span>Exportar CSV</span>
               </button>
-              <button type="button" class="dialog-btn is-default ws-btn-primary" id="teacher-new-exercise" hidden>
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              <button type="button" class="dialog-btn is-default ws-btn-primary ws-btn-icon" id="teacher-new-exercise" hidden>
+                <svg class="ws-color-icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.2" fill="#22c55e" stroke="#ffffff" stroke-width="1.6"/><path d="M12 7.5v9M7.5 12h9" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round"/></svg>
                 <span>Nuevo ejercicio</span>
               </button>
             </div>
@@ -812,7 +845,7 @@
           <div class="options-footer-group"></div>
           <div class="options-footer-group">
             <button type="button" class="dialog-btn ws-btn-icon" id="done-workspace-modal">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+              <svg class="ws-color-icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="#fee2e2" stroke="#dc2626" stroke-width="1.6"/><path d="M8.7 8.7l6.6 6.6M15.3 8.7l-6.6 6.6" stroke="#dc2626" stroke-width="2.3" stroke-linecap="round"/></svg>
               <span>Cerrar</span>
             </button>
           </div>
@@ -828,7 +861,7 @@
         </div>
         <div class="exercise-window-actions">
           <button type="button" class="console-send-btn ws-btn-icon" id="exercise-window-send-btn" title="Guardar y enviar código a carlosalesanchez@gmail.com">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+            <svg class="ws-color-icon" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.5 3L2.5 10.6l7.3 2.9L21.5 3z" fill="#ffffff" stroke="#14532d" stroke-width="1.4" stroke-linejoin="round"/><path d="M21.5 3L9.8 13.5l2.7 7.5L21.5 3z" fill="#fde047" stroke="#14532d" stroke-width="1.4" stroke-linejoin="round"/></svg>
             <span>Enviar</span>
           </button>
           <button type="button" class="exercise-window-close" id="exercise-window-close" aria-label="Cerrar ventana de ejercicio" title="Cerrar">×</button>
@@ -865,8 +898,14 @@
         <div class="options-footer">
           <div class="options-footer-group"></div>
           <div class="options-footer-group">
-            <button type="button" class="dialog-btn" id="send-confirm-close-btn">Cerrar</button>
-            <button type="button" class="dialog-btn is-default ws-btn-primary" id="send-confirm-next-btn">Próximo ejercicio →</button>
+            <button type="button" class="dialog-btn ws-btn-icon" id="send-confirm-close-btn">
+              <svg class="ws-color-icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="#fee2e2" stroke="#dc2626" stroke-width="1.6"/><path d="M8.7 8.7l6.6 6.6M15.3 8.7l-6.6 6.6" stroke="#dc2626" stroke-width="2.3" stroke-linecap="round"/></svg>
+              <span>Cerrar</span>
+            </button>
+            <button type="button" class="dialog-btn is-default ws-btn-primary ws-btn-icon" id="send-confirm-next-btn">
+              <svg class="ws-color-icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="#fde047" stroke="#92400e" stroke-width="1.4"/><path d="M8 12h7.8M12.8 8.5l3.5 3.5-3.5 3.5" fill="none" stroke="#1e3a8a" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span>Próximo ejercicio →</span>
+            </button>
           </div>
         </div>
       </div>
@@ -885,10 +924,16 @@
         </div>
         <div class="options-footer">
           <div class="options-footer-group">
-            <button type="button" class="dialog-btn" id="cancel-attempt-inspect"><span>Cerrar</span></button>
+            <button type="button" class="dialog-btn ws-btn-icon" id="cancel-attempt-inspect">
+              <svg class="ws-color-icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="#fee2e2" stroke="#dc2626" stroke-width="1.6"/><path d="M8.7 8.7l6.6 6.6M15.3 8.7l-6.6 6.6" stroke="#dc2626" stroke-width="2.3" stroke-linecap="round"/></svg>
+              <span>Cerrar</span>
+            </button>
           </div>
           <div class="options-footer-group">
-            <button type="button" class="dialog-btn is-default" id="load-attempt-into-editor"><span>Cargar en mi editor</span></button>
+            <button type="button" class="dialog-btn is-default ws-btn-icon" id="load-attempt-into-editor">
+              <svg class="ws-color-icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3.5" width="18" height="17" rx="2.5" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.5"/><polyline points="9.5 9 6 12 9.5 15" fill="none" stroke="#1d4ed8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><polyline points="14.5 9 18 12 14.5 15" fill="none" stroke="#16a34a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span>Cargar en mi editor</span>
+            </button>
           </div>
         </div>
       </div>
@@ -942,22 +987,31 @@
               <textarea id="ex-ed-description" rows="2" placeholder="Describe qué entradas lee y qué salida exacta debe imprimir..."></textarea>
             </label>
             <label class="ws-field">
-              <span class="ws-label-with-btn">Código inicial (plantilla) <button type="button" class="dialog-btn" id="ex-ed-use-current">Tomar del editor</button></span>
+              <span class="ws-label-with-btn">Código inicial (plantilla) <button type="button" class="dialog-btn ws-btn-icon" id="ex-ed-use-current"><svg class="ws-color-icon" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="13" height="16" rx="1.5" fill="#b96a2a" stroke="#7c4215" stroke-width="1.2"/><rect x="7.5" y="3" width="6" height="3" rx="1" fill="#94a3b8" stroke="#475569" stroke-width="1"/><rect x="8.5" y="8" width="11" height="13" fill="#fff" stroke="#475569" stroke-width="1.2"/><path d="M10.5 11.5h7M10.5 14.5h7M10.5 17.5h5" stroke="#2563eb" stroke-width="1.3"/></svg><span>Tomar del editor</span></button></span>
               <textarea id="ex-ed-starter" class="predefined-input-textarea" rows="5" spellcheck="false"></textarea>
             </label>
             <div class="ws-cases-header">
               <strong>Casos de prueba del autocorrector</strong>
-              <button type="button" class="dialog-btn" id="ex-ed-add-case">+ Agregar caso</button>
+              <button type="button" class="dialog-btn ws-btn-icon" id="ex-ed-add-case">
+                <svg class="ws-color-icon" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.2" fill="#dcfce7" stroke="#15803d" stroke-width="1.6"/><path d="M12 7.5v9M7.5 12h9" stroke="#15803d" stroke-width="2.4" stroke-linecap="round"/></svg>
+                <span>Agregar caso</span>
+              </button>
             </div>
             <div class="grader-cases-list" id="ex-ed-cases-list"></div>
           </form>
         </div>
         <div class="options-footer">
           <div class="options-footer-group">
-            <button type="button" class="dialog-btn" id="cancel-exercise-editor"><span>Cancelar</span></button>
+            <button type="button" class="dialog-btn ws-btn-icon" id="cancel-exercise-editor">
+              <svg class="ws-color-icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="#fee2e2" stroke="#dc2626" stroke-width="1.6"/><path d="M8.7 8.7l6.6 6.6M15.3 8.7l-6.6 6.6" stroke="#dc2626" stroke-width="2.3" stroke-linecap="round"/></svg>
+              <span>Cancelar</span>
+            </button>
           </div>
           <div class="options-footer-group">
-            <button type="button" class="dialog-btn is-default" id="save-exercise-btn"><span>Guardar ejercicio</span></button>
+            <button type="button" class="dialog-btn is-default ws-btn-icon" id="save-exercise-btn">
+              <svg class="ws-color-icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h13l3 3v15H4z" fill="#991b1b" stroke="#4f1714" stroke-width="1.3"/><rect x="7" y="4" width="8" height="6" fill="#f3f4f6" stroke="#b9c0ca" stroke-width="0.9"/><rect x="11.5" y="5" width="2.2" height="4" fill="#475569"/><rect x="6.5" y="13" width="11" height="6.5" fill="#fef2f2" stroke="#d1b4b2" stroke-width="0.9"/><path d="M8.5 15.3h7M8.5 17.5h4.5" stroke="#2563eb" stroke-width="1.1" stroke-linecap="round"/></svg>
+              <span>Guardar ejercicio</span>
+            </button>
           </div>
         </div>
       </div>

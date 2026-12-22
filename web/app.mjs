@@ -3198,7 +3198,10 @@ function openSendConfirmModal({ studentName, exerciseLabel, nextExercise, emailS
   if (sendConfirmNextBtn) {
     sendConfirmNextBtn.hidden = !pendingNextExercise;
     if (pendingNextExercise) {
-      sendConfirmNextBtn.textContent = `Próximo ejercicio (${pendingNextExercise.title}) →`;
+      const nextLabel = `Próximo ejercicio (${pendingNextExercise.title}) →`;
+      const nextSpan = sendConfirmNextBtn.querySelector("span");
+      if (nextSpan) nextSpan.textContent = nextLabel;
+      else sendConfirmNextBtn.textContent = nextLabel;
     }
   }
   sendConfirmModal.hidden = false;
@@ -3358,7 +3361,12 @@ function setAuthMode(mode) {
   wsModeLoginBtn?.classList.toggle("is-default", !isSignup);
   wsModeSignupBtn?.classList.toggle("is-default", isSignup);
   if (wsSignupFields) wsSignupFields.hidden = !isSignup;
-  if (wsAuthSubmitBtn) wsAuthSubmitBtn.textContent = isSignup ? "Crear cuenta" : "Entrar";
+  if (wsAuthSubmitBtn) {
+    const submitLabel = isSignup ? "Crear cuenta" : "Entrar";
+    const submitSpan = wsAuthSubmitBtn.querySelector("span");
+    if (submitSpan) submitSpan.textContent = submitLabel;
+    else wsAuthSubmitBtn.textContent = submitLabel;
+  }
   if (wsAuthPassword) {
     wsAuthPassword.setAttribute("autocomplete", isSignup ? "new-password" : "current-password");
   }
@@ -3389,6 +3397,25 @@ function renderAccountPanel() {
   }
   if (wsProfileName) wsProfileName.value = profile.display_name || "";
   if (wsProfileGroup) wsProfileGroup.value = profile.group_name || "";
+}
+
+const WS_BTN_ICONS = Object.freeze({
+  open: '<svg class="ws-color-icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3.5" width="18" height="17" rx="2.5" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.5"/><polyline points="9.5 9 6 12 9.5 15" fill="none" stroke="#1d4ed8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><polyline points="14.5 9 18 12 14.5 15" fill="none" stroke="#16a34a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  refresh: '<svg class="ws-color-icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 0 1 13-5.1" fill="none" stroke="#2563eb" stroke-width="2.4" stroke-linecap="round"/><path d="M18.2 3.2v4.6h-4.6" fill="#dbeafe" stroke="#2563eb" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M19.5 12a7.5 7.5 0 0 1-13 5.1" fill="none" stroke="#16a34a" stroke-width="2.4" stroke-linecap="round"/><path d="M5.8 20.8v-4.6h4.6" fill="#dcfce7" stroke="#16a34a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  continue: '<svg class="ws-color-icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 4.8c0-1 1.1-1.6 2-1.1l11 7.2c.8.5.8 1.7 0 2.2l-11 7.2c-.9.5-2-.1-2-1.1V4.8z" fill="#19b926" stroke="#117d1a" stroke-width="1.3"/></svg>',
+  edit: '<svg class="ws-color-icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 4.5l5 5L8.2 20.8H3.2v-5z" fill="#fde047" stroke="#a16207" stroke-width="1.4" stroke-linejoin="round"/><path d="M16.5 2.5l5 5-2 2-5-5z" fill="#fb7185" stroke="#9f1239" stroke-width="1.2" stroke-linejoin="round"/><path d="M3.2 15.8l5 5" stroke="#a16207" stroke-width="1.3"/></svg>',
+  code: '<svg class="ws-color-icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12c2.4-4.2 6-6.5 10-6.5S19.6 7.8 22 12c-2.4 4.2-6 6.5-10 6.5S4.4 16.2 2 12z" fill="#ffffff" stroke="#334155" stroke-width="1.6" stroke-linejoin="round"/><circle cx="12" cy="12" r="3.6" fill="#3b82f6" stroke="#1d4ed8" stroke-width="1.2"/><circle cx="12" cy="12" r="1.4" fill="#0f172a"/></svg>',
+  restore: '<svg class="ws-color-icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 6L3.5 11.8l7 5.8v-3.5c4.5 0 7.6 1.3 10 4.6-.8-5.1-3.6-8.7-10-9.3V6z" fill="#2563eb" stroke="#1e3a8a" stroke-width="1.2" stroke-linejoin="round"/></svg>',
+  trash: '<svg class="ws-color-icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 7h13l-1 13.5a1.5 1.5 0 0 1-1.5 1.4H8a1.5 1.5 0 0 1-1.5-1.4L5.5 7z" fill="#fca5a5" stroke="#991b1b" stroke-width="1.4" stroke-linejoin="round"/><path d="M3.5 6.8h17" stroke="#991b1b" stroke-width="1.8" stroke-linecap="round"/><path d="M9 6.8V4.6a1.1 1.1 0 0 1 1.1-1.1h3.8A1.1 1.1 0 0 1 15 4.6v2.2" fill="#ef4444" stroke="#991b1b" stroke-width="1.3"/><path d="M10 11v6M14 11v6" stroke="#991b1b" stroke-width="1.6" stroke-linecap="round"/></svg>',
+  filePsc: '<svg class="ws-color-icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2.5h9.5l5 5V21.5H5z" fill="#fff6a1" stroke="#9e8f3a" stroke-width="1.4" stroke-linejoin="round"/><path d="M14.5 2.5v5h5" fill="#e8dc74" stroke="#9e8f3a" stroke-width="1.2" stroke-linejoin="round"/><path d="M8.5 12h7M8.5 15.3h7M8.5 18.4h4.5" stroke="#1d4ed8" stroke-width="1.6" stroke-linecap="round"/></svg>',
+  chevron: '<svg class="ws-topic-chevron" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>',
+  topic: '<svg class="ws-topic-icon" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6l2 2h9v11H3z" fill="#e5b32e" stroke="#9a7215" stroke-width="1.3"/><path d="M9 5h7l2 3v4H9z" fill="#ef4444" stroke="#8f241e" stroke-width="1"/><path d="M3 10h15l3 9H3z" fill="#ffd95e" stroke="#9a7215" stroke-width="1.3"/></svg>'
+});
+
+function setButtonWithIcon(btn, iconSvg, labelText) {
+  btn.innerHTML = `${iconSvg}<span></span>`;
+  const span = btn.querySelector("span");
+  if (span) span.textContent = labelText;
 }
 
 function renderLibraryPanel() {
@@ -3423,13 +3450,17 @@ function renderLibraryPanel() {
 
     const head = document.createElement("div");
     head.className = "ws-card-head";
+    const titleWrap = document.createElement("span");
+    titleWrap.className = "ws-card-title-row";
+    titleWrap.innerHTML = WS_BTN_ICONS.filePsc;
     const title = document.createElement("strong");
     title.className = "ws-card-title";
     title.textContent = work.title;
+    titleWrap.appendChild(title);
     const meta = document.createElement("span");
     meta.className = "ws-card-meta";
     meta.textContent = `${work.profile_name || "Flexible"} · ${formatShortDateTime(work.updated_at)}`;
-    head.append(title, meta);
+    head.append(titleWrap, meta);
 
     const actions = document.createElement("div");
     actions.className = "ws-card-actions";
@@ -3437,7 +3468,7 @@ function renderLibraryPanel() {
     const openBtn = document.createElement("button");
     openBtn.type = "button";
     openBtn.className = "dialog-btn is-default ws-btn-icon";
-    openBtn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg><span>Abrir en editor</span>`;
+    setButtonWithIcon(openBtn, WS_BTN_ICONS.open, "Abrir en editor");
     openBtn.addEventListener("click", () => {
       const matchedEx = findExerciseByFileName(work.title);
       openContentInTab(work.title, work.code, `Trabajo cargado: ${work.title}`, {
@@ -3450,7 +3481,7 @@ function renderLibraryPanel() {
     const updateBtn = document.createElement("button");
     updateBtn.type = "button";
     updateBtn.className = "dialog-btn ws-btn-icon";
-    updateBtn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg><span>Actualizar con código actual</span>`;
+    setButtonWithIcon(updateBtn, WS_BTN_ICONS.refresh, "Actualizar con código actual");
     updateBtn.addEventListener("click", async () => {
       try {
         const updated = await workspaceStore.saveWork({
@@ -3476,7 +3507,7 @@ function renderLibraryPanel() {
     const delBtn = document.createElement("button");
     delBtn.type = "button";
     delBtn.className = "grader-case-remove ws-btn-icon";
-    delBtn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg><span>Eliminar</span>`;
+    setButtonWithIcon(delBtn, WS_BTN_ICONS.trash, "Eliminar");
     delBtn.addEventListener("click", async () => {
       try {
         await workspaceStore.deleteWork(work.id);
@@ -3515,23 +3546,6 @@ function populateLevelSelectOptions(selectEl) {
   if (Array.from(selectEl.options).some((o) => o.value === currentVal)) {
     selectEl.value = currentVal;
   }
-}
-
-const WS_BTN_ICONS = Object.freeze({
-  open: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>',
-  continue: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>',
-  edit: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
-  code: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>',
-  restore: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>',
-  trash: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>',
-  chevron: '<svg class="ws-topic-chevron" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>',
-  topic: '<svg class="ws-topic-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>'
-});
-
-function setButtonWithIcon(btn, iconSvg, labelText) {
-  btn.innerHTML = `${iconSvg}<span></span>`;
-  const span = btn.querySelector("span");
-  if (span) span.textContent = labelText;
 }
 
 function renderExercisesPanel() {
